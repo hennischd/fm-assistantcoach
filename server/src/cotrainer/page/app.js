@@ -206,6 +206,9 @@ async function develop(player) {
   }
 }
 
+const POSITIONS = { GK: "TW", SW: "Libero", DR: "VR", DL: "VL", DC: "VZ", WBR: "FVR", WBL: "FVL", DM: "DM", MR: "MR", ML: "ML", MC: "MZ", AMR: "OMR", AML: "OML", AMC: "OMZ", ST: "ST" };
+const position = (name) => (name ? name.replace(/^\w+/, (key) => POSITIONS[key] || key).replace("(left)", "links").replace("(right)", "rechts") : EMPTY);
+
 // Where a position stands on a pitch of 100 by 100, attacking upwards.
 const PLACES = { GK: [50, 92], SW: [50, 83], DR: [89, 70], DC: [50, 76], DL: [11, 70], WBR: [88, 61], WBL: [12, 61], DM: [50, 60], MR: [86, 44], MC: [50, 45], ML: [14, 44], AMR: [84, 25], AMC: [50, 28], AML: [16, 25], ST: [50, 11] };
 // The line a position belongs to, for its colour. Takes the game's German names and our keys.
