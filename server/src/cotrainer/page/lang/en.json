@@ -22,7 +22,7 @@
     "example": "Who should I start up front in the next match?",
     "button": "Ask in Claude",
     "hint": "Opens the Claude app with your question. All you do there is send it.",
-    "opening": "Use the fm-cotrainer tools for my current FM27 career. {question}"
+    "opening": "Answer my question only with the fm-cotrainer tools, which read my current FM27 career. Don't search the web. If you lack the tools or the data, tell me instead of guessing. {question}"
   },
   "common": {
     "refresh": "Reload from the game",

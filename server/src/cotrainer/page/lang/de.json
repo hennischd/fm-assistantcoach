@@ -22,7 +22,7 @@
     "example": "Wen soll ich im nächsten Spiel im Sturm bringen?",
     "button": "In Claude fragen",
     "hint": "Öffnet die Claude-App mit deiner Frage. Dort nur noch absenden.",
-    "opening": "Nutze die Werkzeuge von fm-cotrainer für meine laufende FM27-Karriere. {question}"
+    "opening": "Beantworte meine Frage nur mit den Werkzeugen von fm-cotrainer, die meine laufende FM27-Karriere lesen. Such nichts im Web. Fehlen dir die Werkzeuge oder diese Daten, sag mir das, statt zu raten. {question}"
   },
   "common": {
     "refresh": "Neu aus dem Spiel laden",

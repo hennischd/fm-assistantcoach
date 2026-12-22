@@ -9,7 +9,8 @@ from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
 Everything is read only and seen through the manager's eyes: what the scouts don't know is masked by the game.
-A field listed under "unanswered" or "pending" was not answered by the game; never present it as zero or empty."""
+A field listed under "unanswered" or "pending" was not answered by the game; never present it as zero or empty.
+Answer questions about the career from these tools only. Don't search the web: it knows real football, not this career."""
 
 
 def create_server(bridge: Bridge | None = None) -> MCPServer:
