@@ -91,6 +91,11 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return staff.club_staff(bridge)
 
     @server.tool()
+    def fm_get_staff_key_attributes() -> dict[str, Any]:
+        """The attributes that matter most for each staff job, as the game marks them on a staff profile."""
+        return staff.key_attributes(bridge)
+
+    @server.tool()
     def fm_get(
         props: list[str],
         root: str = "Human",

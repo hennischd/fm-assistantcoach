@@ -1,6 +1,7 @@
 """The club's staff, with the numbers to compare them."""
 
 from collections import Counter
+from collections.abc import Iterable
 from typing import Any
 
 from . import values
@@ -31,6 +32,17 @@ _FIELDS = {
 }
 _DEPARTMENTS = {"coaching": "StaffCoachingSubGroup", "recruitment": "StaffRecruitmentSubGroup", "medical": "StaffMedicalSubGroup"}
 
+# The game's numbers for the jobs its key attributes are marked for, with a name for those nobody at the club has.
+JOBS = {
+    16: "Manager", 20: "Assistant Manager", 2: "Coach", 34: "Goalkeeping Coach", 26: "Fitness Coach", 22: "Set Piece Coach",
+    64: "Head of Youth Development", 86: "Loan Manager", 10: "Director of Football", 88: "Technical Director",
+    44: "Chief Scout", 14: "Scout", 62: "Head Performance Analyst", 60: "Performance Analyst", 58: "Recruitment Analyst",
+    50: "Head Physio", 12: "Physio", 40: "Head of Sports Science", 48: "Sports Scientist",
+}
+_ATTRIBUTE_GROUPS = [
+    "AttributesCoaching", "AttributesCoachingMental", "AttributesCoachingKnowledge", "AttributesMedical", "AttributesScouting"]
+_KEY = 2
+
 
 def club_staff(bridge: Bridge) -> dict[str, Any]:
     paths = [f"{group}.{name}" for group in _DEPARTMENTS.values() for name in ("Count", "MaxValue", "LongString")]
@@ -45,6 +57,45 @@ def club_staff(bridge: Bridge) -> dict[str, Any]:
     if open_properties(counts):
         people["unanswered"] = people.get("unanswered", {}) | {name: 1 for name in open_properties(counts)}
     return {"departments": departments} | people
+
+
+def key_attributes(bridge: Bridge) -> dict[str, Any]:
+    """The attributes the game marks as key for each job, which are the same whoever is asked about."""
+    params = [("root", "Human"), ("list", "Team.StaffAllList"), ("contexts", True)]
+    people = bridge.get("/get", [*params, ("props", "ContextJob")])["items"]
+    shown = _job_names(item["values"].get("ContextJob") or {} for item in people)
+    # The marks sit on attributes named in the display language, so the same names on single attributes tell which is which.
+    someone = [*params, ("skip", 0), ("take", 1)]
+    single = bridge.get("/get", [*someone, ("props", ",".join(f"{path}Attribute" for path in ATTRIBUTES.values()))])
+    raw = single["items"][0]["values"] if single["items"] else {}
+    keys = {(raw.get(f"{path}Attribute") or {}).get("Name"): field for field, path in ATTRIBUTES.items()}
+
+    jobs = []
+    for number, name in JOBS.items():
+        items = bridge.get("/get", [*someone, ("ctx", f"JobType:{number}"), ("props", ",".join(_ATTRIBUTE_GROUPS))])["items"]
+        marked = dict.fromkeys(
+            keys.get(_deep(attribute, "Name"))
+            for item in items for group in _ATTRIBUTE_GROUPS for attribute in item["values"].get(group) or []
+            if _deep(attribute, "AttributeHighlightCategory") == _KEY)
+        jobs.append({"job_type": number, "job": shown.get(number, name), "attributes": [key for key in marked if key]})
+    return {"source": "game", "jobs": jobs}
+
+
+def _job_names(jobs: Iterable[dict[str, Any]]) -> dict[int, str]:
+    """The game's name for each job number. Youth team jobs share it under a longer name, so the shortest one counts."""
+    names: dict[int, str] = {}
+    for job in jobs:
+        number, name = job.get("JobType"), job.get("JobString")
+        if name and (number not in names or len(name) < len(names[number])):
+            names[number] = name
+    return names
+
+
+def _deep(record: dict[str, Any], key: str) -> Any:
+    """A value of a record or of one of the records right inside it."""
+    if key in record:
+        return record[key]
+    return next((inner[key] for inner in record.values() if isinstance(inner, dict) and key in inner), None)
 
 
 def _people(bridge: Bridge) -> dict[str, Any]:
