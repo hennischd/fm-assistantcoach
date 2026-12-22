@@ -20,6 +20,15 @@ def suitability(bridge: Bridge) -> dict[str, Any]:
         (position, in_possession): _table(bridge, position, in_possession)
         for in_possession, slots in phases.items() for position in dict.fromkeys(map(_position, slots)) if position}
 
+    # The game can say "no rating" for one it hasn't worked out yet, so where a needed one is missing it's asked again.
+    for in_possession, slots in phases.items():
+        wanted = {(_position(slot), slot.get("RoleValue")) for slot in slots}
+        for position in dict.fromkeys(position for position, _ in wanted if position):
+            table = tables[position, in_possession]
+            roles = [role for place, role in wanted if place == position]
+            if any(role in stars and stars[role] is None for stars in table.values() for role in roles):
+                tables[position, in_possession] = _table(bridge, position, in_possession)
+
     players = [raw.get("UniqueId") for _, raw in squad_rows(bridge, ["UniqueId"])[0]]
     slots = []
     for with_ball, without_ball in zip(phases[True], phases[False], strict=True):
