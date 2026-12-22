@@ -29,6 +29,9 @@ _EXAMPLE = {name.casefold(): level for level, names in _PERSONALITIES.items() fo
 _STANDING = {0: "other", 6000: "influential", 7500: "highly influential", 9000: "team leader"}
 _SOCIAL = {0: "core group", 1: "secondary group A", 2: "secondary group B", 3: "none"}
 _ALONE = 3
+# How strongly someone of a standing pulls a player below them, on the game's scale from 0 to 3: read off the arrows of three
+# groups on 2026-12-22. Sharing a social group only showed with team leaders.
+_PULL = {9000: 2, 7500: 2, 6000: 1}
 # MentoringEffect: compared with one mentoring screen, whose legend knows the same four steps.
 _EFFECT = {0: "none", 1: "minor", 2: "average", 3: "significant"}
 # The game has no age limit, but the younger a player, the more they take on.
@@ -108,12 +111,13 @@ def _learns(player: dict[str, Any]) -> bool:
 
 
 def _gain(mentor: dict[str, Any], young: dict[str, Any]) -> float:
-    """What one player passes to another: only downwards in standing, more within a social group, and harmful if it's a bad example.
+    """What one player passes to another: only downwards in standing, and harmful if it's a bad example.
     The factors are those of fm.zweierkette.de/training/jugendarbeit-football-manager; the numbers are ours."""
     if mentor["standing_value"] <= young["standing_value"] or None in (mentor["example"], young["example"]):
         return 0
     same = mentor["social_value"] == young["social_value"] != _ALONE
-    return (mentor["example"] - young["example"]) * (mentor["standing_value"] / 9000) * (1 if same else 0.6)
+    pull = _PULL.get(mentor["standing_value"], 0) + (same and mentor["standing_value"] == 9000)
+    return (mentor["example"] - young["example"]) * pull / 3
 
 
 def _worth(group: list[dict[str, Any]]) -> float:
