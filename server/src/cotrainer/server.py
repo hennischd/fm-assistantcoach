@@ -68,8 +68,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_player_development(player_id: int) -> dict[str, Any]:
         """How a player of the user's squad develops: the coaches' progress report, visible attributes and own training.
 
-        improvement_level is 1, 0 or -1. 1 seems to mean improving; what -1 means is unconfirmed, so don't call it a
-        decline. training is null for a player out on loan.
+        improvement_level: 1 getting better, 0 steady, -1 getting worse. That is the likely reading, not yet compared with
+        the arrows on the game's screen. training is null for a player out on loan.
         player_id comes from fm_get_managed_squad.
         """
         return condition.player_development(bridge, player_id)
