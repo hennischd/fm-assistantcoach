@@ -9,6 +9,8 @@ import urllib.request
 from collections.abc import Sequence
 from typing import Any
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from .reads import unchecked
 
 DEFAULT_URL = "http://localhost:5127"
@@ -17,8 +19,11 @@ DEFAULT_URL = "http://localhost:5127"
 _TEAM_CHECK = 1.0
 
 
-class BridgeError(Exception):
-    """The game can't be asked, or refused the question. The message is meant for the user."""
+class BridgeError(ToolError):
+    """The game can't be asked, or refused the question. The message is meant for the user.
+
+    Of any other error the MCP library hides the message from the assistant.
+    """
 
 
 class Bridge:
