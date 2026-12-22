@@ -50,7 +50,7 @@ internal sealed class CheckedReads
         Require(query.Paths, properties);
         Require((query.Contexts ?? []).Select(c => c.Name), _contexts);
         Require((query.ContextPaths ?? []).Select(c =>
-            $"{(c.AsList ? "list " : "")}{c.Name}:{(c.Root is null ? "" : c.Root + "/")}{c.Path}"), _references);
+            $"{(c.AsList ? "list " : "")}{c.Name}:{(c.Root is null ? "" : c.Root + "/")}{Selector.Replace(c.Path, "[]")}"), _references);
 
         if (query.Each is { } each)
         {
