@@ -387,10 +387,7 @@
     "only_free": "Nur Vereinslose",
     "by_name": "Name",
     "nobody_found": "Dazu gibt es niemanden.",
-    "search_short": {
-      "one": "Die Mitarbeitersuche hat nur {count} Person geliefert. Öffne sie einmal im Spiel und such dann hier erneut.",
-      "other": "Die Mitarbeitersuche hat nur {count} Personen geliefert. Öffne sie einmal im Spiel und such dann hier erneut."
-    }
+    "search_failed": "Das hat nicht geklappt. Öffne einmal die Mitarbeitersuche im Spiel, warte kurz und such dann hier erneut."
   },
   "areas": {
     "attacking_tactical": "Offensive taktisch",

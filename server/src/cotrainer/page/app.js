@@ -450,14 +450,14 @@ function suggestionList(data) {
 }
 
 // For answers that keep the game busy for a while: read only when asked for.
-function onDemand(label, waiting, name, build) {
+function onDemand(label, waiting, name, build, hint = "") {
   const place = el("div", {});
   const load = async () => {
     place.replaceChildren(el("p", { class: "soft" }, waiting));
     try {
       place.replaceChildren(...[build(await read(name))].flat(), button(t("common.again")));
     } catch (error) {
-      place.replaceChildren(el("p", {}, t("common.unreadable", { error: error.message })), button());
+      place.replaceChildren(...(hint ? [el("p", {}, hint)] : []), el("p", { class: hint ? "soft" : "" }, t("common.unreadable", { error: error.message })), button());
     }
   };
   const button = (text = label) => el("p", {}, el("button", { type: "button", onclick: () => { outdate(name); load(); } }, text));
@@ -605,7 +605,7 @@ function newCoach(training, people) {
 // The search in the game lists thousands of people and takes about a minute, so it only runs when asked for.
 function market(training, choose) {
   const now = new Map(training.areas.map((area) => [area.category, area.stars]));
-  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "market", ({ staff, needed, looked_at: sources }) => {
+  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "market", ({ staff, needed }) => {
     const list = el("div", {});
     const draw = () => {
       const [wanted, present] = [select.value, now.get(select.value)];
@@ -628,8 +628,7 @@ function market(training, choose) {
           el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted])),
           show(person.job), show(person.club), person.free ? el("span", { class: "tag good" }, t("coaching.free")) : day(person.contract_ends),
           ...needed[wanted].map((key) => rating(person.levels[key], person.attributes[key]))])),
-        el("p", { class: "soft" }, t("coaching.rivals_basis", { total: staff.length })),
-        ...(sources.staff_search <= 100 ? [el("p", {}, t("coaching.search_short", { count: sources.staff_search }))] : []));
+        el("p", { class: "soft" }, t("coaching.rivals_basis", { total: staff.length })));
     };
     // The weakest area first: that's where a new coach helps most.
     const weakest = [...training.areas].sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0))[0].category;
@@ -642,7 +641,7 @@ function market(training, choose) {
     aim();
     draw();
     return [el("div", { class: "choices" }, el("label", {}, t("coaching.rivals_area"), select), el("label", {}, t("coaching.goal"), goal), el("label", {}, t("coaching.by_name"), search)), el("label", { class: "check" }, free, t("coaching.only_free")), list];
-  }));
+  }, t("coaching.search_failed")));
 }
 
 const areaNames = (areas) => together(areas.map(areaName));

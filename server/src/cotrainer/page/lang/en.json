@@ -387,10 +387,7 @@
     "only_free": "Free agents only",
     "by_name": "Name",
     "nobody_found": "Nobody matches this.",
-    "search_short": {
-      "one": "The staff search gave only {count} person. Open it once in the game, then search here again.",
-      "other": "The staff search gave only {count} people. Open it once in the game, then search here again."
-    }
+    "search_failed": "That didn't work. Open the staff search in the game once, wait a moment and search here again."
   },
   "areas": {
     "attacking_tactical": "Attacking tactical",
