@@ -459,39 +459,47 @@ const AREAS = {
 const WORKLOADS = { low: "gering", normal: "normal" };
 const COACHING = ["attacking", "defending", "possession", "tactical", "technical", "tactical_knowledge", "goalkeeping", "fitness", "set_pieces", "determination", "authority", "motivating"];
 
-// The game has no preview for this, so the server estimates it from the numbers typed in here.
+// The game has no preview for this, so the server estimates it from the coach's attributes.
 function newCoach(training, people) {
   const coaches = new Map(training.areas.flatMap((area) => area.coaches.map((coach) => [coach.id, coach.name])));
   const result = el("div", {}, coachTable(training.areas));
   const option = (value, text) => el("option", { value }, text);
   const areas = () => Object.entries(AREAS).map(([key, name]) => option(key, name));
   const numbers = Object.fromEntries(COACHING.map((key) => [key, el("input", { type: "number", name: key, min: 1, max: 20, required: "", inputmode: "numeric" })]));
-  const known = people.filter((person) => COACHING.every((key) => typeof person.attributes[key] === "number"));
-  const template = el("select", { onchange: (event) => {
-    const person = known.find((entry) => String(entry.id) === event.target.value);
-    for (const key of COACHING) numbers[key].value = person ? person.attributes[key] : "";
-  } }, option("", "Werte selbst eintragen"), known.map((person) => option(person.id, `${person.name}, ${show(person.job)}`)));
-  const form = el("form", { class: "newcoach", onsubmit: async (event) => {
-    event.preventDefault();
+  const known = people.filter((person) => !coaches.has(person.id) && COACHING.every((key) => typeof person.attributes[key] === "number"))
+    .sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const typed = el("div", { class: "numbers", hidden: "" }, COACHING.map((key) => el("label", {}, ATTRIBUTES[key], numbers[key])));
+  let asked = 0;
+  const compare = async () => {
+    const mine = ++asked;
+    if (!form.checkValidity()) return result.replaceChildren(coachTable(training.areas));
     const query = new URLSearchParams([...new FormData(form)].filter(([, value]) => value));
     result.replaceChildren(el("p", { class: "soft" }, "Rechne …"));
+    let content;
     try {
       const response = await fetch(`/api/new-coach?${query}`);
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
-      result.replaceChildren(...estimated(body));
+      content = estimated(body);
     } catch (error) {
-      result.replaceChildren(el("p", {}, `Das ließ sich nicht berechnen: ${error.message}`));
+      content = [el("p", {}, `Das ließ sich nicht berechnen: ${error.message}`)];
     }
-  } },
-    el("p", {}, "Trag die Werte aus dem Profil des Trainers ein, den du holen möchtest. Du kannst auch die Werte eines eigenen Mitarbeiters übernehmen."),
-    el("label", {}, "Vorlage", template),
-    el("div", { class: "numbers" }, COACHING.map((key) => el("label", {}, ATTRIBUTES[key], numbers[key]))),
+    // A later choice may have overtaken this answer.
+    if (mine === asked) result.replaceChildren(...content);
+  };
+  const newcomer = el("select", { onchange: () => {
+    const person = known.find((entry) => String(entry.id) === newcomer.value);
+    for (const key of COACHING) numbers[key].value = person ? person.attributes[key] : "";
+    typed.hidden = newcomer.value !== "typed";
+  } }, option("", "Bitte wählen"), el("optgroup", { label: "Aus deinem Verein" }, known.map((person) => option(person.id, `${person.name}, ${show(person.job)}`))), option("typed", "Anderer Verein: Werte selbst eintragen"));
+  const form = el("form", { class: "newcoach", onchange: compare, onsubmit: (event) => event.preventDefault() },
+    el("p", {}, "Wähl einen Trainer aus. Seine Werte holt der Co-Trainer aus dem Spiel. Trainer anderer Vereine kann er noch nicht lesen."),
     el("div", { class: "choices" },
+      el("label", {}, "Neuer Trainer", newcomer),
+      el("label", {}, "Dafür geht", el("select", { name: "leaving" }, option("", "Niemand"), [...coaches].map(([id, name]) => option(id, name)))),
       el("label", {}, "Trainiert", el("select", { name: "area" }, option("", "Wo es am meisten bringt"), areas())),
-      el("label", {}, "Zweiter Bereich", el("select", { name: "area" }, option("", "Keiner"), areas())),
-      el("label", {}, "Dafür geht", el("select", { name: "leaving" }, option("", "Niemand"), [...coaches].map(([id, name]) => option(id, name))))),
-    el("button", { type: "submit", class: "strong" }, "Vorher und nachher vergleichen"));
+      el("label", {}, "Zweiter Bereich", el("select", { name: "area" }, option("", "Keiner"), areas()))),
+    typed);
   return [form, result];
 }
 
