@@ -565,6 +565,17 @@ function jobView(job, people) {
   ];
 }
 
+// The game can take another club's team for the manager's; the server then refuses to read anything.
+function wrongTeam(status) {
+  return [
+    el("h1", {}, "Das Spiel nennt gerade ein fremdes Team"),
+    card(null,
+      el("p", {}, `Als deine Mannschaft meldet das Spiel ${show(status.team)}, dein Verein ist aber ${show(status.club)}. Damit hier keine falschen Werte stehen, liest der Co-Trainer nichts mehr aus.`),
+      el("p", {}, "Prüfe im Spiel, ob deine eigene Mannschaft angezeigt wird, und klicke danach auf „Neu aus dem Spiel laden“."),
+      el("p", { class: "soft" }, `Technische Meldung: ${status.warning}`)),
+  ];
+}
+
 function problem(error) {
   const missing = error.status === 503 || error.status === undefined;
   return [
@@ -592,14 +603,20 @@ async function draw() {
   try {
     const status = await read("status");
     if (mine === drawing) connection.textContent = status.career_loaded ? `${status.club}, ${day(status.game_date)}` : "Keine Karriere geladen";
-    if (status.career_loaded) content = await SECTIONS[section]();
+    if (status.warning) {
+      answers = new Map();
+      content = wrongTeam(status);
+    } else if (status.career_loaded) content = await SECTIONS[section]();
     else {
       answers.delete("status");
       content = [el("h1", {}, "Lade deine Karriere"), card(null, el("p", {}, "FM27 läuft, aber es ist kein Spielstand offen. Lade deine Karriere und klicke dann auf „Neu aus dem Spiel laden“."))];
     }
   } catch (error) {
     if (mine === drawing && !answers.has("status")) connection.textContent = "Nicht verbunden";
-    content = problem(error);
+    // The team can change while the page is open. A kept status wouldn't know.
+    if (error.status === 503) answers.delete("status");
+    const status = error.status === 503 ? await read("status").catch(() => ({})) : {};
+    content = status.warning ? wrongTeam(status) : problem(error);
   }
   // Someone may have moved on to another section meanwhile.
   if (mine !== drawing) return;
