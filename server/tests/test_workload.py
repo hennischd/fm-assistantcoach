@@ -51,9 +51,9 @@ def test_levels(check, values, level):
 
 def test_urgent_first_without_injured_and_loaned_out(check):
     result = check(player(1, match_load=load(240)), player(2, condition=60), player(3, condition=60),
-                   player(4, condition=40, injury={"earliest_return_days": 9}), away=[3])
+                   player(4, condition=40, injury={"shortest_absence_days": 9}), away=[3])
     assert [item["id"] for item in result["players"]] == [2, 1]
-    assert result["injured"] == [{"id": 4, "name": "P4", "earliest_return_days": 9}]
+    assert result["injured"] == [{"id": 4, "name": "P4", "shortest_absence_days": 9}]
 
 
 def test_breaks_from_the_last_match_on(check):

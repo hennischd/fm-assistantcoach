@@ -61,7 +61,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_get_squad_condition() -> dict[str, Any]:
         """How fit and available each player is: condition, sharpness, match load, injury with expected absence, injury
-        risk reason, active bans, status icons and morale."""
+        risk reason, active bans, status icons and morale. shortest_absence_days is the
+        lower end of the expected absence, not the days left: whether the game counts from the injury or today is unknown."""
         return condition.squad_condition(bridge)
 
     @server.tool()
@@ -95,7 +96,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """The staff of the user's club with job, contract, wage and attributes from 1 to 20, and how many posts per
         department are taken and allowed. The user is in the list too. To judge someone, weigh the attributes their job
         needs: "working_with_youngsters" matters for a youth coach, "judging_potential" for a scout.
-        Candidates from other clubs can't be read: the game's search lists are locked."""
+        levels are the words the game shows for the numbers: give both, as in "good (12)", in the user's language.
+        fm_find_coaches looks for coaches of other clubs."""
         return staff.club_staff(bridge)
 
     @server.tool()
@@ -117,17 +119,27 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return coaching.best_assignment(bridge)
 
     @server.tool()
+    def fm_find_coaches(area: str, limit: int = 10) -> dict[str, Any]:
+        """The best staff of the other clubs in the user's division for one training area (names as in
+        fm_get_training_stars), by our own estimate, and the area's stars now. Say that it's an estimate, that managers, staff
+        without a club and of other leagues are missing, and that nothing is known about who would come. Takes about 10 s."""
+        return coaching.candidates(bridge, area, limit)
+
+    @server.tool()
     def fm_estimate_new_coach(
-        attributes: dict[str, int], areas: list[str] | None = None, leaving_coach_id: int | None = None
+        coach_id: int | None = None, attributes: dict[str, int] | None = None, areas: list[str] | None = None,
+        leaving_coach_id: int | None = None,
     ) -> dict[str, Any]:
         """How the training stars would change with a new coach, optionally in place of one who leaves.
 
-        attributes are from 1 to 20 under the names of fm_get_club_staff; needed are attacking, defending, possession,
+        coach_id is someone found with fm_find_coaches; for anyone else give attributes instead. They are from 1 to 20 under the names of fm_get_club_staff; needed are attacking, defending, possession,
         tactical, technical, tactical_knowledge, goalkeeping, fitness, set_pieces, determination, authority, motivating.
         Without areas the coach gets the one where they gain most. This is our own estimate, usually within half a star
         for one area: always say so.
         """
-        return coaching.with_new_coach(bridge, attributes, areas, leaving_coach_id)
+        if coach_id is not None:
+            attributes = {name: value for name, value in staff.person(bridge, coach_id)["attributes"].items() if value}
+        return coaching.with_new_coach(bridge, attributes or {}, areas, leaving_coach_id)
 
     @server.tool()
     def fm_check_workload() -> dict[str, Any]:

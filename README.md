@@ -21,7 +21,7 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 
 Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`,
 `fm_get_managed_training`, `fm_get_squad_condition`, `fm_get_player_development`, `fm_get_player_happiness`, `fm_get_player_changes`,
-`fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`,
+`fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`, `fm_find_coaches`,
 `fm_check_workload`, `fm_check_patches`, `fm_get_search_profiles`.
 
 ## Einrichten
@@ -87,4 +87,11 @@ cd server && uv run pytest                                   # Server gegen eine
 Die Platzhalter in `plugin/GameStubs` beweisen nur, dass der Code in sich stimmt. Ob das Spiel die Funktionen wirklich so
 anbietet, zeigt erst ein Bau gegen die echten Dateien aus Schritt 2. Diese stammen aus dem Spiel und gehören nicht ins Repo.
 
-Fremder Code und Lizenzen: [NOTICE.md](NOTICE.md).
+## Lizenz
+
+Copyright (C) 2026 Henning Dillenberger. Der CoTrainer ist Open Source unter der [GNU GPL, Version 3](LICENSE): Du darfst ihn
+nutzen, ändern und weitergeben. Wer ihn oder eine geänderte Fassung weitergibt, muss auch den Quellcode unter der GPL
+anbieten. Eine [Zusatzerlaubnis](LICENSE-EXCEPTION.md) erlaubt es, das Plugin mit dem geschlossenen Spiel zu verbinden. Der
+CoTrainer kommt ohne jede Gewährleistung.
+
+Übernommener Code und die Schriften der Seite behalten ihre eigenen Lizenzen, siehe [NOTICE.md](NOTICE.md).
