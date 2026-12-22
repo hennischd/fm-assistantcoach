@@ -10,6 +10,22 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 | Plugin | liest den Kader in FM 27.2.1 | im Spiel ungetestet, kein Testgerät vorhanden |
 | Server | automatische Tests | automatische Tests |
 
+## So sieht es aus
+
+![Startseite mit Startelf, Aufstellungsvorschlägen und Spielern, die eine Pause brauchen](docs/screenshots/start.webp)
+
+| Taktik und Spiele | Training |
+|---|---|
+| ![Taktik mit und ohne Ball](docs/screenshots/taktik.webp) | ![Belastung der Spieler und Trainingswoche](docs/screenshots/training.webp) |
+| **Kaderplanung** | **Mitarbeiter** |
+| ![Dünn besetzte Positionen](docs/screenshots/kaderplanung.webp) | ![Mitarbeiter nach den wichtigsten Attributen eines Jobs](docs/screenshots/mitarbeiter.webp) |
+
+Das Aussehen lässt sich umschalten, hier „FM hell“:
+
+![Startseite im hellen Aussehen](docs/screenshots/fm-hell.webp)
+
+Die Bilder zeigen die lokale Seite mit gespeicherten Daten aus einer FM27-Karriere. Der Name des Cheftrainers ist ersetzt.
+
 ## Aufbau
 
 - `plugin/`: läuft im Spiel, geladen von BepInEx, und beantwortet nur lesende Anfragen auf `localhost:5127`.
