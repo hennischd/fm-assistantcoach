@@ -544,7 +544,8 @@ def test_new_coach(fake):
 def test_coaches_of_other_clubs(fake):
     bridge, answers, _ = fake
     strong = {f"{staff.ATTRIBUTES[name]}Attribute": {"PropertyValue": value} for name, value in NEW_COACH.items()}
-    clubs = {0: [row({"UniqueId": 1, "Name": "Own"})], 1: [row({"UniqueId": 8, "Name": "Good", **strong}), row({"UniqueId": 9, "Name": "President"})]}
+    clubs = {0: [row({"UniqueId": 1, "Name": "Own"})], 1: [row({"UniqueId": 8, "Name": "Good", **strong}), row({"UniqueId": 9, "Name": "President"}),
+                 row({"UniqueId": 10, "ContextJob": {"JobType": 16}, **strong})]}
 
     def get(q):
         place = q.get("list", [""])[0]
@@ -559,7 +560,7 @@ def test_coaches_of_other_clubs(fake):
         return coaches(q)
 
     answers["/get"] = get
-    assert [person["id"] for person in staff.division_staff(bridge)["staff"]] == [8, 9]
+    assert [person["id"] for person in staff.division_staff(bridge)["staff"]] == [8, 9, 10]
     result = coaching.candidates(bridge, "attacking_tactical")
     assert result["stars_now"] == 4.0
     assert [(one["id"], one["stars"]) for one in result["candidates"]] == [(8, 4.5)]

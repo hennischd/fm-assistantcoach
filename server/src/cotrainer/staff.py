@@ -33,8 +33,9 @@ _FIELDS = {
 _DEPARTMENTS = {"coaching": "StaffCoachingSubGroup", "recruitment": "StaffRecruitmentSubGroup", "medical": "StaffMedicalSubGroup"}
 
 # The game's numbers for the jobs its key attributes are marked for, with a name for those nobody at the club has.
+MANAGER = 16
 JOBS = {
-    16: "Manager", 20: "Assistant Manager", 2: "Coach", 34: "Goalkeeping Coach", 26: "Fitness Coach", 22: "Set Piece Coach",
+    MANAGER: "Manager", 20: "Assistant Manager", 2: "Coach", 34: "Goalkeeping Coach", 26: "Fitness Coach", 22: "Set Piece Coach",
     64: "Head of Youth Development", 86: "Loan Manager", 10: "Director of Football", 88: "Technical Director",
     44: "Chief Scout", 14: "Scout", 62: "Head Performance Analyst", 60: "Performance Analyst", 58: "Recruitment Analyst",
     50: "Head Physio", 12: "Physio", 40: "Head of Sports Science", 48: "Sports Scientist",
@@ -125,7 +126,7 @@ def _rivals(bridge: Bridge) -> list[str]:
 
 
 def people(bridge: Bridge, path: str = "Team.StaffAllList") -> dict[str, Any]:
-    wanted = [*_FIELDS.values(), *(f"{name}Attribute" for name in ATTRIBUTES.values())]
+    wanted = [*_FIELDS.values(), "ContextJob", *(f"{name}Attribute" for name in ATTRIBUTES.values())]
     params = [("root", "Human"), ("list", path), ("contexts", True), ("props", ",".join(wanted))]
     items = bridge.get("/get", params)["items"]
     result: dict[str, Any] = {"count": len(items), "staff": [_person(item["values"]) for item in items]}
@@ -137,6 +138,7 @@ def people(bridge: Bridge, path: str = "Team.StaffAllList") -> dict[str, Any]:
 
 def _person(raw: dict[str, Any]) -> dict[str, Any]:
     person = {field: raw.get(path) for field, path in _FIELDS.items()}
+    person["job_type"] = (raw.get("ContextJob") or {}).get("JobType")
     person["badges"] = _shown(person["badges"], "BadgeString")
     person["wage"] = _shown(person["wage"], "DisplayValue")
     person = {field: values.text(value) if isinstance(value, str) else value for field, value in person.items()}
