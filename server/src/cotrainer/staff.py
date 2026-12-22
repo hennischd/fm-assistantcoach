@@ -65,18 +65,21 @@ def key_attributes(bridge: Bridge) -> dict[str, Any]:
     people = bridge.get("/get", [*params, ("props", "ContextJob")])["items"]
     shown = _job_names(item["values"].get("ContextJob") or {} for item in people)
     # The marks sit on attributes named in the display language, so the same names on single attributes tell which is which.
-    someone = [*params, ("skip", 0), ("take", 1)]
-    single = bridge.get("/get", [*someone, ("props", ",".join(f"{path}Attribute" for path in ATTRIBUTES.values()))])
-    raw = single["items"][0]["values"] if single["items"] else {}
+    singles = bridge.get("/get", [*params, ("props", ",".join(f"{path}Attribute" for path in ATTRIBUTES.values()))])["items"]
+    # The game leaves attributes without a value out of the marked groups, so it takes someone who has them all.
+    index, raw = max(
+        ((i, item["values"]) for i, item in enumerate(singles)), default=(0, {}),
+        key=lambda one: sum(bool((one[1].get(f"{path}Attribute") or {}).get("PropertyValue")) for path in ATTRIBUTES.values()))
+    someone = [*params, ("skip", index), ("take", 1)]
     keys = {(raw.get(f"{path}Attribute") or {}).get("Name"): field for field, path in ATTRIBUTES.items()}
 
     jobs = []
     for number, name in JOBS.items():
         items = bridge.get("/get", [*someone, ("ctx", f"JobType:{number}"), ("props", ",".join(_ATTRIBUTE_GROUPS))])["items"]
         marked = dict.fromkeys(
-            keys.get(_deep(attribute, "Name"))
+            keys.get(attribute.get("Name"))
             for item in items for group in _ATTRIBUTE_GROUPS for attribute in item["values"].get(group) or []
-            if _deep(attribute, "AttributeHighlightCategory") == _KEY)
+            if attribute.get("AttributeHighlightCategory") == _KEY)
         jobs.append({"job_type": number, "job": shown.get(number, name), "attributes": [key for key in marked if key]})
     return {"source": "game", "jobs": jobs}
 
@@ -89,13 +92,6 @@ def _job_names(jobs: Iterable[dict[str, Any]]) -> dict[int, str]:
         if name and (number not in names or len(name) < len(names[number])):
             names[number] = name
     return names
-
-
-def _deep(record: dict[str, Any], key: str) -> Any:
-    """A value of a record or of one of the records right inside it."""
-    if key in record:
-        return record[key]
-    return next((inner[key] for inner in record.values() if isinstance(inner, dict) and key in inner), None)
 
 
 def _people(bridge: Bridge) -> dict[str, Any]:
