@@ -109,7 +109,7 @@ def suited(staff: list[dict[str, Any]], area: str, target: float | None = None, 
         except BridgeError:  # the game shows no attributes for directors or doctors
             continue
         found.append((exact, {name: someone[name] for name in ("id", "name", "age", "club", "job", "contract_ends", "free")}
-                      | {"stars": _rounded(exact)}
+                      | {"can_be_offered_contract": someone.get("can_be_offered_contract"), "stars": _rounded(exact)}
                       | {key: {name: someone[key][name] for name in needed} for key in ("attributes", "levels")}))
     found.sort(key=lambda one: -one[0])
     best = [person for _, person in found]

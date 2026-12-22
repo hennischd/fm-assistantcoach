@@ -36,7 +36,9 @@ Die Bilder zeigen die lokale Seite mit gespeicherten Daten aus einer FM27-Karrie
 - `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
 
 Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`,
-`fm_compare_matches`, `fm_get_squad_planning`,
+`fm_compare_matches`, `fm_get_squad_planning`, `fm_get_penalty_takers`, `fm_get_squad_contracts`, `fm_get_players_out_on_loan`,
+`fm_get_player_record`, `fm_get_club_finances`, `fm_get_transfer_clauses`, `fm_get_board_view`, `fm_get_club_facilities`,
+`fm_get_league_table`, `fm_get_rival_squad`, `fm_get_upcoming`, `fm_get_unread_messages`,
 `fm_get_managed_training`, `fm_get_squad_condition`, `fm_get_player_development`, `fm_get_player_happiness`, `fm_get_player_changes`,
 `fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`, `fm_find_coaches`,
 `fm_check_workload`, `fm_check_patches`, `fm_get_search_profiles`.

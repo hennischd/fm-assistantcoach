@@ -1,0 +1,137 @@
+"""The club around the team: money, transfer clauses, board and facilities."""
+
+import re
+from typing import Any
+
+from .bridge import Bridge
+from .game import open_properties
+from .values import date, text
+
+_CLUB = [("root", "Human"), ("base", "Club"), ("contexts", True)]
+_AMOUNTS = {
+    "balance": "OverallBalance", "transfer_budget": "TransferBudget", "transfer_spending_this_season": "TransferExpenditureThisSeason",
+    "wage_budget_per_week": "WageBudget", "wages_per_week": "CurrentWageSpending", "wages_committed_per_week": "CommittedWageSpending",
+    "wage_budget_left_per_week": "RemainingWageBudget",
+}
+_LINES = {"income_this_season": "Income", "expenditure_this_season": "Expenditure"}
+_SEASONS = ("ProjectionEndOfSeasonOne", "ProjectionEndOfSeasonTwo", "ProjectionEndOfSeasonThree")
+_BOARD = {
+    "overall": "BoardConfidenceOverallString", "vision": "BoardVisionString", "matches": "BoardMatchString",
+    "squad": "BoardSquadConfidenceString", "tactics": "BoardTacticsString",
+    "transfers": "BoardTransferConfidenceOverallSummaryText", "supporters": "SupporterConfidenceOverallString",
+}
+_GOALS = {"this_season": "VisionObjectiveThisYearObjective", "last_year_of_the_plan": "VisionObjectiveFinalYearObjective"}
+
+
+def finances(bridge: Bridge) -> dict[str, Any]:
+    allowed = ["CanViewFinancesReport", "CanViewRecruitmentBudgets"]
+    # The totals named TotalDebt and NetDebt don't match the debts the game lists, so they're left alone.
+    raw, unanswered = _read(bridge, _CLUB, [
+        *allowed, *_AMOUNTS.values(), "WagesData", *(f"Total{kind}ThisSeason" for kind in _LINES.values()),
+        *(f"{kind}BreakdownThisSeason" for kind in _LINES.values()), "ProjectionBalance", "ProjectionTransferBudget", "DebtsAndLoansData"])
+    wages = raw.get("WagesData") or {}
+    currency, rate = _currency(raw, wages)
+
+    def money(pounds: Any) -> int | None:
+        return None if pounds is None else round(pounds * rate)
+
+    result: dict[str, Any] = {"currency": currency} | {field: money(raw.get(path)) for field, path in _AMOUNTS.items()}
+    for field, kind in _LINES.items():
+        lines = [line for line in raw.get(f"{kind}BreakdownThisSeason") or [] if line.get("PropertyValue")]
+        result[field] = {"total": money(raw.get(f"Total{kind}ThisSeason")), "lines": {
+            line.get("Name"): money(line["PropertyValue"]) for line in sorted(lines, key=lambda line: -line["PropertyValue"])}}
+    result["wages_by_squad_status"] = [
+        {"status": group.get("Name"), "players": group["Quantity"], "average": group.get("AverageBasicWage"),
+         "highest": group.get("HighestBasicWage"), "advised_maximum": group.get("AdvisedMaxBasicWage"), "too_high": group.get("IsOverWages")}
+        for group in wages.get("PlayerTypeWageData") or [] if group.get("Quantity")]
+    result["projections"] = {field: {
+        point["ThisSeason"]: money(point.get("PropertyValue"))
+        for season in _SEASONS if (point := (raw.get(path) or {}).get(season))
+    } for field, path in (("balance", "ProjectionBalance"), ("transfer_budget", "ProjectionTransferBudget"))}
+    # The last row sums up the others and has no dates.
+    result["debts"] = [
+        {"kind": debt.get("Title"), "borrowed": debt.get("OriginalDebt"), "left": debt.get("RemainingDebt"),
+         "per_month": debt.get("PayablePerMonth"), "interest": debt.get("Interest"), "ends": date(debt.get("EndDate"))}
+        for debt in raw.get("DebtsAndLoansData") or [] if debt.get("HasEndDate") or debt.get("HasStartDate")]
+    hidden = [name for name in allowed if raw.get(name) is False]
+    return result | ({"not_shown_to_the_manager": hidden} if hidden else {}) | unanswered
+
+
+def transfer_clauses(bridge: Bridge) -> dict[str, Any]:
+    """Clauses and instalments of past transfers and loans."""
+    answer = bridge.get("/get", [
+        ("root", "Human"), ("list", "Club.TransferClauses.TransferClausesAll"), ("contexts", True),
+        ("props", "Person.UniqueId,Person.Name,TransferPersonClauses")])
+    clauses = [
+        {"player_id": item["values"].get("Person.UniqueId"), "player": item["values"].get("Person.Name"),
+         "kind": clause.get("ClauseDescriptionTitle"), "value": text(clause.get("ClauseValueString")),
+         "details": text(clause.get("ClauseDescriptionString")), "progress": text(clause.get("ClauseProgressString")),
+         # The other way round the user's club has sold or loaned out the player.
+         "user_is_buyer": clause.get("HumanIsBuying"),
+         "payments_left": clause.get("ClauseNumberPaymentsLeft") or None, "months_left": clause.get("ClauseNumberMonthsLeft") or None,
+         "expires": date(clause.get("ExpiryDate"))}
+        for item in answer["items"] for clause in item["values"].get("TransferPersonClauses") or []]
+    unanswered = sorted({name for item in answer["items"] for name in open_properties(item)})
+    return {"count": len(clauses), "clauses": clauses} | ({"unanswered": unanswered} if unanswered else {})
+
+
+def board(bridge: Bridge) -> dict[str, Any]:
+    """What the board and the supporters think, and what the club wants to reach."""
+    team = [("root", "Human"), ("base", "Team"), ("contexts", True)]
+    opinions, open_opinions = _read(bridge, team, [f"TeamConfidence.{path}" for path in _BOARD.values()])
+    goals, open_goals = _read(bridge, _CLUB, [
+        "CanViewClubVision", "BoardCulture", *(f"{path}.VisionObjectiveName" for path in _GOALS.values())])
+    promises = bridge.get("/get", [
+        ("root", "Human"), ("list", "HumanBoardPromises"), ("contexts", True),
+        ("props", "InteractionPromiseTitle,InteractionPromiseStatusText,EndDate")])["items"]
+    unanswered = [*open_opinions.get("unanswered", []), *open_goals.get("unanswered", [])]
+    return {
+        "opinions": {field: text(opinions.get(f"TeamConfidence.{path}")) for field, path in _BOARD.items()},
+        "goals": {field: text(goals.get(f"{path}.VisionObjectiveName")) for field, path in _GOALS.items()},
+        "club_culture": [line for line in (goals.get("BoardCulture") or "").splitlines() if line],
+        "promises_to_the_board": [
+            {"title": text(row["values"].get("InteractionPromiseTitle")), "status": text(row["values"].get("InteractionPromiseStatusText")),
+             "ends": date(row["values"].get("EndDate"))} for row in promises],
+    } | ({"unanswered": unanswered} if unanswered else {})
+
+
+def facilities(bridge: Bridge) -> dict[str, Any]:
+    club, open_club = _read(bridge, _CLUB, [
+        "CanViewFacilities", *(f"{kind}FacilityRating.Description" for kind in ("Training", "Youth", "Corporate")),
+        "StaffInChargeOfNewgens.Name"])
+    ground, open_ground = _read(bridge, [("root", "Human"), ("base", "Team"), ("contexts", True)], [
+        "Stadium.Name", "Stadium.TotalCapacity", "Stadium.YearBuilt", "TrainingGround.Name"])
+    teams = bridge.get("/get", [("root", "Human"), ("list", "Club.Teams"), ("contexts", True), ("props", "Name,UniqueId")])["items"]
+    works = bridge.get("/get", [
+        ("root", "Human"), ("list", "Team.PlannedStadiumWorks"), ("contexts", True), ("props", "Description")])["items"]
+    unanswered = [*open_club.get("unanswered", []), *open_ground.get("unanswered", [])]
+    return {
+        "training": text(club.get("TrainingFacilityRating.Description")), "youth": text(club.get("YouthFacilityRating.Description")),
+        "corporate": text(club.get("CorporateFacilityRating.Description")), "in_charge_of_youth_intake": club.get("StaffInChargeOfNewgens.Name"),
+        "stadium": {"name": ground.get("Stadium.Name"), "capacity": ground.get("Stadium.TotalCapacity"), "built": ground.get("Stadium.YearBuilt"),
+                    "planned_works": [text(row["values"].get("Description")) for row in works]},
+        "training_ground": ground.get("TrainingGround.Name"),
+        "teams": [{"id": row["values"].get("UniqueId"), "name": row["values"].get("Name")} for row in teams],
+    } | ({"unanswered": unanswered} if unanswered else {})
+
+
+def _read(bridge: Bridge, record: list[tuple[str, Any]], paths: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """One record's values, asked twice if the game leaves some open: it builds a screen's data on the first read."""
+    query = [*record, ("props", ",".join(paths))]
+    answer = bridge.get("/get", query)
+    if open_properties(answer):
+        answer = bridge.get("/get", query)
+    missing = open_properties(answer)
+    return answer["values"], {"unanswered": missing} if missing else {}
+
+
+def _currency(raw: dict[str, Any], wages: dict[str, Any]) -> tuple[str, float]:
+    """The game counts in pounds but shows the user's currency. The wages screen has an amount in both, in full."""
+    for path, shown in (("WageBudget", "CurrentWageBudgetValue"), ("CommittedWageSpending", "CommittedWageTotalValue")):
+        amount = wages.get(shown) or ""
+        digits = re.sub(r"\D", "", amount)
+        whole = re.fullmatch(r"\D*\d{1,3}([.,'\s]?\d{3})*\D*", amount)
+        # No currency is worth ten pounds: a rate like that comes from an amount cut short, "866K €".
+        if raw.get(path) and whole and int(digits) > raw[path] / 10:
+            return re.sub(r"[\d.,'\s]", "", amount), int(digits) / raw[path]
+    return "£", 1.0

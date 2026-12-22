@@ -3,6 +3,7 @@
 import math
 import re
 from functools import cache
+from typing import Any
 
 from .bridge import Bridge
 
@@ -54,3 +55,14 @@ def text(value: str | None) -> str | None:
     """A text without the game's markup (|b|...|/b| or <b>...</b>). A lone dash is its "nothing here"."""
     clean = re.sub(r"\|/?\w+\||</?\w+[^<>]*>", "", value or "").strip()
     return None if clean in ("", "–", "-") else clean
+
+
+def date(value: str | None) -> str | None:
+    """The game writes the year 1900 for "none"."""
+    return None if not value or value.startswith("1900-") else value
+
+
+def shown(value: dict[str, Any] | None) -> str | None:
+    """What the game displays for a value that has a text, some of them with a hint of its own."""
+    display = (value or {}).get("DisplayValue")
+    return text(display.get("Text") if isinstance(display, dict) else display)

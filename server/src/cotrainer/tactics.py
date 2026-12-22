@@ -59,6 +59,19 @@ def managed_tactic(bridge: Bridge) -> dict[str, Any]:
     return result
 
 
+def penalty_takers(bridge: Bridge) -> dict[str, Any]:
+    place = "Team.Tactic.SetPiece"
+    context = [("root", "Human"), ("ctx", "Boolean:true"), ("contexts", True)]
+    chosen = bridge.get("/get", [*context, ("base", place), (
+        "props", "PrimaryPenaltyTaker.Name,SetPieceResponsibilites.SetPieceTakersResponsibilityPerson.Name")])["values"]
+    takers = bridge.get("/get", [*context, ("list", f"{place}.SetPiecePenaltyTakersList"), ("props", "Index,Player.Name")])["items"]
+    return {
+        "first": chosen.get("PrimaryPenaltyTaker.Name"),
+        "order": [row["values"].get("Player.Name") for row in sorted(takers, key=lambda row: row["values"].get("Index") or 0)],
+        "chosen_by": chosen.get("SetPieceResponsibilites.SetPieceTakersResponsibilityPerson.Name"),
+    }
+
+
 def phase(bridge: Bridge, in_possession: bool) -> tuple[str | None, list[dict[str, Any]]]:
     """The formation and the raw values of its eleven places."""
     params = [*_TACTIC, ("ctx", f"InPossession:{str(in_possession).lower()}")]

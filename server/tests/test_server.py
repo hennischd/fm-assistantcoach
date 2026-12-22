@@ -1,10 +1,6 @@
 """Runs the tools against a stand-in for the bridge that answers in the plugin's JSON format. The game isn't involved."""
 
 import asyncio
-import json
-import threading
-import urllib.parse
-from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 from mcp import Client
@@ -12,40 +8,7 @@ from mcp import Client
 from cotrainer import coaching, condition, game, history, lineup, matches, staff, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
-
-
-@pytest.fixture
-def fake():
-    """answers: path -> function(query) -> (status, body)."""
-    answers, requests = {}, []
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            url = urllib.parse.urlsplit(self.path)
-            query = urllib.parse.parse_qs(url.query)
-            if query.get("props") == ["Club.Name,Team.Name"]:
-                status, body = 200, row(answers.get("own", {}))
-            else:
-                requests.append((url.path, query))
-                status, body = answers[url.path](query)
-            data = (body if isinstance(body, str) else json.dumps(body)).encode()
-            self.send_response(status)
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-
-        def log_message(self, *args):
-            pass
-
-    server = HTTPServer(("localhost", 0), Handler)
-    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
-    yield Bridge(f"http://localhost:{server.server_port}", timeout=5), answers, requests
-    server.shutdown()
-    server.server_close()
-
-
-def row(values, **extra):
-    return {"source": {"$ref": "Person", "index": 1}, "values": values, **extra}
+from conftest import row
 
 
 def squad_lists(answers, first_team, screen=()):
@@ -141,7 +104,9 @@ def test_tools_over_mcp(fake):
     tools, result = asyncio.run(run())
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match",
-        "fm_compare_matches", "fm_get_squad_planning",
+        "fm_compare_matches", "fm_get_squad_planning", "fm_get_penalty_takers", "fm_get_squad_contracts",
+        "fm_get_players_out_on_loan", "fm_get_player_record", "fm_get_club_finances", "fm_get_transfer_clauses", "fm_get_board_view",
+        "fm_get_club_facilities", "fm_get_league_table", "fm_get_rival_squad", "fm_get_upcoming", "fm_get_unread_messages",
         "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
         "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes",
         "fm_get_training_stars", "fm_estimate_new_coach", "fm_find_coaches", "fm_suggest_coach_assignments",

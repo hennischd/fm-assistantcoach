@@ -4,12 +4,18 @@
     "FilterListID",
     "FixturePadding",
     "FutureAmount",
+    "Gender:0",
     "InPossession",
     "JobType",
+    "LeagueTableType:0",
+    "MainStageIndex",
     "PositionMask",
     "PreviousAmount",
     "RoleMask",
+    "SubStageIndex",
+    "SubSubStageIndex",
     "Type:2",
+    "Year",
     "YearIndex",
     "isHomeTeam"
   ],
@@ -19,6 +25,7 @@
     ]
   },
   "references": [
+    "Competition:Team.Division",
     "Date:game/CurrentGameDate",
     "Judge:Team.Manager",
     "team:Team"
@@ -30,8 +37,69 @@
     "Human": [
       "Club.Name",
       "Name",
+      "NumberUnreadMessages",
       "Team.Name",
       "Team.UniqueId"
+    ],
+    "Human/Club": [
+      "BoardCulture",
+      "CanViewClubVision",
+      "CanViewFacilities",
+      "CanViewFinancesReport",
+      "CanViewRecruitmentBudgets",
+      "CommittedWageSpending",
+      "CorporateFacilityRating.Description",
+      "CurrentWageSpending",
+      "DebtsAndLoansData",
+      "ExpenditureBreakdownThisSeason",
+      "IncomeBreakdownThisSeason",
+      "OverallBalance",
+      "ProjectionBalance",
+      "ProjectionTransferBudget",
+      "RemainingWageBudget",
+      "StaffInChargeOfNewgens.Name",
+      "TotalExpenditureThisSeason",
+      "TotalIncomeThisSeason",
+      "TrainingFacilityRating.Description",
+      "TransferBudget",
+      "TransferExpenditureThisSeason",
+      "VisionObjectiveFinalYearObjective.VisionObjectiveName",
+      "VisionObjectiveThisYearObjective.VisionObjectiveName",
+      "WageBudget",
+      "WagesData",
+      "YouthFacilityRating.Description"
+    ],
+    "Human/Club.PlayersExpectingToBeCalledUp": [
+      "Name"
+    ],
+    "Human/Club.PlayersOutOnLoan": [
+      "LoanClub.Name",
+      "LoanContract.EndDate",
+      "LoanContract.LoanClubWageContribution",
+      "LoanContract.LoanPlayingMonthlyFee",
+      "LoanReport.LoanAppearances",
+      "LoanReport.LoanAverageRating",
+      "Name"
+    ],
+    "Human/Club.Teams": [
+      "Name",
+      "UniqueId"
+    ],
+    "Human/Club.TransferClauses.TransferClausesAll": [
+      "Person.Name",
+      "Person.UniqueId",
+      "TransferPersonClauses"
+    ],
+    "Human/GeneralCalendar.DaysOverview": [
+      "Date",
+      "DayOfTheWeek",
+      "Events",
+      "IsCurrentDay"
+    ],
+    "Human/HumanBoardPromises": [
+      "EndDate",
+      "InteractionPromiseStatusText",
+      "InteractionPromiseTitle"
     ],
     "Human/HumanPersonSearch.PersonList": [
       "AdaptabilityAttribute",
@@ -45,6 +113,7 @@
       "AttributesScouting",
       "AuthorityAttribute",
       "BestTrainingCoachingCategoryName",
+      "CanBeOfferedContract",
       "Club.Name",
       "CoachingBadges",
       "CoachingFitnessAttribute",
@@ -74,7 +143,16 @@
       "UniqueId",
       "WorkingWithYoungsterAttribute"
     ],
+    "Human/HumanPortalUnreadMessages": [
+      "Date",
+      "NewsItemTimeSent",
+      "NewsPersonSender.Name",
+      "NewsTitleString"
+    ],
     "Human/Team": [
+      "Stadium.Name",
+      "Stadium.TotalCapacity",
+      "Stadium.YearBuilt",
       "StaffCoachingSubGroup.Count",
       "StaffCoachingSubGroup.LongString",
       "StaffCoachingSubGroup.MaxValue",
@@ -83,12 +161,47 @@
       "StaffMedicalSubGroup.MaxValue",
       "StaffRecruitmentSubGroup.Count",
       "StaffRecruitmentSubGroup.LongString",
-      "StaffRecruitmentSubGroup.MaxValue"
+      "StaffRecruitmentSubGroup.MaxValue",
+      "TeamConfidence.BoardConfidenceOverallString",
+      "TeamConfidence.BoardMatchString",
+      "TeamConfidence.BoardSquadConfidenceString",
+      "TeamConfidence.BoardTacticsString",
+      "TeamConfidence.BoardTransferConfidenceOverallSummaryText",
+      "TeamConfidence.BoardVisionString",
+      "TeamConfidence.SupporterConfidenceOverallString",
+      "TrainingGround.Name"
+    ],
+    "Human/Team.Division.CurrentLiveTableStages": [
+      "RowData.Name",
+      "RowData.Stage"
+    ],
+    "Human/Team.Division.Stage": [
+      "IsCupStage",
+      "IsLeagueStage",
+      "StageName"
+    ],
+    "Human/Team.Division.Stage.LeagueTable": [
+      "LeagueGamesDrawn",
+      "LeagueGamesLost",
+      "LeagueGamesPlayed",
+      "LeagueGamesWon",
+      "LeagueGoalsAgainst",
+      "LeagueGoalsFor",
+      "LeaguePoints",
+      "TablePosition",
+      "Team.Name"
     ],
     "Human/Team.Division.TeamList": [
       "CanViewStaffList",
       "Name",
       "UniqueId"
+    ],
+    "Human/Team.Division.TeamList[].Players": [
+      "Age",
+      "AverageRating",
+      "Name",
+      "PositionCombinedString",
+      "TransferValueRange"
     ],
     "Human/Team.Division.TeamList[].StaffAllList": [
       "AdaptabilityAttribute",
@@ -231,7 +344,24 @@
       "Player.Name",
       "Player.UniqueId"
     ],
+    "Human/Team.Next5FixturesData": [
+      "Fixture.AwayTeam.Name",
+      "Fixture.Competition.Name",
+      "Fixture.FixtureDate",
+      "Fixture.HomeTeam.Name"
+    ],
+    "Human/Team.NextFixture": [
+      "Competition.Name",
+      "FixtureDate",
+      "MatchRules.SquadRegistration",
+      "MatchRules.SubstituteString"
+    ],
+    "Human/Team.PlannedStadiumWorks": [
+      "Description"
+    ],
     "Human/Team.Players": [
+      "ActiveInterestedClubsCount",
+      "ActiveTransferOffersCount",
       "Age",
       "AttributesGoalkeeping",
       "AttributesMental",
@@ -242,26 +372,48 @@
       "AverageRating",
       "BansOverview",
       "BestRole",
+      "CallUpExpectations",
       "Club.Name",
       "Condition",
       "ConditionString",
       "ContractClub.Name",
       "CurrentInjury",
       "CurrentInjuryIsRecurring",
+      "FullContract.AgreedPlayingTime",
+      "FullContract.ContractBonuses.List",
+      "FullContract.ContractClauses.List",
+      "FullContract.EndDate",
+      "FullContract.FutureAgreedPlayingTime",
+      "FullContract.PromotionWageIncrease",
+      "FullContract.RelegationWageDecrease",
+      "FullContract.StartDate",
+      "FullContract.Wage",
+      "FullContract.YearlyWageIncrease",
+      "HomeGrownStatusText",
       "InjuryRiskFactorReason",
       "IsInjured",
+      "LastFiveMatchesForm.LastFiveMatchesRating",
+      "LoanContract.EndDate",
       "LoanContract.IsValid",
+      "LoanContract.LoanClubWageContribution",
+      "LoanContract.LoanOptions.List",
+      "LoanContract.LoanPlayingMonthlyFee",
       "MatchLoadDescription",
       "Morale",
       "MoraleString",
       "Name",
       "Nation.Name",
+      "PlayerNationalTeamAppearances",
       "PlayerStatusFlagsForTeam",
       "PlayerTraining.ProgressReport.IsGoalkeeper",
       "PositionCombinedString",
       "PositionalAbilitiesRoleTable",
       "Sharpness",
       "SharpnessStatusDescription",
+      "TotalCareerAppearances",
+      "TotalCareerGoals",
+      "TransferStatusDetails",
+      "TransferValueRange",
       "UniqueId"
     ],
     "Human/Team.Players[]": [
@@ -300,6 +452,40 @@
       "PlayerTraining.Workload",
       "PlayingTimeHappinessLongText",
       "UniqueId"
+    ],
+    "Human/Team.Players[].ActiveTransferOffersAndAllInterestsList": [
+      "Club.Name",
+      "Date",
+      "TotalTransferCost",
+      "TransferInterestTypeString",
+      "TransferOfferType"
+    ],
+    "Human/Team.Players[].CareerStatsPerSeason": [
+      "Appearances",
+      "Assists",
+      "CleanSheets",
+      "Division.Name",
+      "Goals",
+      "SeasonYear",
+      "Team.Name"
+    ],
+    "Human/Team.Players[].Form.PlayerFormFixturesList": [
+      "Assists",
+      "Fixture.Competition.Name",
+      "Fixture.FixtureDate",
+      "Goals",
+      "MatchRating",
+      "MinuteSubOff",
+      "MinuteSubOn",
+      "Position"
+    ],
+    "Human/Team.Players[].HistorySummaryByTeam": [
+      "Appearances",
+      "Goals",
+      "Team.Name"
+    ],
+    "Human/Team.SquadSelectionRules": [
+      "SquadSelectionRuleString"
     ],
     "Human/Team.StaffAllList": [
       "AdaptabilityAttribute",
@@ -368,6 +554,14 @@
       "TacticWidth",
       "TacticalStyleDropdown",
       "Tempo"
+    ],
+    "Human/Team.Tactic.SetPiece": [
+      "PrimaryPenaltyTaker.Name",
+      "SetPieceResponsibilites.SetPieceTakersResponsibilityPerson.Name"
+    ],
+    "Human/Team.Tactic.SetPiece.SetPiecePenaltyTakersList": [
+      "Index",
+      "Player.Name"
     ],
     "Human/Team.TeamTraining.CoachAssignments": [
       "CoachWorkload.AttackingTacticalCategory",
