@@ -104,6 +104,8 @@ def market(bridge: Bridge) -> dict[str, Any]:
     """Everyone candidates() chooses from, with the stars we'd expect in each area, to choose by area without
     asking the game again. "ranks" are the same estimates before rounding, to order equal stars."""
     everyone, sources = _available(bridge)
+    needed = {area: _needed(area) for area in AREAS}
+    counting = sorted({name for names in needed.values() for name in names})  # thousands of people: leave the rest out
     staff = []
     for person in everyone:
         if person["job_type"] == MANAGER and not person["free"]:
@@ -112,8 +114,10 @@ def market(bridge: Bridge) -> dict[str, Any]:
             exact = {area: _halves(person["attributes"], area) for area in AREAS}
         except BridgeError:  # the game shows no attributes for directors or doctors
             continue
-        staff.append(person | {"stars": {area: _rounded(value) for area, value in exact.items()}, "ranks": exact})
-    return {"looked_at": sources, "needed": {area: _needed(area) for area in AREAS}, "staff": staff}
+        staff.append({name: person.get(name) for name in ("id", "name", "age", "club", "job", "contract_ends", "free")}
+                     | {key: {name: person.get(key, {}).get(name) for name in counting} for key in ("attributes", "levels")}
+                     | {"stars": {area: _rounded(value) for area, value in exact.items()}, "ranks": exact})
+    return {"looked_at": sources, "needed": needed, "staff": staff}
 
 
 def suited(staff: list[dict[str, Any]], area: str, target: float | None = None, limit: int = 10) -> dict[str, Any]:
