@@ -1,0 +1,110 @@
+{
+  "de": {
+    "pressing": {
+      "change": "Entscheidungen und Intensität beim Pressing wurden mehrfach angepasst, auch auf den Außen.",
+      "check": "Vergleiche gegnerische Abschlüsse und die Kondition nach dem Spiel mit früheren Partien."
+    },
+    "last_defender": {
+      "change": "Der letzte Verteidiger rückt nicht mehr so weit auf.",
+      "check": "Achte auf Lücken zwischen Abwehr und Mittelfeld, wenn du weit vorne verteidigst."
+    },
+    "holding_full_back": {
+      "change": "Haltende Außenverteidiger pressen aggressiver.",
+      "check": "Prüfe, ob hinter ihnen noch jemand absichert."
+    },
+    "amc_wider": {
+      "change": "Offensive Mittelfeldspieler im Zentrum weichen mit Ball weiter nach außen aus.",
+      "check": "Prüfe, ob sie einem Flügelspieler den Raum nehmen und das Zentrum besetzt bleibt."
+    },
+    "wide_midfielder_narrow": {
+      "change": "Wie oft äußere Mittelfeldspieler ohne Ball einrücken, wurde angepasst.",
+      "check": "Achte darauf, ob deine Außenverteidiger auf dem Flügel Hilfe bekommen."
+    },
+    "short_passes": {
+      "change": "Kurze Pässe und Pässe ohne Gegnerdruck kommen genauer an.",
+      "check": "Hier musst du nichts ändern."
+    },
+    "counter_decisions": {
+      "change": "Beim Umschalten nach vorn treffen Spieler bessere Pass- und Dribbelentscheidungen.",
+      "check": "Hier musst du nichts ändern."
+    },
+    "dm_deeper": {
+      "change": "Defensive Mittelfeldspieler rücken bei Angriffen nicht mehr so weit auf.",
+      "check": "Prüfe, ob genug andere Spieler in den Strafraum nachrücken."
+    },
+    "full_backs_level": {
+      "change": "Außenverteidiger stehen bei gegnerischen Kontern nicht mehr deutlich tiefer als die übrige Abwehr.",
+      "check": "Bei hoher Linie fehlt damit eine Absicherung in der Tiefe. Achte auf schnelle Gegenspieler außen."
+    },
+    "centre_backs_stay": {
+      "change": "Innenverteidiger rücken nicht mehr zu früh auf die Außen heraus.",
+      "check": "Bei drei Innenverteidigern müssen die Flügelspieler außen öfter allein verteidigen."
+    },
+    "goal_kicks": {
+      "change": "Teams stehen bei gegnerischen Abstößen besser, und Torhüter spielen im eigenen Strafraum weniger riskante Pässe.",
+      "check": "Prüfe, ob dein Spielaufbau vom Torwart aus noch gelingt oder öfter lang wird."
+    },
+    "far_post_runs": {
+      "change": "Flügelspieler laufen besser zum langen Pfosten und hinter die Abwehr.",
+      "check": "Hier musst du nichts ändern."
+    },
+    "inside_wing_back": {
+      "change": "Beim einrückenden Flügelverteidiger sind einige Spieleranweisungen nicht mehr gesperrt.",
+      "check": "Du kannst seine Spieleranweisungen jetzt genauer einstellen."
+    }
+  },
+  "en": {
+    "pressing": {
+      "change": "Pressing decisions and intensity were adjusted in several ways, also out wide.",
+      "check": "Compare the opponents' shots and your players' condition after matches with earlier games."
+    },
+    "last_defender": {
+      "change": "The last defender no longer steps up as far.",
+      "check": "Watch for gaps between defence and midfield if you defend high up the pitch."
+    },
+    "holding_full_back": {
+      "change": "Holding full backs press more aggressively.",
+      "check": "Check that someone still covers behind them."
+    },
+    "amc_wider": {
+      "change": "Central attacking midfielders drift wider with the ball.",
+      "check": "Check whether they take a winger's space and whether the centre stays occupied."
+    },
+    "wide_midfielder_narrow": {
+      "change": "How often wide midfielders tuck in without the ball was adjusted.",
+      "check": "Watch whether your full backs get help on the flank."
+    },
+    "short_passes": {
+      "change": "Short passes and passes without pressure are more accurate.",
+      "check": "Nothing to change here."
+    },
+    "counter_decisions": {
+      "change": "Players make better passing and dribbling decisions when breaking forward.",
+      "check": "Nothing to change here."
+    },
+    "dm_deeper": {
+      "change": "Defensive midfielders no longer push as far forward in attacks.",
+      "check": "Check that enough other players arrive in the box."
+    },
+    "full_backs_level": {
+      "change": "Full backs no longer sit noticeably deeper than the rest of the defence when the opponent counters.",
+      "check": "With a high line this takes away cover in behind. Watch out for quick opponents out wide."
+    },
+    "centre_backs_stay": {
+      "change": "Centre backs no longer step out wide too early.",
+      "check": "With three centre backs, your wide players have to defend the flank alone more often."
+    },
+    "goal_kicks": {
+      "change": "Teams are better positioned at the opponent's goal kicks, and goalkeepers play fewer risky passes in their own box.",
+      "check": "Check whether you can still build up from the goalkeeper or go long more often."
+    },
+    "far_post_runs": {
+      "change": "Wide players make better runs to the far post and in behind the defence.",
+      "check": "Nothing to change here."
+    },
+    "inside_wing_back": {
+      "change": "Some player instructions of the Inside Wing Back are no longer locked.",
+      "check": "You can now set their player instructions in more detail."
+    }
+  }
+}

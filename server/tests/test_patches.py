@@ -22,21 +22,21 @@ def check(monkeypatch):
 
 
 def touched(result):
-    return {change["change"].split(" ")[0]: change["touches"] for change in result["changes"]}
+    return {change["code"]: change["touches"] for change in result["changes"]}
 
 
 def test_names_what_a_change_touches(check):
     found = touched(check(defensive_line="HigherDefensiveLine"))
-    assert found["Defensive"] == ["P4 (DM)"]
-    assert found["Außenverteidiger"] == ["Hohe Abwehrlinie", "P1 (DL)"]
-    assert found["Beim"] == ["P1 (DL)"]
+    assert found["dm_deeper"] == [{"name": "P4", "position": "DM"}]
+    assert found["full_backs_level"] == [{"instruction": "high_line"}, {"name": "P1", "position": "DL"}]
+    assert found["inside_wing_back"] == [{"name": "P1", "position": "DL"}]
     # Two centre backs only, and no central attacking midfielder.
-    assert "Innenverteidiger" not in found and "Offensive" not in found
+    assert not {"centre_backs_stay", "amc_wider"} & found.keys()
 
 
 def test_full_backs_matter_only_with_a_high_line(check):
-    assert "Außenverteidiger" not in touched(check(defensive_line="LowerDefensiveLine"))
-    assert "Außenverteidiger" not in touched(check(defensive_line=None))
+    assert "full_backs_level" not in touched(check(defensive_line="LowerDefensiveLine"))
+    assert "full_backs_level" not in touched(check(defensive_line=None))
 
 
 def test_only_updates_since_and_up_to_the_running_version(check):
@@ -55,3 +55,13 @@ def test_says_when_an_update_is_unknown(check, version, newer):
 def test_every_change_belongs_to_a_known_update():
     assert {change.version for change in patches.CHANGES} <= patches.VERSIONS.keys()
     assert {change.effect for change in patches.CHANGES} == {"check", "helps"}
+
+
+def test_every_change_has_its_texts_in_every_language(check):
+    codes = [change.code for change in patches.CHANGES]
+    assert len(codes) == len(set(codes))
+    for texts in patches.TEXTS.values():
+        assert texts.keys() == set(codes)
+        assert all(text["change"] and text["check"] for text in texts.values())
+    first = check()["changes"][0]
+    assert first["change"].keys() == first["check"].keys() == patches.TEXTS.keys() == {"de", "en"}
