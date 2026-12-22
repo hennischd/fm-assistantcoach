@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from mcp.server import MCPServer
 
-from . import condition, game, history, matches, staff, tactics, training
+from . import coaching, condition, game, history, matches, staff, tactics, training
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -102,6 +102,25 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_staff_key_attributes() -> dict[str, Any]:
         """The attributes that matter most for each staff job, as the game marks them on a staff profile."""
         return staff.key_attributes(bridge)
+
+    @server.tool()
+    def fm_get_training_stars() -> dict[str, Any]:
+        """The nine training areas with their stars, workload and coaches. An area has the stars of its best coach; a
+        second coach only lightens the workload."""
+        return coaching.training_stars(bridge)
+
+    @server.tool()
+    def fm_estimate_new_coach(
+        attributes: dict[str, int], areas: list[str] | None = None, leaving_coach_id: int | None = None
+    ) -> dict[str, Any]:
+        """How the training stars would change with a new coach, optionally in place of one who leaves.
+
+        attributes are from 1 to 20 under the names of fm_get_club_staff; needed are attacking, defending, possession,
+        tactical, technical, tactical_knowledge, goalkeeping, fitness, set_pieces, determination, authority, motivating.
+        Without areas the coach gets the one where they gain most. This is our own estimate, usually within half a star
+        for one area: always say so.
+        """
+        return coaching.with_new_coach(bridge, attributes, areas, leaving_coach_id)
 
     @server.tool()
     def fm_get(
