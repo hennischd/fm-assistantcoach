@@ -120,7 +120,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_find_coaches(area: str, limit: int = 10) -> dict[str, Any]:
         """The best staff of the other clubs in the user's division for one training area (names as in
-        fm_get_training_stars), by our own estimate, and the area's stars now. Say that it's an estimate, that staff
+        fm_get_training_stars), by our own estimate, and the area's stars now. Say that it's an estimate, that managers, staff
         without a club and of other leagues are missing, and that nothing is known about who would come. Takes about 10 s."""
         return coaching.candidates(bridge, area, limit)
 

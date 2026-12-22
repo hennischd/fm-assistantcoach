@@ -3,7 +3,7 @@
 from typing import Any
 
 from .bridge import Bridge, BridgeError
-from .staff import ATTRIBUTES, division_staff, people
+from .staff import ATTRIBUTES, MANAGER, division_staff, people
 
 _ASSIGNMENTS = "Team.TeamTraining.CoachAssignments"
 _CONTEXTS = [("contexts", True), ("ref", "team:Team"), ("ref", "Judge:Team.Manager"), ("ctx", "RoleMask:u:0")]
@@ -81,11 +81,14 @@ def with_new_coach(
 
 
 def candidates(bridge: Bridge, area: str, limit: int = 10) -> dict[str, Any]:
-    """Who of the other clubs in the division would give an area the most stars, by our estimate."""
+    """Who of the other clubs in the division would give an area the most stars, by our estimate. Managers
+    are left out, as they would hardly come for a single area."""
     if area not in AREAS:
         raise BridgeError(f"Unknown area {area}. There are: {', '.join(AREAS)}.")
     found = []
     for someone in division_staff(bridge)["staff"]:
+        if someone["job_type"] == MANAGER:
+            continue
         try:
             stars = _estimate(someone["attributes"], area)
         except BridgeError:  # the game shows no attributes for directors or doctors
