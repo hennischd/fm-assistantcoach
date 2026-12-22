@@ -7,8 +7,10 @@ from .bridge import Bridge
 
 # A change has to promise at least this much, in stars, or it's noise.
 WORTH_A_CHANGE = 0.5
+# Close enough to be an alternative worth knowing.
+ON_PAR = 0.25
 # How far behind the best a player may be and still count as cover for a position.
-GOOD_ENOUGH = 1.0
+GOOD_ENOUGH = 0.5
 
 Places, Players = list[dict[str, Any]], dict[int, dict[str, Any]]
 
@@ -34,11 +36,16 @@ def _suggestions(places: Places, players: Players) -> list[dict[str, Any]]:
         # Without a value for the holder nobody can be called better than them.
         if available and bar is None:
             better = []
+        on_par = [
+            option for option in options
+            if option not in better and available and current["score"] is not None and option["score"] is not None
+            and option["score"] >= current["score"] - ON_PAR]
         result.append({
             "position": place["position"],
             "current": current,
             "current_available": available,
             "better": sorted(better, key=lambda option: -option["score"])[:3],
+            "on_par": sorted(on_par, key=lambda option: -option["score"])[:3],
         })
     return result
 
@@ -49,24 +56,53 @@ def _depth(places: Places, players: Players) -> list[dict[str, Any]]:
     for place in places:
         positions.setdefault((place["position"] or "").split(" ")[0], []).append(place)
 
+    covered = {position: _good_enough(group, players) for position, group in positions.items()}
+    planned = _share_out({position: 2 * len(group) for position, group in positions.items()}, covered)
     result = []
     for position, group in positions.items():
-        options = []
-        for player in players.values():
-            if player["loaned_out"]:
-                continue
-            rated = [option for place in group if (option := _option(player, place))["stars"] is not None]
-            if rated:
-                options.append(max(rated, key=lambda option: option["stars"]) | {
-                    "injured": player["injured"], "borrowed": player["borrowed"], "age": player["age"]})
-        options.sort(key=lambda option: -option["stars"])
-        # Measured against the last of those who would start here, not against one outstanding player.
-        bar = options[min(len(group), len(options)) - 1]["stars"] - GOOD_ENOUGH if options else 0
-        covered = [option for option in options if option["stars"] >= bar and option["stars"] > 0]
+        counted = [option for option in covered[position] if planned.get(option["id"]) == position]
         result.append({
-            "position": position or None, "places": len(group), "wanted": 2 * len(group), "players": covered,
-            "staying": sum(not option["borrowed"] for option in covered)})
+            "position": position or None, "places": len(group), "wanted": 2 * len(group), "players": counted,
+            "elsewhere": [option for option in covered[position] if option not in counted],
+            "staying": sum(not option["borrowed"] for option in counted)})
     return result
+
+
+def _good_enough(group: Places, players: Players) -> list[dict[str, Any]]:
+    options = []
+    for player in players.values():
+        if player["loaned_out"]:
+            continue
+        rated = [option for place in group if (option := _option(player, place))["stars"] is not None]
+        if rated:
+            options.append(max(rated, key=lambda option: option["stars"]) | {
+                "injured": player["injured"], "borrowed": player["borrowed"], "age": player["age"]})
+    options.sort(key=lambda option: -option["stars"])
+    # Measured against the last of those who would start here, not against one outstanding player.
+    bar = options[min(len(group), len(options)) - 1]["stars"] - GOOD_ENOUGH if options else 0
+    return [option for option in options if option["stars"] >= bar and option["stars"] > 0]
+
+
+def _share_out(wanted: dict[str, int], covered: dict[str, list[dict[str, Any]]]) -> dict[int, str]:
+    """Each player counts for one position, shared out so that as many places as possible are covered."""
+    planned: dict[int, str] = {}
+
+    def fill(position: str, asked: set[int]) -> bool:
+        # Someone free first; otherwise take a player whose position finds somebody else.
+        for option in sorted(covered[position], key=lambda option: option["id"] in planned):
+            if option["id"] in asked or planned.get(option["id"]) == position:
+                continue
+            asked.add(option["id"])
+            if option["id"] not in planned or fill(planned[option["id"]], asked):
+                planned[option["id"]] = position
+                return True
+        return False
+
+    for step in range(max(wanted.values(), default=0)):
+        for position in sorted(wanted, key=lambda position: len(covered[position])):
+            if step < wanted[position]:
+                fill(position, set())
+    return planned
 
 
 def _read(bridge: Bridge) -> tuple[Places, Players]:

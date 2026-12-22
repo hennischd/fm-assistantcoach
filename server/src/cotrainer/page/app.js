@@ -324,6 +324,19 @@ function suggested(place) {
       others.length ? el("small", {}, `Auch möglich: ${others.map((player) => player.name).join(", ")}.`) : null));
 }
 
+function rivals(places) {
+  const close = places.filter((place) => !place.better.length && place.on_par.length);
+  if (!close.length) return [];
+  return [
+    el("h3", {}, "Fast gleichauf"),
+    el("ul", { class: "changes" }, close.map((place) => el("li", {},
+      el("span", { class: `spot ${line(place.position)}` }, position(place.position)),
+      el("div", {},
+        el("strong", {}, place.on_par.map((player) => player.name).join(", ")),
+        el("small", {}, `Gute Kandidaten neben ${place.current.name}, etwa zum Rotieren.`))))),
+  ];
+}
+
 function suggestionList(data) {
   const changes = data.places.filter((place) => place.better.length);
   const stuck = data.places.filter((place) => !place.current_available && !place.better.length);
@@ -334,7 +347,8 @@ function suggestionList(data) {
   for (const place of changes) often.set(place.better[0].name, (often.get(place.better[0].name) || 0) + 1);
   const twice = [...often].filter(([, count]) => count > 1).map(([name]) => name);
   return [
-    changes.length ? el("ul", { class: "changes" }, changes.map(suggested)) : el("p", {}, "Deine Startelf passt. Aus deinem Kader drängt sich niemand klar auf."),
+    changes.length ? el("ul", { class: "changes" }, changes.map(suggested)) : el("p", {}, "Deine Startelf passt. Niemand aus deinem Kader wäre klar besser."),
+    ...rivals(data.places),
     stuck.length ? el("p", {}, `Kein Ersatz gefunden für: ${stuck.map((place) => `${show(place.current && place.current.name)} (${position(place.position)})`).join(", ")}.`) : null,
     unrated.length ? el("p", {}, `Ohne Sterne im Spiel und deshalb nicht verglichen: ${unrated.map((place) => place.current.name).join(", ")}.`) : null,
     twice.length ? el("p", {}, `${twice.join(", ")} steht mehrfach in der Liste, kann aber nur einen Platz übernehmen.`) : null,
@@ -350,12 +364,13 @@ async function planningView() {
   return [
     el("h1", {}, "Kaderplanung"),
     card(gaps.length ? `Dünn besetzt: ${gaps.join(", ")}` : "Jede Position ist doppelt besetzt",
-      table(["Position", "Besetzung", "Spieler"], rows.map((entry) => [
+      table(["Position", "Besetzung", "Spieler", "Auch einsetzbar"], rows.map((entry) => [
         el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)),
         el("span", { class: `tag ${entry.players.length < entry.places ? "low" : thin(entry) ? "fair" : "good"}` }, `${entry.players.length} von ${entry.wanted}`),
         el("ul", { class: "cover" }, entry.players.map((player) => el("li", {}, el("strong", {}, player.name),
-          el("small", {}, [stars(player.stars), `${show(player.age)} Jahre`, player.injured ? "verletzt" : null, player.borrowed ? "nur geliehen" : null].filter(Boolean).join(", ")))))])),
-      el("p", { class: "soft" }, "Gewünscht sind zwei Spieler pro Platz in deiner Taktik. Gezählt wird, wer höchstens einen Stern hinter der Stammbesetzung liegt. Ein Spieler kann bei mehreren Positionen zählen."),
+          el("small", {}, [stars(player.stars), `${show(player.age)} Jahre`, player.injured ? "verletzt" : null, player.borrowed ? "nur geliehen" : null].filter(Boolean).join(", "))))),
+        entry.elsewhere.length ? el("small", { class: "soft" }, entry.elsewhere.map((player) => player.name).join(", ")) : ""])),
+      el("p", { class: "soft" }, "Gewünscht sind zwei Spieler pro Platz in deiner Taktik. Gezählt wird, wer höchstens einen halben Stern hinter den Besten auf der Position liegt. Jeder Spieler zählt nur einmal, auch wenn er mehrere Positionen kann."),
       askButton("In Claude fragen, wo du verstärken solltest", "Auf welchen Positionen ist mein Kader zu dünn besetzt und worauf sollte ich bei Verstärkungen achten?")),
     card("Kandidaten von anderen Vereinen", el("p", {}, "Neue Spieler und Mitarbeiter kann der Co-Trainer noch nicht vorschlagen. Dafür fehlt ein Weg, der deine Suche im Spiel nicht verändert.")),
   ];

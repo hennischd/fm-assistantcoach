@@ -77,3 +77,16 @@ def test_depth_counts_cover_for_each_position(career):
 def test_youth_level_is_no_cover(career):
     career([person(1), person(2)], [(1, "GK")], [{1: 0.5, 2: 0}])
     assert [p["id"] for p in planning.planning(None)["positions"][0]["players"]] == [1]
+
+
+def test_a_player_covers_only_one_position(career):
+    career([person(1), person(2), person(3)], [(1, "DM"), (2, "ST")], [{1: 3, 2: 3, 3: 3}, {2: 3}])
+    midfield, attack = planning.planning(None)["positions"]
+    assert ([p["id"] for p in attack["players"]], sorted(p["id"] for p in midfield["players"])) == ([2], [1, 3])
+    assert [p["id"] for p in midfield["elsewhere"]] == [2]
+
+
+def test_names_who_is_on_par(career):
+    career([person(1), person(2), person(3)], [(1, "ST")], [{1: 3, 2: 3, 3: 2}])
+    place = planning.planning(None)["places"][0]
+    assert (place["better"], [p["id"] for p in place["on_par"]]) == ([], [2])
