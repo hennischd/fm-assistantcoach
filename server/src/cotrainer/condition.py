@@ -19,7 +19,7 @@ _CONDITION = {
 }
 _INJURY = {
     "description": "InjuryDescription", "since": "InjuryDate", "expected_absence": "InjuryDurationShort",
-    "earliest_return_days": "InjuryReturnDays", "cause": "InjuryCauseString",
+    "shortest_absence_days": "InjuryReturnDays", "cause": "InjuryCauseString",
 }
 _HAPPINESS = {
     "club": "HappinessClub", "management": "HappinessManagement", "playing_time": "HappinessPlayingTime",
@@ -132,6 +132,8 @@ def _attribute(item: dict[str, Any]) -> dict[str, Any]:
     shown = item.get("AttributeValues") or {}
     low, high = shown.get("AttributeMinValue"), shown.get("AttributeMaxValue")
     return {
+        # The number stays while the name follows the game's language.
+        "attribute_id": (item.get("AttributeTypeInfo") or {}).get("ID"),
         "name": (item.get("AttributeTypeInfo") or {}).get("Name"),
         # A range where the scouts aren't sure.
         "value": low if low == high else f"{low}-{high}",

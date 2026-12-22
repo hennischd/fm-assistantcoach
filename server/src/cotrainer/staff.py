@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from . import values
-from .bridge import Bridge
+from .bridge import Bridge, BridgeError
 from .game import open_properties
 
 ATTRIBUTES = {
@@ -33,12 +33,16 @@ _FIELDS = {
 _DEPARTMENTS = {"coaching": "StaffCoachingSubGroup", "recruitment": "StaffRecruitmentSubGroup", "medical": "StaffMedicalSubGroup"}
 
 # The game's numbers for the jobs its key attributes are marked for, with a name for those nobody at the club has.
+MANAGER = 16
 JOBS = {
-    16: "Manager", 20: "Assistant Manager", 2: "Coach", 34: "Goalkeeping Coach", 26: "Fitness Coach", 22: "Set Piece Coach",
+    MANAGER: "Manager", 20: "Assistant Manager", 2: "Coach", 34: "Goalkeeping Coach", 26: "Fitness Coach", 22: "Set Piece Coach",
     64: "Head of Youth Development", 86: "Loan Manager", 10: "Director of Football", 88: "Technical Director",
     44: "Chief Scout", 14: "Scout", 62: "Head Performance Analyst", 60: "Performance Analyst", 58: "Recruitment Analyst",
     50: "Head Physio", 12: "Physio", 40: "Head of Sports Science", 48: "Sports Scientist",
 }
+# The words the game shows for a staff attribute, by the highest number each stands for. Seen without exception in 21,000
+# values of 967 people, in German: Ungeeignet, Mäßig, Passabel, Durchschnitt, Gut, Sehr gut, Herausragend, Elite.
+LEVELS = {3: "unsuited", 6: "poor", 9: "fair", 11: "average", 14: "good", 17: "very_good", 19: "outstanding", 20: "elite"}
 _ATTRIBUTE_GROUPS = [
     "AttributesCoaching", "AttributesCoachingMental", "AttributesCoachingKnowledge", "AttributesMedical", "AttributesScouting"]
 _KEY = 2
@@ -94,9 +98,36 @@ def _job_names(jobs: Iterable[dict[str, Any]]) -> dict[int, str]:
     return names
 
 
-def people(bridge: Bridge) -> dict[str, Any]:
-    wanted = [*_FIELDS.values(), *(f"{name}Attribute" for name in ATTRIBUTES.values())]
-    params = [("root", "Human"), ("list", "Team.StaffAllList"), ("contexts", True), ("props", ",".join(wanted))]
+def division_staff(bridge: Bridge) -> dict[str, Any]:
+    """The staff of the other clubs in the user's division, as in club_staff, with the club each works for."""
+    answers = [people(bridge, path) for path in _rivals(bridge)]
+    result: dict[str, Any] = {"staff": [person for answer in answers for person in answer["staff"]]}
+    unanswered = sum((Counter(answer.get("unanswered")) for answer in answers), Counter())
+    return {"count": len(result["staff"])} | result | ({"unanswered": dict(unanswered)} if unanswered else {})
+
+
+def person(bridge: Bridge, number: int) -> dict[str, Any]:
+    """Someone of the user's club or another one in the division. Asks club by club, the user's first."""
+    for path in ("Team.StaffAllList", *_rivals(bridge)):
+        for one in people(bridge, path)["staff"]:
+            if one["id"] == number:
+                return one
+    raise BridgeError(f"Nobody with the id {number} works for a club of this division.")
+
+
+def _rivals(bridge: Bridge) -> list[str]:
+    own = bridge.get("/get", [("root", "Human"), ("props", "Team.UniqueId")])["values"].get("Team.UniqueId")
+    teams = bridge.get("/get", [
+        ("root", "Human"), ("list", "Team.Division.TeamList"), ("contexts", True), ("props", "UniqueId,Name,CanViewStaffList")])
+    # Only what the game shows the manager on its own staff screens.
+    return [
+        f"Team.Division.TeamList[{index}].StaffAllList" for index, team in enumerate(teams["items"])
+        if team["values"].get("UniqueId") != own and team["values"].get("CanViewStaffList")]
+
+
+def people(bridge: Bridge, path: str = "Team.StaffAllList") -> dict[str, Any]:
+    wanted = [*_FIELDS.values(), "ContextJob", *(f"{name}Attribute" for name in ATTRIBUTES.values())]
+    params = [("root", "Human"), ("list", path), ("contexts", True), ("props", ",".join(wanted))]
     items = bridge.get("/get", params)["items"]
     result: dict[str, Any] = {"count": len(items), "staff": [_person(item["values"]) for item in items]}
     unanswered = Counter(name for item in items for name in open_properties(item))
@@ -107,13 +138,19 @@ def people(bridge: Bridge) -> dict[str, Any]:
 
 def _person(raw: dict[str, Any]) -> dict[str, Any]:
     person = {field: raw.get(path) for field, path in _FIELDS.items()}
+    person["job_type"] = (raw.get("ContextJob") or {}).get("JobType")
     person["badges"] = _shown(person["badges"], "BadgeString")
     person["wage"] = _shown(person["wage"], "DisplayValue")
     person = {field: values.text(value) if isinstance(value, str) else value for field, value in person.items()}
     person["attributes"] = {
         # Attributes start at 1: 0 is the game's "no value", not a bad one.
         field: (raw.get(f"{path}Attribute") or {}).get("PropertyValue") or None for field, path in ATTRIBUTES.items()}
+    person["levels"] = {field: level(value) for field, value in person["attributes"].items()}
     return person
+
+
+def level(value: int | None) -> str | None:
+    return next((name for highest, name in LEVELS.items() if value and value <= highest), None)
 
 
 def _shown(value: Any, ending: str) -> str | None:
