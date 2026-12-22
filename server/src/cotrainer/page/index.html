@@ -20,6 +20,15 @@
       <a href="#mitarbeiter">Mitarbeiter</a>
     </nav>
     <span id="connection" role="status">Verbinde …</span>
+    <button class="gear" type="button" popovertarget="looks" aria-label="Aussehen einstellen" title="Aussehen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.0 4.7L10.3 1.5L13.7 1.5L14.0 4.7L15.8 5.4L18.2 3.4L20.6 5.8L18.6 8.2L19.3 10.0L22.5 10.3L22.5 13.7L19.3 14.0L18.6 15.8L20.6 18.2L18.2 20.6L15.8 18.6L14.0 19.3L13.7 22.5L10.3 22.5L10.0 19.3L8.2 18.6L5.8 20.6L3.4 18.2L5.4 15.8L4.7 14.0L1.5 13.7L1.5 10.3L4.7 10.0L5.4 8.2L3.4 5.8L5.8 3.4L8.2 5.4ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg>
+    </button>
+    <fieldset id="looks" popover>
+      <legend>Aussehen</legend>
+      <label><input type="radio" name="look" value="flutlicht">Flutlicht</label>
+      <label><input type="radio" name="look" value="hell">FM hell</label>
+      <label><input type="radio" name="look" value="dunkel">FM dunkel</label>
+    </fieldset>
   </div>
 </header>
 <form id="ask" class="wide">
@@ -35,12 +44,6 @@
 </main>
 <footer class="wide bar">
   <button id="refresh" type="button">Neu aus dem Spiel laden</button>
-  <fieldset id="looks" class="switch">
-    <legend>Aussehen</legend>
-    <label><input type="radio" name="look" value="flutlicht"><span>Flutlicht</span></label>
-    <label><input type="radio" name="look" value="hell"><span>FM hell</span></label>
-    <label><input type="radio" name="look" value="dunkel"><span>FM dunkel</span></label>
-  </fieldset>
 </footer>
 </body>
 </html>
