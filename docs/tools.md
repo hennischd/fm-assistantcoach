@@ -5,9 +5,9 @@ wird die Funktion, kein Code (siehe [NOTICE](../NOTICE.md)).
 
 | Stand | Bedeutung | Anzahl |
 |---|---|---|
-| bekannt | MCPFM liest dieselben Daten schon so, oder wir berechnen sie aus solchen | 48 |
+| bekannt | MCPFM liest dieselben Daten schon so, oder wir berechnen sie aus solchen | 50 |
 | teilweise | geht, aber mit weniger Umfang als bei FMCP 27 | 19 |
-| zu prüfen | das Spiel zeigt es an, den Namen der Eigenschaft müssen wir noch finden | 24 |
+| zu prüfen | das Spiel zeigt es an, den Namen der Eigenschaft müssen wir noch finden | 22 |
 
 Alle Einstufungen beruhen auf dem Lesen des Codes von MCPFM und FMCP 27. Im Spiel bestätigt (FM 27.2.1, Mac) sind bisher `fm_status`,
 `fm_get_managed_squad`, `fm_get_managed_tactics` (samt Positionen und Rollen), `fm_find_fixtures` (als `fm_get_matches`, eigene
@@ -53,9 +53,9 @@ Spiele) und `fm_get_match`.
 | `fm_get_player_injury_status` | bekannt | Verletzung und Risiko |
 | `fm_get_player_injury_return_estimates` | zu prüfen |  |
 | `fm_get_player_morale` | bekannt |  |
-| `fm_get_squad_happiness` | zu prüfen |  |
+| `fm_get_squad_happiness` | bekannt | je Spieler über `fm_get_player_happiness` |
 | `fm_get_player_concern_history` | zu prüfen |  |
-| `fm_get_player_playing_time` | zu prüfen | vereinbarte Spielzeit |
+| `fm_get_player_playing_time` | bekannt | Erwartung und Vergleich mit der Zusage, in `fm_get_player_happiness` |
 | `fm_get_player_bans` | bekannt | Sperren |
 | `fm_get_player_international_duty` | zu prüfen |  |
 

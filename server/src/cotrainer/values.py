@@ -1,6 +1,7 @@
 """Turns the numbers the game stores into names. Never uses the game's texts, which change with the display language."""
 
 import math
+import re
 from functools import cache
 
 from .bridge import Bridge
@@ -47,3 +48,9 @@ def names(bridge: Bridge, ids: list[int]) -> dict[int, str | None]:
 def rating(value: float | None) -> float | None:
     """0 means no rated match yet. Cut, not rounded, to two decimals like the game's screens: 7.1999998 shows as 7.19."""
     return math.floor(value * 100) / 100 if value else None
+
+
+def text(value: str | None) -> str | None:
+    """A text without the game's markup (|b|...|/b| or <b>...</b>). A lone dash is its "nothing here"."""
+    clean = re.sub(r"\|/?\w+\||</?\w+[^<>]*>", "", value or "").strip()
+    return None if clean in ("", "–", "-") else clean

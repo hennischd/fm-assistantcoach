@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from mcp import Client
 
-from cotrainer import game, matches, tactics, values
+from cotrainer import condition, game, matches, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
 
@@ -139,7 +139,8 @@ def test_tools_over_mcp(fake):
     tools, result = asyncio.run(run())
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
-        "fm_find_properties"}
+        "fm_find_properties", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
+        "fm_get_player_happiness"}
     assert not result.is_error
     query = requests[-1][1]
     assert query["props"] == ["Name,Age"]
@@ -256,3 +257,82 @@ def test_match_that_cant_be_read(fake, index, message):
     answers["/get"] = season
     with pytest.raises(BridgeError, match=message):
         matches.match(bridge, index)
+
+
+@pytest.mark.parametrize(("raw", "clean"), [
+    ("Er ist |b|zufrieden|/b|.", "Er ist zufrieden."), ("<b>Gut</b>", "Gut"), ("–", None), ("", None), (None, None)])
+def test_texts_lose_the_games_markup(raw, clean):
+    assert values.text(raw) == clean
+
+
+def test_training(fake):
+    bridge, answers, _ = fake
+    session = {"calendarevent": 1000, "SessionName": "Pause"}
+    week = {"WeekStartDate": "2026-08-17", "Friday": {"Date": "2026-08-21", "Events": [session, session]},
+            "Saturday": {"Date": "2026-08-22", "IsCurrentDay": True, "Events": [{"calendarevent": 1001, "SessionName": None}]}}
+    prefix = "PlayerTraining."
+    player = {"UniqueId": 7, "Name": "A", prefix + "TrainingPosition.Position": 8, prefix + "TrainingRating": 0,
+              prefix + "AdditionalFocus.IndividualTrainingTypeRow": {"PropertyValue": 0, "DisplayValue": "–"},
+              prefix + "TrainingIntensityOrRest.IndividualTrainingIntensityRow": {"PropertyValue": 1, "DisplayValue": "Normal"}}
+    fixture = {"FixtureDate": "2026-08-22", "HasResult": False, "HomeTeam.UniqueId": 1, "HomeTeam.Name": "Gegner",
+               "AwayTeam.UniqueId": 916, "Competition.Name": "Pokal"}
+
+    def get(q):
+        if q.get("base") == ["TrainingCalendar"]:
+            return 200, row({"WeeksOverview": [week], "TrainingScheduleName": "Plan"})
+        if q.get("list") == ["Team.TeamTraining.TrainingSquad"]:
+            return 200, {"items": [row(player, pending=["PlayerTraining.Workload"])]}
+        if q.get("list") == ["Team.FixtureList"]:
+            return 200, {"items": [row(fixture)]}
+        return 200, row({"Team.UniqueId": 916, "Team.Name": "Köln"})
+
+    answers["/get"] = get
+    result = training.managed_training(bridge)
+    friday, saturday = result["weeks"][0]["days"]
+    assert friday["sessions"] == ["Pause", "Pause"]
+    assert result["weeks"][0]["session_counts"] == {"Pause": 2}
+    assert saturday["match"] == {"opponent": "Gegner", "venue": "away", "competition": "Pokal"}
+    trained = result["players"][0]
+    assert (trained["position"], trained["training_rating"], trained["additional_focus"], trained["intensity"]) == (
+        "DL", None, None, "Normal")
+    assert result["unanswered"] == {"PlayerTraining.Workload": 1}
+
+
+def test_condition_ignores_placeholders(fake):
+    bridge, answers, _ = fake
+    healthy = {"UniqueId": 1, "IsInjured": False, "CurrentInjury": {"InjuryReturnDays": 0, "IsActive": False},
+               "BansOverview": [{"BanIsActive": False, "Name": "5 Gelbe Karten"}], "PlayerStatusFlagsForTeam": []}
+    injured = {"UniqueId": 2, "Condition": -1, "IsInjured": True, "CurrentInjury": {"InjuryReturnDays": 9},
+               "BansOverview": [{"BanIsActive": True, "BanScopeString": "Liga", "BanCountRemaining": 1}],
+               "PlayerStatusFlagsForTeam": [{"StatusTitleFull": "Verletzt"}]}
+    squad_lists(answers, [row(healthy)], [row(healthy), row(injured)])
+    first, second = condition.squad_condition(bridge)["players"]
+    assert (first["injury"], first["bans"]) == (None, [])
+    assert (second["condition"], second["injury"]["earliest_return_days"]) == (None, 9)
+    assert (second["bans"][0]["matches_remaining"], second["status"][0]["title"]) == (1, "Verletzt")
+
+
+def test_development_and_happiness(fake):
+    bridge, answers, _ = fake
+
+    def attribute(name, low, high):
+        return {"AttributeTypeInfo": {"Name": name},
+                "AttributeValues": {"AttributeMinValue": low, "AttributeMaxValue": high, "AttributeImprovementLevel": 1}}
+
+    player = {"UniqueId": 7, "Name": "A", "AttributesTechnical": [attribute("Abschluss", 14, 14), attribute("Pass", 9, 12)],
+              "PlayerTraining.ProgressReport.ProgressionSummary": "|b|Besser|/b|",
+              "HappinessNegatives": [{"Name": "Gegen den Trainer"}], "HappinessClub": {"ProsList": ["–"], "Description": "Gut"}}
+
+    def get(q):
+        # The first list doesn't hold the player: only the second does.
+        return (200, row(player)) if q["base"] == ["Team.FilteredPlayers[UniqueId=7]"] else (404, "No such item")
+
+    answers["/get"] = get
+    result = condition.player_development(bridge, 7)
+    assert [item["value"] for item in result["attributes"]["technical"]] == [14, "9-12"]
+    assert result["summary"] == "Besser"
+    happiness = condition.player_happiness(bridge, 7)
+    assert happiness["negatives"] == ["Gegen den Trainer"]
+    assert happiness["areas"]["club"] == {"summary": "Gut", "pros": [], "cons": []}
+    with pytest.raises(BridgeError, match="No player 8 in the squad"):
+        condition.player_happiness(bridge, 8)

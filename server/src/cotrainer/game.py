@@ -51,31 +51,56 @@ def status(bridge: Bridge) -> dict[str, Any]:
 
 def squad(bridge: Bridge) -> dict[str, Any]:
     """Every player of the squad screen, marked with whether they count towards the first-team squad."""
-    players: dict[Any, dict[str, Any]] = {}
-    unanswered: dict[str, set[Any]] = {}
-    for source, (path, contexts) in SQUAD_LISTS.items():
-        params = [("root", "Human"), ("list", path), ("props", ",".join(SQUAD_FIELDS.values())), ("contexts", True)]
-        for item in bridge.get("/get", params + [("ctx", context) for context in contexts])["items"]:
-            raw = item["values"]
-            key = raw.get("UniqueId", item["source"].get("index"))
-            # Say what the game left open instead of passing silence off as "no value".
-            for name in [*item.get("pending", []), *item.get("errors", {})]:
-                unanswered.setdefault(name, set()).add(key)
-            if key in players:
-                continue
-            player = {field: raw.get(name) for field, name in SQUAD_FIELDS.items()}
-            player["condition"] = _or_none(player["condition"], -1)
-            player["average_rating"] = values.rating(player["average_rating"])
-            player["first_team_squad"] = source == "first_team"
-            players[key] = player
+    rows, unanswered = squad_rows(bridge, list(SQUAD_FIELDS.values()))
+    players = []
+    for source, raw in rows:
+        player = {field: raw.get(name) for field, name in SQUAD_FIELDS.items()}
+        player["condition"] = _or_none(player["condition"], -1)
+        player["average_rating"] = values.rating(player["average_rating"])
+        player["first_team_squad"] = source == "first_team"
+        players.append(player)
     result: dict[str, Any] = {
         "count": len(players),
-        "first_team_count": sum(player["first_team_squad"] for player in players.values()),
-        "players": list(players.values()),
+        "first_team_count": sum(player["first_team_squad"] for player in players),
+        "players": players,
     }
     if unanswered:
-        result["unanswered"] = {name: len(keys) for name, keys in unanswered.items()}
+        result["unanswered"] = unanswered
     return result
+
+
+def squad_rows(bridge: Bridge, paths: list[str]) -> tuple[list[tuple[str, dict[str, Any]]], dict[str, int]]:
+    """Each player once, with the list they came from, and how many players the game left a property open for."""
+    rows: dict[Any, tuple[str, dict[str, Any]]] = {}
+    unanswered: dict[str, set[Any]] = {}
+    for source, (path, contexts) in SQUAD_LISTS.items():
+        params = [("root", "Human"), ("list", path), ("props", ",".join(paths)), ("contexts", True)]
+        for item in bridge.get("/get", params + [("ctx", context) for context in contexts])["items"]:
+            key = item["values"].get("UniqueId", item["source"].get("index"))
+            # Say what the game left open instead of passing silence off as "no value".
+            for name in open_properties(item):
+                unanswered.setdefault(name, set()).add(key)
+            rows.setdefault(key, (source, item["values"]))
+    return list(rows.values()), {name: len(keys) for name, keys in unanswered.items()}
+
+
+def squad_player(bridge: Bridge, player_id: int, paths: list[str], extra: list[tuple[str, Any]] | None = None) -> dict[str, Any]:
+    """The bridge's answer for one player of the squad."""
+    error = None
+    for path, contexts in SQUAD_LISTS.values():
+        params = [("root", "Human"), ("base", f"{path}[UniqueId={player_id}]"), ("props", ",".join(paths)), ("contexts", True)]
+        try:
+            answer = bridge.get("/get", params + [("ctx", context) for context in contexts] + (extra or []))
+        except BridgeError as failure:
+            error = failure
+            continue
+        if answer["values"].get("UniqueId") == player_id:
+            return answer
+    raise BridgeError(f"No player {player_id} in the squad; fm_get_managed_squad lists the ids." + (f" ({error})" if error else ""))
+
+
+def open_properties(answer: dict[str, Any]) -> list[str]:
+    return [*answer.get("pending", []), *answer.get("errors", {})]
 
 
 def _or_none(value: Any, placeholder: Any) -> Any:

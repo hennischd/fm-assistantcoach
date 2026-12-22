@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from mcp.server import MCPServer
 
-from . import game, matches, tactics
+from . import condition, game, matches, tactics, training
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -51,6 +51,35 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """One played match in depth: both teams' statistics and every player who took part with rating, numbers and, for
         the user's starters, position and role in both phases (started is false for substitutes). match_index comes from fm_get_matches."""
         return matches.match(bridge, match_index)
+
+    @server.tool()
+    def fm_get_managed_training() -> dict[str, Any]:
+        """The training plan of this and next week day by day, and every player's individual training: position, roles,
+        additional focus, intensity, workload and training rating. No rating (null) is common for injured players."""
+        return training.managed_training(bridge)
+
+    @server.tool()
+    def fm_get_squad_condition() -> dict[str, Any]:
+        """How fit and available each player is: condition, sharpness, match load, injury with expected absence, injury
+        risk reason, active bans, status icons and morale."""
+        return condition.squad_condition(bridge)
+
+    @server.tool()
+    def fm_get_player_development(player_id: int) -> dict[str, Any]:
+        """How a player of the user's squad develops: the coaches' progress report, visible attributes and own training.
+
+        improvement_level above 0 marks attributes the game shows as improving; its exact scale is unconfirmed.
+        player_id comes from fm_get_managed_squad.
+        """
+        return condition.player_development(bridge, player_id)
+
+    @server.tool()
+    def fm_get_player_happiness(player_id: int) -> dict[str, Any]:
+        """What a player of the user's squad is happy or unhappy about, and their view of their playing time.
+
+        Read negatives first: a serious complaint can stand there while every area says the player is content.
+        """
+        return condition.player_happiness(bridge, player_id)
 
     @server.tool()
     def fm_get(
