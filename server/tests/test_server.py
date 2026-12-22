@@ -139,7 +139,7 @@ def test_tools_over_mcp(fake):
     tools, result = asyncio.run(run())
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
-        "fm_find_properties", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
+        "fm_find_properties", "fm_check_patches", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
         "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes"}
     assert not result.is_error
     query = requests[-1][1]
