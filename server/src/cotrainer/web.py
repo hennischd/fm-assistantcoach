@@ -23,8 +23,7 @@ _FILES = {
     "/app.js": ("app.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/stadium.webp": ("stadium.webp", "image/webp"),
-    **{f"/{name}": (name, "font/woff2") for name in (
-        "text-latin.woff2", "text-latin-ext.woff2", "display-latin.woff2", "display-latin-ext.woff2")},
+    **{f"/{file.name}": (file.name, "font/woff2") for file in _PAGE.iterdir() if file.name.endswith(".woff2")},
     # One file per language, so a translation needs no change here.
     **{f"/lang/{file.name}": (f"lang/{file.name}", "application/json") for file in (_PAGE / "lang").iterdir() if file.name.endswith(".json")},
 }
