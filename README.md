@@ -87,5 +87,9 @@ anbietet, zeigt erst ein Bau gegen die echten Dateien aus Schritt 2. Diese stamm
 
 ## Lizenz
 
-Der CoTrainer ist Open Source unter der [MIT-Lizenz](LICENSE). Übernommener Code und die Schriften der Seite behalten ihre
-eigenen Lizenzen, siehe [NOTICE.md](NOTICE.md).
+Copyright (C) 2026 Henning Dillenberger. Der CoTrainer ist Open Source unter der [GNU GPL, Version 3](LICENSE): Du darfst ihn
+nutzen, ändern und weitergeben. Wer ihn oder eine geänderte Fassung weitergibt, muss auch den Quellcode unter der GPL
+anbieten. Eine [Zusatzerlaubnis](LICENSE-EXCEPTION.md) erlaubt es, das Plugin mit dem geschlossenen Spiel zu verbinden. Der
+CoTrainer kommt ohne jede Gewährleistung.
+
+Übernommener Code und die Schriften der Seite behalten ihre eigenen Lizenzen, siehe [NOTICE.md](NOTICE.md).
