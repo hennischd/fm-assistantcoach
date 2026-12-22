@@ -13,9 +13,9 @@ from . import condition, history, lineup, tactics
 from .bridge import Bridge
 from .game import squad_rows
 
-# {"in_possession": {role: {"key": [names], "useful": [names]}}, "out_of_possession": {...}}, with the roles named as in
-# managed_tactic() and the attributes in the display language, as the search shows them.
-ROLES_FILE = "role-attributes.json"
+# {"in_possession": {role: {"key": [numbers], "useful": [numbers]}}, "out_of_possession": {...}}, with the roles named
+# as in managed_tactic() and the game's numbers for the attributes, because their names follow the game's language.
+ROLES_FILE = "role-attributes-ids.json"
 _PHASES = ("in_possession", "out_of_possession")
 # How many of the user's own players set the level, and how far a merely useful attribute may lie below them.
 _EXAMPLES, _USEFUL_BELOW = 3, 2
@@ -32,33 +32,35 @@ def search_profiles(bridge: Bridge) -> dict[str, Any]:
     if not known:
         return result
     attributes = _attributes(bridge)
+    names = {number: name for player in attributes.values() for number, name in player["names"].items()}
     for slot, suited in zip(tactic["lineup"], lineup.suitability(bridge)["slots"], strict=True):
         if slot in known:
-            result["profiles"].append(_profile(slot, suited["players"], roles, attributes))
+            result["profiles"].append(_profile(slot, suited["players"], roles, attributes, names))
     return result
 
 
 def _profile(
-    slot: dict[str, Any], suited: list[dict[str, Any]], roles: dict[str, Any], attributes: dict[Any, dict[str, Any]]
+    slot: dict[str, Any], suited: list[dict[str, Any]], roles: dict[str, Any], attributes: dict[Any, dict[str, Any]],
+    names: dict[int, str],
 ) -> dict[str, Any]:
-    wanted: dict[str, dict[str, Any]] = {}
+    wanted: dict[int, dict[str, Any]] = {}
     for phase in _PHASES:
         marks = roles[phase][slot[f"role_{phase}"]]
-        for name in [*marks["key"], *marks["useful"]]:
-            entry = wanted.setdefault(name, {"key": False, "phases": []})
-            entry["key"] |= name in marks["key"]
+        for number in [*marks["key"], *marks["useful"]]:
+            entry = wanted.setdefault(number, {"key": False, "phases": []})
+            entry["key"] |= number in marks["key"]
             entry["phases"].append(phase)
 
     rated = [(stars, player["id"]) for player in suited if player["id"] in attributes and (stars := _stars(player)) is not None]
     examples = [attributes[player] for _, player in sorted(rated, key=lambda item: -item[0])[:_EXAMPLES]]
     found = []
-    for name, entry in wanted.items():
+    for number, entry in wanted.items():
         # A range where the scouts aren't sure is no number to go by.
-        values = [value for example in examples if isinstance(value := example["values"].get(name), int)]
+        values = [value for example in examples if isinstance(value := example["values"].get(number), int)]
         level = math.floor(median(values)) - (0 if entry["key"] else _USEFUL_BELOW) if values else None
-        found.append({"name": name, "floor": level and max(level, 1), "importance": "key" if entry["key"] else "useful",
-                      "phases": entry["phases"]})
-    found.sort(key=lambda item: (item["importance"] != "key", -len(item["phases"]), item["name"]))
+        found.append({"attribute_id": number, "name": names.get(number), "floor": level and max(level, 1),
+                      "importance": "key" if entry["key"] else "useful", "phases": entry["phases"]})
+    found.sort(key=lambda item: (item["importance"] != "key", -len(item["phases"]), item["name"] or ""))
     keys = sum(item["importance"] == "key" for item in found)
     return {
         **{field: slot[field] for phase in _PHASES for field in (f"position_{phase}", f"role_{phase}")},
@@ -78,9 +80,14 @@ def _stars(player: dict[str, Any]) -> float | None:
 def _attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
     paths = ["UniqueId", "Name", condition.IS_KEEPER, *condition.ATTRIBUTE_PATHS]
     rows, _ = squad_rows(bridge, paths, condition.ATTRIBUTE_CONTEXTS)
-    return {raw.get("UniqueId"): {"name": raw.get("Name"), "values": {
-        item["name"]: item["value"] for path in condition.attribute_groups(raw).values()
-        for item in map(condition._attribute, raw.get(path) or [])}} for _, raw in rows}
+    players = {}
+    for _, raw in rows:
+        shown = [condition._attribute(item) for path in condition.attribute_groups(raw).values() for item in raw.get(path) or []]
+        players[raw.get("UniqueId")] = {
+            "name": raw.get("Name"),
+            "names": {item["attribute_id"]: item["name"] for item in shown},
+            "values": {item["attribute_id"]: item["value"] for item in shown}}
+    return players
 
 
 def _roles() -> dict[str, Any]:
