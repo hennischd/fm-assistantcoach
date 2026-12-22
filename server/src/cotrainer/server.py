@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from mcp.server import MCPServer
 
-from . import condition, game, history, matches, patches, staff, tactics, training
+from . import condition, game, history, matches, patches, staff, tactics, training, workload
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -102,6 +102,15 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_staff_key_attributes() -> dict[str, Any]:
         """The attributes that matter most for each staff job, as the game marks them on a staff profile."""
         return staff.key_attributes(bridge)
+
+    @server.tool()
+    def fm_check_workload() -> dict[str, Any]:
+        """Who of the user's players needs a rest or match practice, with reasons, and the days between the next matches.
+
+        level: "rest", "ease" (halve intensity or spare them), "watch", "match_practice". Players who don't stand out are
+        left out. limits are the co-trainer's own guide values, not the game's: say so when you rely on them.
+        """
+        return workload.workload_check(bridge)
 
     @server.tool()
     def fm_check_patches(since: str | None = None) -> dict[str, Any]:
