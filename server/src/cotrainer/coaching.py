@@ -80,22 +80,36 @@ def with_new_coach(
     return {"estimate": True, "areas": after, "new_coach": {"areas": areas, "stars_if_only_area": alone}}
 
 
-def candidates(bridge: Bridge, area: str, limit: int = 10) -> dict[str, Any]:
-    """Who of the other clubs in the division would give an area the most stars, by our estimate. Managers
-    are left out, as they would hardly come for a single area."""
-    if area not in AREAS:
-        raise BridgeError(f"Unknown area {area}. There are: {', '.join(AREAS)}.")
+def candidates(bridge: Bridge, area: str, target: float | None = None, limit: int = 10) -> dict[str, Any]:
+    """Who of the other clubs in the division would give an area the most stars, by our estimate. With a target only
+    those who reach it, or the best there are if nobody does."""
+    _known(area)
+    now = next(entry["stars"] for entry in training_stars(bridge)["areas"] if entry["category"] == area)
+    return {"estimate": True, "category": area, "stars_now": now} | suited(division_staff(bridge)["staff"], area, target, limit)
+
+
+def suited(staff: list[dict[str, Any]], area: str, target: float | None = None, limit: int = 10) -> dict[str, Any]:
+    """The choice candidates() makes, from people already read. Managers are left out: they'd hardly come for one area."""
+    _known(area)
     found = []
-    for someone in division_staff(bridge)["staff"]:
+    for someone in staff:
         if someone["job_type"] == MANAGER:
             continue
         try:
-            stars = _estimate(someone["attributes"], area)
+            exact = _halves(someone["attributes"], area)
         except BridgeError:  # the game shows no attributes for directors or doctors
             continue
-        found.append({name: someone[name] for name in ("id", "name", "age", "club", "job", "contract_ends")} | {"stars": stars})
-    now = next(entry["stars"] for entry in training_stars(bridge)["areas"] if entry["category"] == area)
-    return {"estimate": True, "stars_now": now, "candidates": sorted(found, key=lambda one: -one["stars"])[:limit]}
+        found.append((exact, {name: someone[name] for name in ("id", "name", "age", "club", "job", "contract_ends")}
+                      | {"stars": _rounded(exact)}))
+    found.sort(key=lambda one: -one[0])
+    best = [person for _, person in found]
+    reaching = [person for person in best if target is not None and person["stars"] >= target]
+    return {"target": target, "reaching": len(reaching) if target is not None else None, "candidates": (reaching or best)[:limit]}
+
+
+def _known(area: str) -> None:
+    if area not in AREAS:
+        raise BridgeError(f"Unknown area {area}. There are: {', '.join(AREAS)}.")
 
 
 def best_assignment(bridge: Bridge) -> dict[str, Any]:
@@ -187,7 +201,15 @@ def _stars(value: dict[str, Any] | None) -> float | None:
 
 
 def _estimate(attributes: dict[str, int], area: str) -> float:
-    """Our own approximation, not the game's: fitted to 14 coaches with one area each in FM 27.2.1. It met 13 exactly and
+    return _rounded(_halves(attributes, area))
+
+
+def _rounded(halves: float) -> float:
+    return min(max(int(halves + 0.5), 1), 10) / 2
+
+
+def _halves(attributes: dict[str, int], area: str) -> float:
+    """Half stars before rounding. Our own approximation, not the game's: fitted to 14 coaches with one area each in FM 27.2.1. It met 13 exactly and
     was half a star too high for one."""
     _, main, second = AREAS[area]
     needed = [main, second, "determination", "authority", "motivating"]
@@ -198,5 +220,4 @@ def _estimate(attributes: dict[str, int], area: str) -> float:
     if unknown:
         raise BridgeError(f"Unknown attributes: {', '.join(sorted(unknown))}.")
     main, second, *character = (attributes[name] for name in needed)
-    halves = 0.38 * (0.5 * main + 0.1 * second + 0.4 * sum(character) / 3) + 2.3
-    return min(max(int(halves + 0.5), 1), 10) / 2
+    return 0.38 * (0.5 * main + 0.1 * second + 0.4 * sum(character) / 3) + 2.3

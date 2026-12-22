@@ -119,11 +119,15 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return coaching.best_assignment(bridge)
 
     @server.tool()
-    def fm_find_coaches(area: str, limit: int = 10) -> dict[str, Any]:
-        """The best staff of the other clubs in the user's division for one training area (names as in
-        fm_get_training_stars), by our own estimate, and the area's stars now. Say that it's an estimate, that managers, staff
-        without a club and of other leagues are missing, and that nothing is known about who would come. Takes about 10 s."""
-        return coaching.candidates(bridge, area, limit)
+    def fm_find_coaches(area: str, target_stars: float | None = None, limit: int = 10) -> dict[str, Any]:
+        """Candidates for one training area (names as in fm_get_training_stars), for wishes like "goalkeeping training to
+        5 stars": give that as target_stars. They are staff of the other clubs in the user's division, best first.
+
+        reaching counts who meets the target. If it's 0, the candidates are the best there are: say so and with how many
+        stars. Stars are our own estimate for coaching this area alone, usually within half a star: say that too.
+        Managers, staff without a club and of other leagues are missing, and nothing is known about who would come.
+        Takes about 10 s."""
+        return coaching.candidates(bridge, area, target_stars, limit)
 
     @server.tool()
     def fm_estimate_new_coach(
@@ -132,8 +136,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     ) -> dict[str, Any]:
         """How the training stars would change with a new coach, optionally in place of one who leaves.
 
-        coach_id is someone found with fm_find_coaches; for anyone else give attributes instead. They are from 1 to 20 under the names of fm_get_club_staff; needed are attacking, defending, possession,
-        tactical, technical, tactical_knowledge, goalkeeping, fitness, set_pieces, determination, authority, motivating.
+        coach_id is someone found with fm_find_coaches; for anyone else give attributes instead. They are from 1 to 20
+        under the names of fm_get_club_staff; needed are attacking, defending, possession, tactical, technical,
+        tactical_knowledge, goalkeeping, fitness, set_pieces, determination, authority, motivating.
         Without areas the coach gets the one where they gain most. This is our own estimate, usually within half a star
         for one area: always say so.
         """
