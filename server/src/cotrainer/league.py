@@ -3,8 +3,11 @@
 from typing import Any
 
 from .bridge import Bridge, BridgeError
+from .condition import ATTRIBUTE_CONTEXTS, ATTRIBUTES, attribute
 from .game import open_properties
-from .values import rating, text
+from .lineup import middle
+from .matches import number
+from .values import date, rating, text
 
 _LEAGUE = "Team.Division"
 _OF_THE_LEAGUE = [("ctx", "Gender:0"), ("ref", f"Competition:{_LEAGUE}")]
@@ -14,7 +17,10 @@ _TABLE = {
     "team": "Team.Name", "position": "TablePosition", "played": "LeagueGamesPlayed", "won": "LeagueGamesWon", "drawn": "LeagueGamesDrawn",
     "lost": "LeagueGamesLost", "goals_for": "LeagueGoalsFor", "goals_against": "LeagueGoalsAgainst", "points": "LeaguePoints",
 }
-_TEAMS = f"{_LEAGUE}.TeamList"
+TEAMS = f"{_LEAGUE}.TeamList"
+_COMPETITIONS = "Team.CurrentComps"
+_OPINION = ["ScoutRecommendation", "ScoutCurrentAbilityStarRange", "ScoutPotentialAbilityStarRange"]
+_MATCH_NUMBERS = {"goals": "Score", "xg": "ExpectedGoals", "possession": "Possession", "shots": "Shots", "shots_on_target": "ShotsOnTarget"}
 
 
 def table(bridge: Bridge) -> dict[str, Any]:
@@ -38,26 +44,20 @@ def table(bridge: Bridge) -> dict[str, Any]:
 
 def rival_squad(bridge: Bridge, team: str) -> dict[str, Any]:
     """Another club of the user's league as the manager sees it. The team is only a place in the league's list here:
-    passing it to the game as the team in question once turned the manager's own team into it."""
-    teams = [item["values"].get("Name") or "" for item in bridge.get("/get", [
-        ("root", "Human"), ("list", _TEAMS), ("contexts", True), ("props", "UniqueId,Name")])["items"]]
-    wanted = team.strip().casefold()
-    found = [index for index, name in enumerate(teams) if name.casefold() == wanted] or [
-        index for index, name in enumerate(teams) if wanted and wanted in name.casefold()]
-    if len(found) != 1:
-        raise BridgeError(f"{'Several clubs match' if found else 'No club in the league is called'} {team!r}. The league has: {', '.join(teams)}.")
+    passing it to the game as the team in question (ref=team:) once turned the manager's own team into it."""
+    index, club = _team(bridge, team)
     answer = bridge.get("/get", [
-        ("root", "Human"), ("list", f"{_TEAMS}[{found[0]}].Players"), ("contexts", True),
-        ("props", "Name,Age,PositionCombinedString,AverageRating,TransferValueRange")])
+        ("root", "Human"), ("list", f"{TEAMS}[{index}].Players"), ("contexts", True), ("ref", "team:Team"),
+        ("props", ",".join(["Name", "Age", "PositionCombinedString", "AverageRating", "TransferValueRange", *_OPINION]))])
     players = []
     for raw in (item["values"] for item in answer["items"]):
         value = raw.get("TransferValueRange") or {}
         players.append({
             "name": raw.get("Name"), "age": raw.get("Age"), "positions": raw.get("PositionCombinedString"),
             "average_rating": rating(raw.get("AverageRating")), "value": text(value.get("TransferValueRangeString")),
-            "scouting_knowledge": text((value.get("ScoutingKnowledgeLevel") or {}).get("Text"))})
+            "scouting_knowledge": text((value.get("ScoutingKnowledgeLevel") or {}).get("Text")), **_opinion(raw)})
     unanswered = sorted({name for item in answer["items"] for name in open_properties(item)})
-    return {"team": teams[found[0]], "count": len(players), "players": players} | ({"unanswered": unanswered} if unanswered else {})
+    return {"team": club, "count": len(players), "players": players} | ({"unanswered": unanswered} if unanswered else {})
 
 
 def upcoming(bridge: Bridge) -> dict[str, Any]:
@@ -77,7 +77,7 @@ def upcoming(bridge: Bridge) -> dict[str, Any]:
     return {
         "week": [{
             "date": day.get("Date"), "today": day.get("IsCurrentDay"),
-            "events": [text(event.get("Title")) for event in day.get("Events") or []]} for day in (item["values"] for item in days)],
+            "events": [title for event in day.get("Events") or [] if (title := text(event.get("Title")))]} for day in (item["values"] for item in days)],
         "next_matches": [{
             "date": one.get("Fixture.FixtureDate"), "competition": one.get("Fixture.Competition.Name"),
             "home": one.get("Fixture.HomeTeam.Name"), "away": one.get("Fixture.AwayTeam.Name")} for one in (item["values"] for item in fixtures)],
@@ -96,3 +96,137 @@ def unread_messages(bridge: Bridge) -> dict[str, Any]:
     return {"unread": count, "messages": [
         {"date": raw.get("Date"), "time": raw.get("NewsItemTimeSent"), "title": text(raw.get("NewsTitleString")),
          "sender": raw.get("NewsPersonSender.Name")} for raw in (row["values"] for row in rows)]}
+
+
+def inbox(bridge: Bridge, limit: int = 20) -> dict[str, Any]:
+    """The newest messages by title. Reading them here leaves unread ones unread."""
+    answer = bridge.get("/get", [
+        ("root", "Human"), ("list", "HumanPortalFilteredMessages"), ("ctx", "PortalMessagesTab:0"), ("ctx", "StringType:"), ("contexts", True),
+        ("take", limit), ("props", "Date,NewsTitleString,NewsPersonSender.Name,NewsItemHasBeenRead")])
+    return {"messages": [
+        {"date": raw.get("Date"), "title": text(raw.get("NewsTitleString")), "sender": raw.get("NewsPersonSender.Name"),
+         "read": raw.get("NewsItemHasBeenRead")} for raw in (row["values"] for row in answer["items"])]}
+
+
+def rival_player(bridge: Bridge, team: str, name: str) -> dict[str, Any]:
+    """One player of another club of the league, with the attributes the scouts know."""
+    index, club = _team(bridge, team)
+    paths = [path for group, path in ATTRIBUTES.items() if group != "set_pieces"]
+    rows = bridge.get("/get", [
+        ("root", "Human"), ("list", f"{TEAMS}[{index}].Players"), ("contexts", True), *ATTRIBUTE_CONTEXTS,
+        ("props", ",".join(["UniqueId", "Name", "Nation.Name", "FullContract.EndDate", *_OPINION, *paths]))])["items"]
+    found = [raw for raw in (row["values"] for row in rows) if name.strip().casefold() in (raw.get("Name") or "").casefold()]
+    if len(found) != 1:
+        raise BridgeError(f"{len(found)} players of {club} match {name!r}. They have: {', '.join(row['values'].get('Name') or '?' for row in rows)}.")
+    raw = found[0]
+    return {
+        "id": raw.get("UniqueId"), "name": raw.get("Name"), "team": club, "nation": raw.get("Nation.Name"),
+        "contract_until": date(raw.get("FullContract.EndDate")), **_opinion(raw),
+        "attributes": {group: [attribute(item) for item in raw.get(path) or []] for group, path in ATTRIBUTES.items() if path in paths}}
+
+
+def rival_matches(bridge: Bridge, team: str) -> dict[str, Any]:
+    """The matches of another club of the league, played and next."""
+    index, club = _team(bridge, team)
+    return {"team": club, "matches": _matches(bridge, index)}
+
+
+def performance(bridge: Bridge) -> dict[str, Any]:
+    """Every club's averages over its league matches of this season."""
+    names, league = _names(bridge), _name(bridge)
+    clubs = []
+    for index, club in enumerate(names):
+        played = [match for match in _matches(bridge, index) if match["played"] and match["competition"] == league]
+        sides = [("for", "against") if match["home"] == club else ("against", "for") for match in played]
+        averages = {}
+        for field in _MATCH_NUMBERS:
+            for wanted in ("for", "against"):
+                numbers = [match["home_" + field] if side[0] == wanted else match["away_" + field] for match, side in zip(played, sides, strict=True)]
+                numbers = [value for value in numbers if value is not None]
+                averages[f"{field}_{wanted}"] = round(sum(numbers) / len(numbers), 2) if numbers else None
+        clubs.append({"team": club, "matches": len(played), "per_match": averages})
+    return {"league": league, "clubs": sorted(clubs, key=lambda club: -((club["per_match"]["xg_for"] or 0) - (club["per_match"]["xg_against"] or 0)))}
+
+
+def cup(bridge: Bridge) -> dict[str, Any]:
+    """The rounds the user's cups are in now, with all ties."""
+    league, year = _name(bridge), _season(bridge)
+    competitions = bridge.get("/get", [("root", "Human"), ("list", _COMPETITIONS), ("contexts", True), ("props", "UniqueId,Name")])["items"]
+    result = []
+    for index, name in enumerate(item["values"].get("Name") for item in competitions):
+        if name == league:
+            continue
+        place = f"{_COMPETITIONS}[{index}]"
+        current = {item["values"].get("StageName") for item in bridge.get("/get", [
+            ("root", "Human"), ("list", f"{place}.CurrentStages"), ("ctx", "Gender:0"), ("contexts", True), ("props", "StageName")])["items"]}
+        result.append({"competition": name, "round": None, "ties": []})
+        # The game gives the round's name but not its number, so its rounds are gone through in order.
+        for number in range(12) if current else ():
+            stage = [
+                ("root", "Human"), ("ctx", "Gender:0"), ("ctx", f"MainStageIndex:{number}"), ("ctx", "SubStageIndex:0"),
+                ("ctx", "SubSubStageIndex:-1"), ("ctx", f"Year:{year}"), ("ref", f"Competition:{place}")]
+            info = bridge.get("/get", [*stage, ("base", f"{place}.Stage"), ("props", "StageName,IsCupStage")])["values"]
+            if not info.get("StageName"):
+                break
+            if info["StageName"] in current and info.get("IsCupStage"):
+                ties = bridge.get("/get", [*stage, ("list", f"{place}.Stage.CupTies"), (
+                    "props", "HomeTeam.Team.Name,AwayTeam.Team.Name,HomeScore,AwayScore")])["items"]
+                result[-1] |= {"round": info["StageName"], "ties": [{
+                    "home": raw.get("HomeTeam.Team.Name"), "away": raw.get("AwayTeam.Team.Name"),
+                    "home_score": raw.get("HomeScore"), "away_score": raw.get("AwayScore")} for raw in (tie["values"] for tie in ties)]}
+                break
+    return {"cups": result}
+
+
+def competitions(bridge: Bridge) -> dict[str, Any]:
+    """What the user's team plays in, and the leagues that are playable in this career."""
+    def names(path: str) -> list[str]:
+        return [item["values"].get("Name") for item in bridge.get("/get", [
+            ("root", "Human"), ("list", path), ("ctx", "Gender:0"), ("contexts", True), ("props", "Name")])["items"]]
+    nations = "Club.Nation.Continent.PlayableNations"
+    return {"own": names(_COMPETITIONS), "playable_leagues": {
+        nation: names(f"{nations}[{index}].PlayableLeagues") for index, nation in enumerate(names(nations))}}
+
+
+def _names(bridge: Bridge) -> list[str]:
+    return [item["values"].get("Name") or "" for item in bridge.get("/get", [
+        ("root", "Human"), ("list", TEAMS), ("contexts", True), ("props", "UniqueId,Name")])["items"]]
+
+
+def _team(bridge: Bridge, team: str) -> tuple[int, str]:
+    """A club of the league by name or a clear part of it: its place in the league's list, and its name."""
+    teams, wanted = _names(bridge), team.strip().casefold()
+    found = [index for index, name in enumerate(teams) if name.casefold() == wanted] or [
+        index for index, name in enumerate(teams) if wanted and wanted in name.casefold()]
+    if len(found) != 1:
+        raise BridgeError(f"{'Several clubs match' if found else 'No club in the league is called'} {team!r}. The league has: {', '.join(teams)}.")
+    return found[0], teams[found[0]]
+
+
+def _name(bridge: Bridge) -> str | None:
+    return bridge.get("/get", [("root", "Human"), ("base", _LEAGUE), ("contexts", True), ("props", "Name")])["values"].get("Name")
+
+
+def _season(bridge: Bridge) -> int:
+    """The year the season began in; seasons here change in summer."""
+    today = bridge.get("/get", [("root", "game"), ("contexts", True), ("props", "CurrentGameDate")])["values"]["CurrentGameDate"]
+    return int(today[:4]) - (int(today[5:7]) < 7)
+
+
+def _matches(bridge: Bridge, index: int) -> list[dict[str, Any]]:
+    paths = ["FixtureDate", "Competition.Name", "Competition.IsFriendly", "HasResult", "HomeTeam.Name", "AwayTeam.Name"]
+    numbers = {f"{side.lower()}_{field}": side + path for side in ("Home", "Away") for field, path in _MATCH_NUMBERS.items()}
+    rows = bridge.get("/get", [
+        ("root", "Human"), ("list", f"{TEAMS}[{index}].FixtureList"), ("ctx", "PreviousAmount:100"), ("ctx", "FutureAmount:3"),
+        ("ctx", "FixturePadding:0"), ("ctx", "YearIndex:0"), ("contexts", True), ("props", ",".join([*paths, *numbers.values()]))])["items"]
+    return [{
+        "date": raw.get("FixtureDate"), "competition": raw.get("Competition.Name"), "friendly": raw.get("Competition.IsFriendly"),
+        "played": raw.get("HasResult"), "home": raw.get("HomeTeam.Name"), "away": raw.get("AwayTeam.Name"),
+        **({field: number(raw.get(path)) for field, path in numbers.items()} if raw.get("HasResult") else {}),
+    } for raw in (row["values"] for row in rows)]
+
+
+def _opinion(raw: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "recommendation": text(raw.get("ScoutRecommendation")), "stars": middle(raw.get("ScoutCurrentAbilityStarRange")),
+        "potential_stars": middle(raw.get("ScoutPotentialAbilityStarRange"))}

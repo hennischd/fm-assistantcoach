@@ -5,6 +5,7 @@ from typing import Any
 from . import training, values
 from .bridge import Bridge
 from .game import open_properties, squad_player, squad_rows
+from .lineup import stars_of
 
 _CONDITION = {
     "id": "UniqueId",
@@ -38,6 +39,13 @@ ATTRIBUTE_CONTEXTS = [("ctx", "RoleMask:u:0"), ("ref", "Judge:Team.Manager"), ("
 _REPORT = "PlayerTraining.ProgressReport"
 IS_KEEPER = f"{_REPORT}.IsGoalkeeper"
 ATTRIBUTE_PATHS = list(dict.fromkeys([*ATTRIBUTES.values(), *KEEPER_ATTRIBUTES.values()]))
+
+
+_FOCUS = {
+    "chosen": "PlayerTraining.AdditionalFocus.IndividualTrainingType",
+    "options": "PlayerTraining.AdditionalFocus.PossibleIndividualTrainingTypes",
+    "role": "PlayerTraining.TrainingPosition.TargetRole.TacticsRoleID",
+}
 
 
 def attribute_groups(raw: dict[str, Any]) -> dict[str, str]:
@@ -119,16 +127,67 @@ def player_development(bridge: Bridge, player_id: int) -> dict[str, Any]:
     if trained in raw and raw[trained] is None:
         own_training = None
         answer = answer | {"pending": [path for path in answer.get("pending", []) if not path.startswith(f"{trained}.")]}
+    attributes = {group: [attribute(item) for item in raw.get(path) or []] for group, path in attribute_groups(raw).items()}
+    ids = {item["name"]: item["attribute_id"] for group in attributes.values() for item in group}
+    overview = _overview(bridge, player_id, ids)
+    if own_training is None:
+        overview |= {"focus": [], "focus_options": [], "trained_role_id": None}
     return _with_open(answer, {
         **identity,
         "age": raw.get("Age"),
         **{field: _clean(raw.get(path)) for field, path in report.items()},
-        "attributes": {group: [_attribute(item) for item in raw.get(path) or []] for group, path in attribute_groups(raw).items()},
+        "attributes": attributes,
         "training": own_training,
+        **overview,
     })
 
 
-def _attribute(item: dict[str, Any]) -> dict[str, Any]:
+def _overview(bridge: Bridge, player_id: int, ids: dict[str | None, int | None]) -> dict[str, Any]:
+    """What else the profile shows at a glance. Only for the first team: the game was checked with that list."""
+    rows = bridge.get("/get", [("root", "Human"), ("list", "Team.Players"), ("contexts", True), *ATTRIBUTE_CONTEXTS, ("props", ",".join([
+        "UniqueId", *(f"Footedness.{side}Footedness{suffix}" for side in ("Left", "Right") for suffix in ("", "String")),
+        "CanViewPlayerTraits", "PlayerTraits", "CoachCurrentAbilityStarRange", "CoachPotentialAbilityStarRange", "GoalkeepingRating",
+        "CanViewPositionalAbilities", "PositionalAbilities", *_FOCUS.values()]))])["items"]
+    raw = next((row["values"] for row in rows if row["values"].get("UniqueId") == player_id), {})
+
+    def trained(focus: dict[str, Any]) -> list[int]:
+        # The game names the attributes and gives their values, but not their numbers.
+        return [number for item in focus.get("ImportantAttributes") or [] if (number := ids.get(item.get("Name"))) is not None]
+
+    focus = raw.get(_FOCUS["chosen"]) or {}
+    return {
+        "feet": {side.lower(): {
+            "level": _level(raw.get(f"Footedness.{side}Footedness")), "text": _clean(raw.get(f"Footedness.{side}FootednessString")),
+        } for side in ("Left", "Right")} if raw else None,
+        "traits": [name for item in raw.get("PlayerTraits") or [] if (name := _trait(item))] if raw.get("CanViewPlayerTraits") else None,
+        "ability_stars": stars_of(raw.get("CoachCurrentAbilityStarRange")),
+        "potential_stars": stars_of(raw.get("CoachPotentialAbilityStarRange")),
+        "keeper_rating": raw.get("GoalkeepingRating"),
+        "positions": [
+            {"name": item.get("DisplayValue"), "level": _level(item.get("PropertyValue"))} for item in raw.get("PositionalAbilities") or []
+        ] if raw.get("CanViewPositionalAbilities") else None,
+        "trained_role_id": raw.get(_FOCUS["role"]),
+        "focus": trained(focus) if focus.get("IsActive") else [],
+        "focus_options": [
+            {"name": _clean(option.get("Name")), "recommended": option.get("Recommended"), "attributes": trained(option)}
+            for option in raw.get(_FOCUS["options"]) or [] if _clean(option.get("Name"))],
+    }
+
+
+def _level(value: int | None) -> int | None:
+    """The step of six behind the word the game shows, from 1 (not at all) to 6 (as good as it gets). The game's own number
+    from 1 to 20 isn't shown to the manager."""
+    return None if not value else sum(value >= bound for bound in (1, 5, 9, 12, 15, 18))
+
+
+def _trait(item: Any) -> str | None:
+    """No trait was on the player this was first read from, so take the name from wherever the game puts texts."""
+    if isinstance(item, dict):
+        item = next((item[key] for key in ("DisplayValue", "Name", "Text", "PropertyValue") if isinstance(item.get(key), str)), None)
+    return values.text(item) if isinstance(item, str) else None
+
+
+def attribute(item: dict[str, Any]) -> dict[str, Any]:
     shown = item.get("AttributeValues") or {}
     low, high = shown.get("AttributeMinValue"), shown.get("AttributeMaxValue")
     return {

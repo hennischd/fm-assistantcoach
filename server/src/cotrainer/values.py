@@ -12,6 +12,8 @@ OUT_OF_POSSESSION_ROLES = "FM.UI.OutOfPossessionRole"
 
 # Bits 0 to 14 of a position mask; bit 20 marks the left and bit 21 the right of several central slots.
 _POSITIONS = ["GK", "SW", "DR", "DL", "DC", "WBR", "WBL", "DM", "MR", "ML", "MC", "AMR", "AML", "AMC", "ST"]
+# German for the lines, where it differs.
+_LINES = {"TW": "GK", "LIB": "SW", "V": "D", "FV": "WB", "OM": "AM"}
 _LEFT, _RIGHT = 1 << 20, 1 << 21
 
 
@@ -22,6 +24,20 @@ def position(mask: int | None) -> str | None:
         return None
     side = " (left)" if mask & _LEFT else " (right)" if mask & _RIGHT else ""
     return names[0] + side
+
+
+def positions(shown: str | None) -> set[str]:
+    """The positions in a text such as "V/FV (RL), ST (Z)", which the game writes in German or English."""
+    found = set()
+    for group in (shown or "").split(","):
+        match = re.fullmatch(r"\s*([A-Z/]+)\s*(?:\(([RLZC]+)\))?\s*", group)
+        for line in match[1].split("/") if match else []:
+            line = _LINES.get(line, line)
+            if line in ("GK", "SW", "DM", "ST"):
+                found.add(line)
+            elif line in ("D", "WB", "M", "AM"):
+                found |= {name for side in match[2] or "" if (name := line + side.replace("Z", "C")) in _POSITIONS}
+    return found
 
 
 @cache

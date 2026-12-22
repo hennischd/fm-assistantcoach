@@ -7,7 +7,7 @@ from .bridge import Bridge
 from .game import squad_rows
 
 # A player's roles at a position with their stars, as on the player's profile. Left out if they can't play there.
-_ROLES = "PositionalAbilitiesRoleTable"
+ROLES = "PositionalAbilitiesRoleTable"
 _POSITION_BITS = (1 << 15) - 1
 
 
@@ -18,11 +18,11 @@ def suitability(bridge: Bridge) -> dict[str, Any]:
     # Several places share a position, so each is read once: position and phase -> player -> role -> stars.
     tables = {
         (position, in_possession): _table(bridge, position, in_possession)
-        for in_possession, slots in phases.items() for position in dict.fromkeys(map(_position, slots)) if position}
+        for in_possession, slots in phases.items() for position in dict.fromkeys(map(position_of, slots)) if position}
 
     # The game can say "no rating" for one it hasn't worked out yet, so where a needed one is missing it's asked again.
     for in_possession, slots in phases.items():
-        wanted = {(_position(slot), slot.get("RoleValue")) for slot in slots}
+        wanted = {(position_of(slot), slot.get("RoleValue")) for slot in slots}
         for position in dict.fromkeys(position for position, _ in wanted if position):
             table = tables[position, in_possession]
             roles = [role for place, role in wanted if place == position]
@@ -41,24 +41,36 @@ def suitability(bridge: Bridge) -> dict[str, Any]:
     return {"slots": slots}
 
 
-def _position(slot: dict[str, Any]) -> int:
+def position_of(slot: dict[str, Any]) -> int:
     """The position without the bits for left and right of the centre, which role tables don't know."""
     return (slot.get("PositionValue") or 0) & _POSITION_BITS
 
 
 def _table(bridge: Bridge, position: int, in_possession: bool) -> dict[Any, dict[Any, list[float]]]:
     contexts = [("ctx", f"PositionMask:u:{position}"), ("ctx", f"InPossession:{str(in_possession).lower()}")]
-    rows, _ = squad_rows(bridge, ["UniqueId", _ROLES], contexts)
+    rows, _ = squad_rows(bridge, ["UniqueId", ROLES], contexts)
+    return role_stars([{"values": raw} for _, raw in rows])
+
+
+def role_stars(rows: list[dict[str, Any]]) -> dict[Any, dict[Any, list[float] | None]]:
+    """Player -> role -> stars, from rows with UniqueId and ROLES."""
     return {
-        raw.get("UniqueId"): {role.get("TacticsRoleID"): _range(role.get("CurrentAbilityStars")) for role in raw.get(_ROLES) or []}
-        for _, raw in rows}
+        row["values"].get("UniqueId"): {
+            role.get("TacticsRoleID"): stars_of(role.get("CurrentAbilityStars")) for role in row["values"].get(ROLES) or []}
+        for row in rows}
+
+
+def middle(stars: dict[str, Any] | None) -> float | None:
+    """One number for what the game shows as a range while the scouts aren't sure."""
+    found = stars_of(stars)
+    return sum(found) / 2 if found else None
 
 
 def _stars(tables: dict[Any, Any], slot: dict[str, Any], in_possession: bool, player: Any) -> list[float] | None:
-    return tables.get((_position(slot), in_possession), {}).get(player, {}).get(slot.get("RoleValue"))
+    return tables.get((position_of(slot), in_possession), {}).get(player, {}).get(slot.get("RoleValue"))
 
 
-def _range(stars: dict[str, Any] | None) -> list[float] | None:
+def stars_of(stars: dict[str, Any] | None) -> list[float] | None:
     """The game counts 11 to 20 for half a star to five. 1 to 10 are youth team stars, shown here as 0: below first-team
     level. -1 stands for no rating."""
     low, high = (stars or {}).get("MinValue"), (stars or {}).get("MaxValue")

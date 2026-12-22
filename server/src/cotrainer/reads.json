@@ -6,15 +6,21 @@
     "FutureAmount",
     "Gender:0",
     "InPossession",
+    "IsPlayerRecruitment:true",
     "JobType",
     "LeagueTableType:0",
     "MainStageIndex",
+    "PortalMessagesTab:0",
     "PositionMask",
     "PreviousAmount",
     "RoleMask",
+    "StringType:",
     "SubStageIndex",
     "SubSubStageIndex",
+    "TacticIndex:0",
+    "TacticalEffectivenessComparisonPeriod:0",
     "Type:2",
+    "VisionIsUsingPerformanceData:false",
     "Year",
     "YearIndex",
     "isHomeTeam"
@@ -25,17 +31,21 @@
     ]
   },
   "references": [
+    "Competition:Team.CurrentComps[]",
     "Competition:Team.Division",
     "Date:game/CurrentGameDate",
     "Judge:Team.Manager",
+    "TeamRequestingReport:Team",
     "team:Team"
   ],
   "ranges": [
-    "TeamSelectionIndex:0:10"
+    "TeamSelectionIndex:0:10",
+    "TeamSelectionIndex:11:20"
   ],
   "reads": {
     "Human": [
       "Club.Name",
+      "HumanScoutedPlayersCount",
       "Name",
       "NumberUnreadMessages",
       "Team.Name",
@@ -69,6 +79,12 @@
       "WagesData",
       "YouthFacilityRating.Description"
     ],
+    "Human/Club.Nation.Continent.PlayableNations": [
+      "Name"
+    ],
+    "Human/Club.Nation.Continent.PlayableNations[].PlayableLeagues": [
+      "Name"
+    ],
     "Human/Club.PlayersExpectingToBeCalledUp": [
       "Name"
     ],
@@ -81,8 +97,20 @@
       "LoanReport.LoanAverageRating",
       "Name"
     ],
+    "Human/Club.Scouts": [
+      "JobString",
+      "Name",
+      "UniqueId"
+    ],
     "Human/Club.Teams": [
       "Name",
+      "UniqueId"
+    ],
+    "Human/Club.Teams[].Players": [
+      "Age",
+      "AverageRating",
+      "Name",
+      "PositionCombinedString",
       "UniqueId"
     ],
     "Human/Club.TransferClauses.TransferClausesAll": [
@@ -113,7 +141,6 @@
       "AttributesScouting",
       "AuthorityAttribute",
       "BestTrainingCoachingCategoryName",
-      "CanBeOfferedContract",
       "Club.Name",
       "CoachingBadges",
       "CoachingFitnessAttribute",
@@ -143,13 +170,83 @@
       "UniqueId",
       "WorkingWithYoungsterAttribute"
     ],
+    "Human/HumanPortalFilteredMessages": [
+      "Date",
+      "NewsItemHasBeenRead",
+      "NewsPersonSender.Name",
+      "NewsTitleString"
+    ],
     "Human/HumanPortalUnreadMessages": [
       "Date",
       "NewsItemTimeSent",
       "NewsPersonSender.Name",
       "NewsTitleString"
     ],
+    "Human/ScoutingCentreActions.Players": [
+      "Age",
+      "AttributesGoalkeeping",
+      "AttributesMental",
+      "AttributesPhysical",
+      "AttributesSetPieces",
+      "AttributesTechnical",
+      "AttributesTechnicalGoalkeeping",
+      "Club.Name",
+      "DaysSinceLastScouted",
+      "FullContract.EndDate",
+      "IsBeingScouted",
+      "IsShortlisted",
+      "Name",
+      "Nation.Name",
+      "PlayerReportForContextTeam.ScoutedCurrentAbilityInfo.ShortString",
+      "PlayerReportForContextTeam.ScoutedPotentialAbilityInfo.ShortString",
+      "PlayerReportForContextTeam.ScoutedProConsList",
+      "PlayerReportForContextTeam.ScoutedReportBasicInfo.DateCreated",
+      "PlayerReportForContextTeam.ScoutedReportBasicInfo.ReportProvider.Name",
+      "PlayerReportForContextTeam.ScoutedTransferInfo",
+      "PositionCombinedString",
+      "PositionalAbilitiesRoleTable",
+      "ScoutCurrentAbilityStarRange",
+      "ScoutPotentialAbilityStarRange",
+      "ScoutRecommendation",
+      "ScoutedBestPosition",
+      "ScoutedBestRole",
+      "ScoutedBestRoleOop",
+      "ScoutedMaxWage",
+      "ScoutedMinWage",
+      "ScoutedStrongestArea",
+      "ScoutedWeakestArea",
+      "ScoutingKnowledgeLevel",
+      "TransferValueRange",
+      "UniqueId"
+    ],
+    "Human/ScoutingCentreActions.ScoutingCentreCounts": [
+      "AgentOffersCount",
+      "HighlyRecommendedPlayersCount",
+      "RecommendedPlayerCount",
+      "RequestedReportsCount"
+    ],
+    "Human/ScoutingInfo.RecruitmentFocusesList": [
+      "CurrentPlayerPoolCount",
+      "FocusStatusString",
+      "MaxAgeValue",
+      "MinAgeValue",
+      "Name",
+      "NearMissPlayerPoolCount",
+      "RecommendedPlayerPoolCount",
+      "RecruitmentFocusAreasListString",
+      "RecruitmentFocusRecommendationString",
+      "RecruitmentFocusScoutsListString"
+    ],
+    "Human/ScoutingInfo.RecruitmentFocusesList[].RecommendedPlayerPool": [
+      "Name",
+      "UniqueId"
+    ],
     "Human/Team": [
+      "AssistAnalysisConceding",
+      "AssistAnalysisScoring",
+      "ExpectedFormations",
+      "GoalAnalysisConceding",
+      "GoalAnalysisScoring",
       "Stadium.Name",
       "Stadium.TotalCapacity",
       "Stadium.YearBuilt",
@@ -170,6 +267,26 @@
       "TeamConfidence.BoardVisionString",
       "TeamConfidence.SupporterConfidenceOverallString",
       "TrainingGround.Name"
+    ],
+    "Human/Team.CurrentComps": [
+      "Name",
+      "UniqueId"
+    ],
+    "Human/Team.CurrentComps[].CurrentStages": [
+      "StageName"
+    ],
+    "Human/Team.CurrentComps[].Stage": [
+      "IsCupStage",
+      "StageName"
+    ],
+    "Human/Team.CurrentComps[].Stage.CupTies": [
+      "AwayScore",
+      "AwayTeam.Team.Name",
+      "HomeScore",
+      "HomeTeam.Team.Name"
+    ],
+    "Human/Team.Division": [
+      "Name"
     ],
     "Human/Team.Division.CurrentLiveTableStages": [
       "RowData.Name",
@@ -196,12 +313,39 @@
       "Name",
       "UniqueId"
     ],
+    "Human/Team.Division.TeamList[].FixtureList": [
+      "AwayExpectedGoals",
+      "AwayPossession",
+      "AwayScore",
+      "AwayShots",
+      "AwayShotsOnTarget",
+      "AwayTeam.Name",
+      "Competition.IsFriendly",
+      "Competition.Name",
+      "FixtureDate",
+      "HasResult",
+      "HomeExpectedGoals",
+      "HomePossession",
+      "HomeScore",
+      "HomeShots",
+      "HomeShotsOnTarget",
+      "HomeTeam.Name"
+    ],
     "Human/Team.Division.TeamList[].Players": [
       "Age",
+      "AttributesMental",
+      "AttributesPhysical",
+      "AttributesTechnical",
       "AverageRating",
+      "FullContract.EndDate",
       "Name",
+      "Nation.Name",
       "PositionCombinedString",
-      "TransferValueRange"
+      "ScoutCurrentAbilityStarRange",
+      "ScoutPotentialAbilityStarRange",
+      "ScoutRecommendation",
+      "TransferValueRange",
+      "UniqueId"
     ],
     "Human/Team.Division.TeamList[].StaffAllList": [
       "AdaptabilityAttribute",
@@ -351,10 +495,23 @@
       "Fixture.HomeTeam.Name"
     ],
     "Human/Team.NextFixture": [
+      "AwayTeam.Name",
       "Competition.Name",
       "FixtureDate",
+      "HomeTeam.Name",
       "MatchRules.SquadRegistration",
       "MatchRules.SubstituteString"
+    ],
+    "Human/Team.NextFixture.HomeTeam": [
+      "ExpectedFormations",
+      "ExpectedTacticalStyle",
+      "KeyPlayer.Name",
+      "Name",
+      "NextOppositionThreatLevelAssessment",
+      "ScoutReportStrengths",
+      "ScoutReportWeaknesses",
+      "TeamReportExpectedTactic",
+      "TeamReportProvider.Name"
     ],
     "Human/Team.PlannedStadiumWorks": [
       "Description"
@@ -363,6 +520,8 @@
       "ActiveInterestedClubsCount",
       "ActiveTransferOffersCount",
       "Age",
+      "Appearances",
+      "Assists",
       "AttributesGoalkeeping",
       "AttributesMental",
       "AttributesPhysical",
@@ -373,12 +532,22 @@
       "BansOverview",
       "BestRole",
       "CallUpExpectations",
+      "CanViewPlayerTraits",
+      "CanViewPositionalAbilities",
       "Club.Name",
+      "CoachCurrentAbilityStarRange",
+      "CoachPotentialAbilityStarRange",
       "Condition",
       "ConditionString",
       "ContractClub.Name",
       "CurrentInjury",
       "CurrentInjuryIsRecurring",
+      "ExpectedAssists",
+      "ExpectedGoals",
+      "Footedness.LeftFootedness",
+      "Footedness.LeftFootednessString",
+      "Footedness.RightFootedness",
+      "Footedness.RightFootednessString",
       "FullContract.AgreedPlayingTime",
       "FullContract.ContractBonuses.List",
       "FullContract.ContractClauses.List",
@@ -389,6 +558,8 @@
       "FullContract.StartDate",
       "FullContract.Wage",
       "FullContract.YearlyWageIncrease",
+      "GoalkeepingRating",
+      "Goals",
       "HomeGrownStatusText",
       "InjuryRiskFactorReason",
       "IsInjured",
@@ -399,15 +570,22 @@
       "LoanContract.LoanOptions.List",
       "LoanContract.LoanPlayingMonthlyFee",
       "MatchLoadDescription",
+      "Minutes",
       "Morale",
       "MoraleString",
       "Name",
       "Nation.Name",
       "PlayerNationalTeamAppearances",
       "PlayerStatusFlagsForTeam",
+      "PlayerTraining.AdditionalFocus.IndividualTrainingType",
+      "PlayerTraining.AdditionalFocus.PossibleIndividualTrainingTypes",
       "PlayerTraining.ProgressReport.IsGoalkeeper",
+      "PlayerTraining.TrainingPosition.TargetRole.TacticsRoleID",
+      "PlayerTraits",
       "PositionCombinedString",
+      "PositionalAbilities",
       "PositionalAbilitiesRoleTable",
+      "SeasonStatsCombinedRow.YellowCards",
       "Sharpness",
       "SharpnessStatusDescription",
       "TotalCareerAppearances",
@@ -552,6 +730,11 @@
       "TacticSlot3Name",
       "TacticSlot3Valid",
       "TacticWidth",
+      "TacticalEffectivenessForTacticSlot.NextMatchInformation",
+      "TacticalEffectivenessForTacticSlot.OverallEffectiveness",
+      "TacticalEffectivenessForTacticSlot.PlayerAbility",
+      "TacticalEffectivenessForTacticSlot.PlayerBuyIn",
+      "TacticalEffectivenessForTacticSlot.TacticalUnderstanding",
       "TacticalStyleDropdown",
       "Tempo"
     ],

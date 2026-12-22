@@ -5,11 +5,11 @@ wird die Funktion, kein Code (siehe [NOTICE](../NOTICE.md)).
 
 | Stand | Bedeutung | Anzahl |
 |---|---|---|
-| gebaut | es gibt ein Tool dafür | 44 |
-| teilweise | gebaut, aber mit weniger Umfang als bei FMCP 27 | 25 |
-| offen | noch nicht gebaut oder noch nicht im Spiel zu prüfen | 16 |
+| gebaut | es gibt ein Tool dafür | 53 |
+| teilweise | gebaut, aber mit weniger Umfang als bei FMCP 27 | 24 |
+| offen | noch nicht gebaut oder noch nicht im Spiel zu prüfen | 6 |
 | gesperrt | Lesen würde im Spiel etwas verstellen oder eine Eingabe brauchen | 3 |
-| bewusst nicht | passt nicht zur Sperre für ungeprüfte Abfragen | 3 |
+| bewusst nicht | freie Abfragen oder solche, die etwas zum Bearbeiten öffnen könnten | 5 |
 
 Alle Abfragen hinter den gebauten Tools sind im Spiel geprüft (FM 27.2.1, Mac, 22.12.2026): Verein, Team und Aufstellung
 blieben unverändert.
@@ -32,17 +32,17 @@ blieben unverändert.
 | `fm_get_managed_tactics` | gebaut | Mentalität, Stil, Formation, Teamanweisungen, drei Taktikplätze |
 | `fm_get_managed_in_possession_positions` | gebaut |  |
 | `fm_get_managed_tactical_assignments` | gebaut | Positionen und Rollen in beiden Phasen |
-| `fm_get_managed_player_instructions` | offen |  |
-| `fm_get_managed_team_sheet` | offen | Startelf und Bank |
-| `fm_find_fixtures` | teilweise | eigene Spiele, `fm_get_matches` |
+| `fm_get_managed_player_instructions` | offen | das Spiel antwortet nur mit ungeklärten Nummern |
+| `fm_get_managed_team_sheet` | gebaut | Startelf und Bank, `fm_get_team_sheet` |
+| `fm_find_fixtures` | gebaut | eigene Spiele in `fm_get_matches`, Ligavereine in `fm_get_rival_matches` |
 | `fm_get_fixture` | gebaut |  |
 | `fm_get_match` | gebaut | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen |
 | `fm_compare_live_match_windows` | gebaut | `fm_compare_matches`: zwei Gruppen von Spielen nebeneinander |
 | `fm_report_retained_shot_quality` | teilweise | in `fm_compare_matches`: xG je Schuss und Tore gegenüber xG, keine einzelnen Schüsse |
-| `fm_compare_team_league_performance` | teilweise | Tabelle und eigene Spiele; Saisonwerte der anderen Vereine fehlen |
+| `fm_compare_team_league_performance` | gebaut | `fm_get_league_performance`: Schnitt je Ligaspiel für alle Vereine |
 | `fm_get_current_match` | offen | laufendes Spiel: Stand, Zeit, Taktik |
 | `fm_get_current_match_player_physical` | offen | Kondition im laufenden Spiel |
-| `fm_get_next_match_squad` | offen | nächstes Spiel und Kader |
+| `fm_get_next_match_squad` | gebaut | `fm_get_upcoming` und `fm_get_team_sheet` |
 
 ## Stufe 2: Training und Zustand
 
@@ -64,9 +64,9 @@ blieben unverändert.
 
 | Tool bei FMCP 27 | Stand | Umfang bei uns |
 |---|---|---|
-| `fm_get_player` | teilweise | eigener Kader, `fm_get_player_development` |
-| `fm_get_manager_visible_attributes` | teilweise | eigener Kader, `fm_get_player_development` |
-| `fm_get_current_player_statistics` | teilweise | Einsätze, Tore, Vorlagen in `fm_get_player_record` |
+| `fm_get_player` | teilweise | eigener Kader mit Füßen, Eigenschaften, Sternen und Positionen (`fm_get_player_development`), Spieler der eigenen Liga und gescoutete |
+| `fm_get_manager_visible_attributes` | teilweise | eigener Kader, Spieler der eigenen Liga (`fm_get_rival_player`); bei gescouteten Spielern gehen sie in `fm_recommend_players` ein |
+| `fm_get_current_player_statistics` | gebaut | `fm_get_season_statistics` und `fm_get_player_record`; vor dem ersten Pflichtspiel stand überall 0 |
 | `fm_get_player_statistics_history` | gebaut | `fm_get_player_record`: je Saison und je Verein |
 | `fm_get_player_match_form` | gebaut | `fm_get_player_record`: Note je Spiel |
 | `fm_get_contract_terms` | gebaut | `fm_get_squad_contracts`, nur eigene Spieler |
@@ -74,12 +74,18 @@ blieben unverändert.
 | `fm_get_loan_contract` | gebaut | `fm_get_squad_contracts` und `fm_get_players_out_on_loan` |
 | `fm_get_managed_player_contract_expiry` | gebaut | `fm_get_squad_contracts` |
 | `fm_get_managed_shortlists` | gesperrt | liegt in der Spielersuche, deren Lesen im Spiel etwas verstellen kann |
-| `fm_get_player_assessments` | offen | Scoutberichte und Sterne |
+| `fm_get_player_assessments` | gebaut | `fm_get_scouting_results`: Berichte der Scouts mit Sternen, Stärken, Schwächen und Interesse |
 | `fm_query_save_players` | gesperrt | liegt in der Spielersuche, deren Lesen im Spiel etwas verstellen kann |
-| `fm_find_save_players` | teilweise | eigener Kader und Vereine der eigenen Liga |
-| `fm_find_players` | teilweise | eigener Kader und Vereine der eigenen Liga |
+| `fm_find_save_players` | teilweise | eigener Kader, Vereine der eigenen Liga und die gescouteten Spieler |
+| `fm_find_players` | teilweise | wie oben; Empfehlungen je Platz der Taktik in `fm_recommend_players` |
 | `fm_query_transfer_offers` | teilweise | interessierte Vereine und Zahl der Angebote; Aufbau eines Angebots noch nicht gesehen |
 | `fm_report_simultaneous_bench_cover` | gebaut | `fm_get_squad_planning`: Ersatz für alle Positionen gleichzeitig |
+
+## Scouts und Empfehlungen
+
+Eigener Wunsch: `fm_recommend_players` vergleicht für jeden Platz der Taktik die gescouteten Spieler (Sterne des Spiels für die
+Rolle) und die Spieler der eigenen Liga (Schlüsselattribute) mit dem jetzigen Spieler. `fm_get_recruitment_focuses` zeigt die
+Aufträge der Scouts. Die Spielersuche des Spiels wird nicht gelesen.
 
 ## Danach: Mitarbeiter vergleichen
 
@@ -98,20 +104,20 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
 |---|---|---|
 | `fm_get_league_table` | gebaut | Tabelle der eigenen Liga |
 | `fm_get_standings` | gebaut | `fm_get_league_table` |
-| `fm_get_competition` | offen | spielbare Ligen und eigene Wettbewerbe |
-| `fm_find_competitions` | offen | wie oben |
-| `fm_get_competition_stages` | offen |  |
-| `fm_get_competition_teams` | offen |  |
-| `fm_get_competition_registrations` | offen | eigene Meldeliste |
+| `fm_get_competition` | gebaut | `fm_get_competitions`: eigene Wettbewerbe und spielbare Ligen |
+| `fm_find_competitions` | gebaut | wie oben |
+| `fm_get_competition_stages` | teilweise | Liga in `fm_get_league_table`, laufende Pokalrunde in `fm_get_cups` |
+| `fm_get_competition_teams` | teilweise | Liga und laufende Pokalrunde |
+| `fm_get_competition_registrations` | bewusst nicht | Lesen könnte eine Bearbeitung der Meldeliste öffnen |
 | `fm_get_league_scorers` | offen | war beim Prüfen leer, weil noch kein Ligaspiel gespielt war |
 | `fm_rank_league_players` | offen | war beim Prüfen leer, weil noch kein Ligaspiel gespielt war |
 | `fm_get_league_player_statistics` | offen | war beim Prüfen leer, weil noch kein Ligaspiel gespielt war |
 | `fm_get_team_squad` | gebaut | `fm_get_rival_squad` für die eigene Liga, mit Marktwert |
 | `fm_query_team_players` | gebaut | wie oben |
-| `fm_get_club_squads` | teilweise | Namen der Mannschaften in `fm_get_club_facilities` |
+| `fm_get_club_squads` | gebaut | `fm_get_other_team`: zweite Mannschaft und U19 |
 | `fm_get_fixture_rules` | gebaut | nächstes Spiel, in `fm_get_upcoming` |
 | `fm_get_fixture_player_checks` | teilweise | Regeln ja; ob der Kader sie erfüllt, lässt das Spiel offen |
-| `fm_get_player_ucl_registration` | offen | über die Meldeliste |
+| `fm_get_player_ucl_registration` | bewusst nicht | wie die Meldeliste |
 
 ## Stufe 5: Verein
 
@@ -141,10 +147,10 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
 | `fm_get_club_vision` | teilweise | `fm_get_board_view`: Ziel dieser und der letzten Saison, die ganze Liste antwortet nicht |
 | `fm_get_club_vision_progress` | teilweise | Einschätzung des Vorstands als Text, die Zahlen sind ungeklärte Codes |
 | `fm_get_board_confidence` | gebaut | `fm_get_board_view` |
-| `fm_get_inbox` | teilweise | `fm_get_unread_messages`: ungelesene Nachrichten; beim Prüfen war keine da |
+| `fm_get_inbox` | teilweise | `fm_get_inbox` und `fm_get_unread_messages`: Titel und Absender, nicht der Text |
 | `fm_get_calendar` | teilweise | `fm_get_upcoming`: diese Woche und die nächsten fünf Spiele |
 | `fm_get_managed_penalty_takers` | gebaut | `fm_get_penalty_takers` |
-| `fm_get_ui_screen` | offen | einzelne Bildschirme als eigene Abfragen: Data Hub, Medizin, Gegnerbericht |
+| `fm_get_ui_screen` | teilweise | Gegnerbericht, Tor- und Vorlagenanalyse, Taktik-Wirkung; Standardanalyse war leer |
 
 ## Was wegfällt
 

@@ -3,9 +3,9 @@
 import re
 from typing import Any
 
-from .bridge import Bridge
+from .bridge import Bridge, BridgeError
 from .game import open_properties
-from .values import date, text
+from .values import date, rating, text
 
 _CLUB = [("root", "Human"), ("base", "Club"), ("contexts", True)]
 _AMOUNTS = {
@@ -43,7 +43,7 @@ def finances(bridge: Bridge) -> dict[str, Any]:
     result["wages_by_squad_status"] = [
         {"status": group.get("Name"), "players": group["Quantity"], "average": group.get("AverageBasicWage"),
          "highest": group.get("HighestBasicWage"), "advised_maximum": group.get("AdvisedMaxBasicWage"), "too_high": group.get("IsOverWages")}
-        for group in wages.get("PlayerTypeWageData") or [] if group.get("Quantity")]
+        for group in wages.get("PlayerTypeWageData") or [] if group.get("Quantity") and group.get("TotalBasicWageValue") != 0]
     result["projections"] = {field: {
         point["ThisSeason"]: money(point.get("PropertyValue"))
         for season in _SEASONS if (point := (raw.get(path) or {}).get(season))
@@ -71,6 +71,8 @@ def transfer_clauses(bridge: Bridge) -> dict[str, Any]:
          "payments_left": clause.get("ClauseNumberPaymentsLeft") or None, "months_left": clause.get("ClauseNumberMonthsLeft") or None,
          "expires": date(clause.get("ExpiryDate"))}
         for item in answer["items"] for clause in item["values"].get("TransferPersonClauses") or []]
+    # The game holds some of them twice.
+    clauses = [clause for index, clause in enumerate(clauses) if clause not in clauses[:index]]
     unanswered = sorted({name for item in answer["items"] for name in open_properties(item)})
     return {"count": len(clauses), "clauses": clauses} | ({"unanswered": unanswered} if unanswered else {})
 
@@ -79,7 +81,7 @@ def board(bridge: Bridge) -> dict[str, Any]:
     """What the board and the supporters think, and what the club wants to reach."""
     team = [("root", "Human"), ("base", "Team"), ("contexts", True)]
     opinions, open_opinions = _read(bridge, team, [f"TeamConfidence.{path}" for path in _BOARD.values()])
-    goals, open_goals = _read(bridge, _CLUB, [
+    goals, open_goals = _read(bridge, [*_CLUB, ("ctx", "VisionIsUsingPerformanceData:false")], [
         "CanViewClubVision", "BoardCulture", *(f"{path}.VisionObjectiveName" for path in _GOALS.values())])
     promises = bridge.get("/get", [
         ("root", "Human"), ("list", "HumanBoardPromises"), ("contexts", True),
@@ -113,6 +115,22 @@ def facilities(bridge: Bridge) -> dict[str, Any]:
         "training_ground": ground.get("TrainingGround.Name"),
         "teams": [{"id": row["values"].get("UniqueId"), "name": row["values"].get("Name")} for row in teams],
     } | ({"unanswered": unanswered} if unanswered else {})
+
+
+def other_team(bridge: Bridge, team: str) -> dict[str, Any]:
+    """The squad of the club's second or youth team."""
+    teams = [row["values"].get("Name") or "" for row in bridge.get("/get", [
+        ("root", "Human"), ("list", "Club.Teams"), ("contexts", True), ("props", "Name,UniqueId")])["items"]]
+    wanted = team.strip().casefold()
+    found = [index for index, name in enumerate(teams) if name.casefold() == wanted] or [
+        index for index, name in enumerate(teams) if wanted and wanted in name.casefold()]
+    if len(found) != 1:
+        raise BridgeError(f"No single team of the club is called {team!r}. There are: {', '.join(teams)}.")
+    rows = bridge.get("/get", [("root", "Human"), ("list", f"Club.Teams[{found[0]}].Players"), ("contexts", True), (
+        "props", "UniqueId,Name,Age,PositionCombinedString,AverageRating")])["items"]
+    return {"team": teams[found[0]], "players": [
+        {"id": raw.get("UniqueId"), "name": raw.get("Name"), "age": raw.get("Age"), "positions": raw.get("PositionCombinedString"),
+         "average_rating": rating(raw.get("AverageRating"))} for raw in (row["values"] for row in rows)]}
 
 
 def _read(bridge: Bridge, record: list[tuple[str, Any]], paths: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:

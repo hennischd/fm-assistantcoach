@@ -30,8 +30,9 @@ _EXAMPLES, _USEFUL_BELOW = 3, 2
 _SHARE = 0.75
 
 
-def search_profiles(bridge: Bridge) -> dict[str, Any]:
-    tactic, roles = tactics.managed_tactic(bridge), _roles()
+def search_profiles(bridge: Bridge, tactic: dict[str, Any] | None = None, suited: dict[str, Any] | None = None) -> dict[str, Any]:
+    """tactic and suited save reading managed_tactic() and suitability() again."""
+    tactic, roles = tactic or tactics.managed_tactic(bridge), _roles()
     missing = {phase: sorted({slot[f"role_{phase}"] for slot in tactic["lineup"] if slot[f"role_{phase}"]} - roles[phase].keys())
                for phase in _PHASES}
     known = [slot for slot in tactic["lineup"] if all(slot[f"role_{phase}"] in roles[phase] for phase in _PHASES)]
@@ -40,9 +41,10 @@ def search_profiles(bridge: Bridge) -> dict[str, Any]:
         return result
     attributes = _attributes(bridge)
     names = {number: name for player in attributes.values() for number, name in player["names"].items()}
-    for slot, suited in zip(tactic["lineup"], lineup.suitability(bridge)["slots"], strict=True):
+    slots = (suited or lineup.suitability(bridge))["slots"]
+    for index, (slot, players) in enumerate(zip(tactic["lineup"], slots, strict=True)):
         if slot in known:
-            result["profiles"].append(_profile(slot, suited["players"], roles, attributes, names))
+            result["profiles"].append({"place": index} | _profile(slot, players["players"], roles, attributes, names))
     return result
 
 
@@ -105,7 +107,7 @@ def _attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
     rows, _ = squad_rows(bridge, paths, condition.ATTRIBUTE_CONTEXTS)
     players = {}
     for _, raw in rows:
-        shown = [condition._attribute(item) for path in condition.attribute_groups(raw).values() for item in raw.get(path) or []]
+        shown = [condition.attribute(item) for path in condition.attribute_groups(raw).values() for item in raw.get(path) or []]
         players[raw.get("UniqueId")] = {
             "name": raw.get("Name"),
             "names": {item["attribute_id"]: item["name"] for item in shown},

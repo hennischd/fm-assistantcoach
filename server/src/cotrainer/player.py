@@ -4,6 +4,7 @@ from typing import Any
 
 from .bridge import Bridge, BridgeError
 from .game import open_properties
+from .matches import number
 from .values import date, position, rating, shown, text
 
 _PLAYERS = "Team.Players"
@@ -95,6 +96,19 @@ def record(bridge: Bridge, player_id: int) -> dict[str, Any]:
             "club": one.get("Club.Name"), "kind": text(one.get("TransferInterestTypeString")), "type": text(one.get("TransferOfferType")),
             "date": text(one.get("Date")), "fee": text(one.get("TotalTransferCost"))} for one in interest],
     }
+
+
+def season(bridge: Bridge) -> dict[str, Any]:
+    """The first team's numbers in this season's competitive matches."""
+    fields = {"appearances": "Appearances", "goals": "Goals", "assists": "Assists"}
+    counted = {"minutes": "Minutes", "xg": "ExpectedGoals", "xa": "ExpectedAssists"}
+    rows = bridge.get("/get", [("root", "Human"), ("list", _PLAYERS), ("contexts", True), ("props", ",".join([
+        "UniqueId", "Name", *fields.values(), *counted.values(), "AverageRating", "SeasonStatsCombinedRow.YellowCards"]))])["items"]
+    return {"players": [{
+        "id": raw.get("UniqueId"), "name": raw.get("Name"), **{field: raw.get(path) for field, path in fields.items()},
+        **{field: number((raw.get(path) or {}).get("PropertyValue")) for field, path in counted.items()},
+        "yellow_cards": raw.get("SeasonStatsCombinedRow.YellowCards"), "average_rating": rating(raw.get("AverageRating")),
+    } for raw in (row["values"] for row in rows)]}
 
 
 def _rows(bridge: Bridge, player_id: int, name: str, paths: list[str]) -> list[dict[str, Any]]:
