@@ -10,6 +10,8 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 | Plugin | liest den Kader in FM 27.2.1 | im Spiel ungetestet, kein Testgerät vorhanden |
 | Server | automatische Tests | automatische Tests |
 
+**[Zur Installation für Mac und Windows](#installation)**
+
 ## So sieht es aus
 
 ![Startseite mit Startelf, Aufstellungsvorschlägen und Spielern, die eine Pause brauchen](docs/screenshots/start.webp)
@@ -46,61 +48,239 @@ Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm
 `fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`, `fm_find_coaches`,
 `fm_check_workload`, `fm_check_patches`, `fm_get_search_profiles`.
 
-## Einrichten
+## Installation
 
-Vorher den Spielstand kopieren und nur mit der Kopie testen. Das Plugin läuft im Spiel mit, ein Fehler darin kann es
-abstürzen lassen.
+Du brauchst keine Programmierkenntnisse, nur etwa 30 Minuten. Alle Befehle kannst du kopieren und einfügen.
 
-1. **BepInEx installieren.**
-   - macOS: [FM27-Paket für Apple Silicon](https://sortitoutsi.net/content/78080/fm27-bepinex-6-il2cpp-for-macos-apple-silicon-latest-macos-no-game-files-modified),
-     ein Paket aus der Community, nicht von BepInEx selbst. Es ändert laut Autor keine Spieldateien. Die
-     Steam-Startoption steht in der Anleitung dort.
-   - Windows: [BepInEx 6 Bleeding Edge](https://builds.bepinex.dev/projects/bepinex_be), `Unity.IL2CPP-win-x64`, in den Ordner mit `fm.exe` entpacken.
-2. **Spiel einmal starten**, bis zum Hauptmenü, und wieder beenden. Dabei erzeugt BepInEx die Dateien, gegen die das Plugin gebaut wird.
-3. **Plugin bauen und installieren** (braucht das [.NET SDK](https://dotnet.microsoft.com/download) ab Version 8 und Python ab 3.9, wie es macOS mitbringt):
+- **[Anleitung für den Mac](#installation-auf-dem-mac)**: mit FM 27.2.1 im Spiel geprüft.
+- **[Anleitung für Windows](#installation-unter-windows)**: noch nie mit dem echten Spiel getestet, weil uns ein Windows-PC mit
+  FM27 fehlt. Übersetzen des Plugins und Server werden dort nur automatisch geprüft. Rückmeldungen gern als
+  [Issue](https://github.com/hennischd/fm-assistantcoach/issues).
+
+> **Vorher sichern:** Speichere deine Karriere im Spiel unter einem zweiten Namen und probiere den Co-Trainer zuerst damit aus.
+> Das Plugin läuft im Spiel mit, ein Fehler darin kann es abstürzen lassen.
+
+Diese Teile richtest du ein:
+
+| Programm | Wofür |
+|---|---|
+| BepInEx | lädt das Plugin in das Spiel |
+| .NET SDK 10 | baut das Plugin passend zu deiner Spielversion |
+| uv | startet die Seite des Co-Trainers und lädt das nötige Python selbst |
+| Claude Code oder Codex (freiwillig) | beantwortet Fragen im Chat auf der Seite, über dein Claude- oder ChatGPT-Abo |
+
+### Installation auf dem Mac
+
+**Voraussetzungen:** ein Mac mit Apple-Chip (M1 oder neuer), ein aktuelles macOS, FM27 über Steam und etwa 1 GB freier Platz.
+Intel-Macs und die Epic-Version unterstützt das BepInEx-Paket nicht.
+
+Mehrere Schritte brauchen das **Terminal**: Cmd + Leertaste drücken, `Terminal` tippen, Enter. Befehl einfügen, wieder Enter.
+
+#### 1. BepInEx in den Spielordner legen
+
+1. Lade das [FM27-Paket für Apple Silicon](https://sortitoutsi.net/content/78080/fm27-bepinex-6-il2cpp-for-macos-apple-silicon-latest-macos-no-game-files-modified)
+   und entpacke es per Doppelklick. Es stammt aus der Community, nicht von BepInEx selbst, und ändert laut Autor keine Spieldateien.
+2. Öffne in Steam den Spielordner: Rechtsklick auf Football Manager 27 > Verwalten > Lokale Dateien durchsuchen.
+3. Ziehe den Ordner `FM27-BepInEx` dort hinein. Er muss direkt neben `fm.app` liegen.
+4. Gib das Startskript im Terminal frei:
+
+   ```bash
+   G="$HOME/Library/Application Support/Steam/steamapps/common/Football Manager 27/FM27-BepInEx"
+   chmod +x "$G/run_fm27_bepinex.sh" && xattr -dr com.apple.quarantine "$G"
+   ```
+
+   Keine Ausgabe heißt: Es hat geklappt. Liegt deine Steam-Bibliothek auf einem anderen Laufwerk, ersetze in der ersten Zeile
+   den Text zwischen den Anführungszeichen durch den Pfad deines Ordners `FM27-BepInEx`.
+
+#### 2. Steam das Spiel mit BepInEx starten lassen
+
+1. Suche im Finder im Ordner `FM27-BepInEx` die Datei `run_fm27_bepinex.sh`. Rechtsklick, dann die Wahltaste (⌥) halten und
+   den Eintrag zum Kopieren des Pfadnamens wählen.
+2. Öffne in Steam: Rechtsklick auf Football Manager 27 > Eigenschaften > Allgemein > Startoptionen.
+3. Füge den Pfad in Anführungszeichen ein, dahinter ein Leerzeichen und `%command%`. Das sieht dann etwa so aus:
 
    ```
-   python3 scripts/build_plugin.py
+   "/Users/DEINNAME/Library/Application Support/Steam/steamapps/common/Football Manager 27/FM27-BepInEx/run_fm27_bepinex.sh" %command%
    ```
 
-   Findet das Skript das Spiel nicht, den Ordner mit `--game "<Ordner>"` angeben. Unter Windows heißt der Befehl `python` statt `python3`.
-4. **Spiel starten und Karriere laden.** Zum Prüfen <http://localhost:5127/squad> im Browser öffnen: Dort steht der Kader als JSON.
-5. **Server in Claude Code oder Codex eintragen**, wenn du auch außerhalb der Seite fragen willst (braucht [uv](https://docs.astral.sh/uv/), das ein passendes Python selbst lädt):
+#### 3. Spiel einmal starten und wieder beenden
 
-   ```
-   claude mcp add fm-cotrainer -- uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer
-   codex mcp add fm-cotrainer -- uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer
-   ```
+Starte FM27 über Steam und warte bis zum Hauptmenü. Beim ersten Mal dauert das einige Minuten, und das Spiel kann wie
+eingefroren wirken. Brich es nicht ab und bleib mit dem Internet verbunden: BepInEx erzeugt gerade die Dateien, gegen die das
+Plugin gebaut wird. Beende das Spiel danach.
 
-   Für die Claude-App stattdessen unter Einstellungen > Developer > Edit Config eintragen und die App neu starten. Findet
-   sie `uv` nicht, den vollen Pfad angeben:
+#### 4. .NET SDK und uv installieren
 
-   ```json
-   {"mcpServers": {"fm-cotrainer": {"command": "uv", "args": ["run", "--directory", "<Ordner dieses Repos>/server", "fm-cotrainer"]}}}
-   ```
-6. **Seite im Browser öffnen**, bei laufendem Spiel: Doppelklick auf `Co-Trainer.command` (Mac) oder `Co-Trainer.bat`
-   (Windows). Das Fenster dabei offen lassen. Beides braucht [uv](https://docs.astral.sh/uv/), entweder installiert oder neben
-   diesem Repo unter `tools/uv/`. Im Terminal geht es auch so:
+1. Lade das [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) in der Spalte „SDK“ für macOS, Installer **Arm64**, und
+   installiere es per Doppelklick.
+2. Installiere [uv](https://docs.astral.sh/uv/) im Terminal:
 
-   ```
-   uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer-page
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
 
-   Die Seite läuft unter <http://localhost:5128> und ist nur auf diesem Rechner erreichbar.
+3. **Schließe das Terminal und öffne es neu**, sonst findet es die neuen Programme nicht. Zum Prüfen:
 
-   Fragen beantwortet eine KI direkt auf der Seite. Welche, stellst du dort hinter dem Zahnrad unter „KI für den Chat“ ein:
+   ```bash
+   dotnet --version
+   uv --version
+   ```
 
-   | KI | Dafür installieren | Anmelden mit | Zählt auf |
-   | --- | --- | --- | --- |
-   | Claude | [Claude Code](https://claude.com/claude-code) | deinem Claude-Konto | dein Claude-Abo |
-   | Codex | [Codex](https://learn.chatgpt.com/docs/codex/cli) | deinem ChatGPT-Konto | dein ChatGPT-Abo |
+   Beide Befehle müssen eine Versionsnummer zeigen.
 
-   Die Seite startet das Programm im Hintergrund, nur mit den Lesewerkzeugen des Co-Trainers, ohne Web und ohne Zugriff auf
-   deine Dateien. Beim ersten Mal meldest du dich dort an, die Seite selbst sieht die Anmeldung nicht. Deine Fragen und die
-   Spieldaten, die die KI dafür liest, gehen an Anthropic oder OpenAI. Hinter dem Zahnrad zeigt „Was stelle ich wo ein?“ auch
-   die Einträge für die Claude-App, die ChatGPT-App und das Terminal, schon mit den Pfaden deines Rechners.
+#### 5. Co-Trainer herunterladen und Plugin einbauen
 
-Nach einem Spielupdate Schritt 2 und 3 wiederholen.
+Das Spiel muss dafür beendet sein. Der erste Befehl legt den Ordner `fm-assistantcoach` in deinem Benutzerordner an:
+
+```bash
+mkdir -p ~/fm-assistantcoach && curl -fL https://github.com/hennischd/fm-assistantcoach/archive/HEAD.tar.gz | tar -xz --strip-components 1 -C ~/fm-assistantcoach
+```
+
+Der zweite baut das Plugin und kopiert es zu BepInEx:
+
+```bash
+cd ~/fm-assistantcoach && uv run --no-project scripts/build_plugin.py
+```
+
+Am Ende steht dort `Installed … Restart the game to load it.` Weiter geht es mit [Co-Trainer starten](#co-trainer-starten).
+
+### Installation unter Windows
+
+**Voraussetzungen:** Windows 10 oder 11 (64 Bit) und FM27 über Steam. Mit der Epic-Version sollte es gehen, probiert haben wir
+es nicht. Bei der Game-Pass-Version berichten Nutzer von Abstürzen mit BepInEx.
+
+Mehrere Schritte brauchen die **PowerShell**: Windows-Taste drücken, `PowerShell` tippen, Enter. Befehl einfügen, wieder Enter.
+Administratorrechte brauchst du dafür nicht.
+
+#### 1. BepInEx in den Spielordner entpacken
+
+1. Öffne die [Bleeding-Edge-Seite von BepInEx](https://builds.bepinex.dev/projects/bepinex_be) und lade beim obersten Eintrag die
+   Datei, die mit `BepInEx-Unity.IL2CPP-win-x64` beginnt. BepInEx 5 und Dateien mit `Mono` oder `x86` im Namen funktionieren nicht.
+2. Öffne in Steam den Spielordner: Rechtsklick auf Football Manager 27 > Verwalten > Lokale Dateien durchsuchen.
+3. Entpacke den **Inhalt** der ZIP-Datei direkt in diesen Ordner. Neben `fm.exe` liegen danach `BepInEx`, `dotnet`,
+   `winhttp.dll` und `doorstop_config.ini`.
+
+Eine Startoption in Steam ist unter Windows nicht nötig.
+
+#### 2. Spiel einmal starten und wieder beenden
+
+Starte FM27 und warte bis zum Hauptmenü. Beim ersten Mal dauert das einige Minuten, und das Spiel kann wie eingefroren wirken.
+Brich es nicht ab und bleib mit dem Internet verbunden: BepInEx erzeugt gerade die Dateien, gegen die das Plugin gebaut wird.
+Beende das Spiel danach. Im Spielordner gibt es jetzt `BepInEx\interop`.
+
+#### 3. .NET SDK und uv installieren
+
+1. Lade das [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) in der Spalte „SDK“ für Windows, Installer **x64**, und
+   installiere es per Doppelklick.
+2. Installiere [uv](https://docs.astral.sh/uv/) in der PowerShell:
+
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+
+3. **Schließe die PowerShell und öffne sie neu**, sonst findet sie die neuen Programme nicht. Zum Prüfen:
+
+   ```powershell
+   dotnet --version
+   uv --version
+   ```
+
+   Beide Befehle müssen eine Versionsnummer zeigen.
+
+#### 4. Co-Trainer herunterladen und Plugin einbauen
+
+Das Spiel muss dafür beendet sein. Die ersten drei Zeilen legen den Ordner `fm-assistantcoach` in deinem Benutzerordner an:
+
+```powershell
+mkdir -Force "$HOME\fm-assistantcoach"
+curl.exe -fL -o "$HOME\fm-assistantcoach.tar.gz" https://github.com/hennischd/fm-assistantcoach/archive/HEAD.tar.gz
+tar.exe -xzf "$HOME\fm-assistantcoach.tar.gz" --strip-components 1 -C "$HOME\fm-assistantcoach"
+```
+
+Danach das Plugin bauen und zu BepInEx kopieren:
+
+```powershell
+cd "$HOME\fm-assistantcoach"
+uv run --no-project scripts/build_plugin.py
+```
+
+Am Ende steht dort `Installed … Restart the game to load it.`
+
+### Co-Trainer starten
+
+1. Starte FM27 über Steam und lade deine Karriere.
+2. Öffne den Ordner `fm-assistantcoach` in deinem Benutzerordner und doppelklicke auf `Co-Trainer.command` (Mac) oder
+   `Co-Trainer.bat` (Windows). Beim ersten Mal lädt uv noch einige Pakete.
+3. Die Seite öffnet sich im Browser unter <http://localhost:5128>. Lass das Fenster dahinter offen, solange du sie nutzt.
+
+Die Seite ist nur auf deinem Rechner erreichbar.
+
+### Fragen an die KI auf der Seite
+
+Dieser Teil ist freiwillig, alles andere auf der Seite geht ohne KI. Eine der beiden KIs genügt:
+
+| KI | Dafür installieren | Anmelden mit | Zählt auf |
+|---|---|---|---|
+| Claude | [Claude Code](https://code.claude.com/docs/en/setup) | deinem Claude-Konto | dein Claude-Abo, das kostenlose reicht nicht |
+| Codex | [Codex](https://learn.chatgpt.com/docs/codex/cli) | deinem ChatGPT-Konto | dein ChatGPT-Abo, Codex muss darin enthalten sein |
+
+1. Installiere das Programm:
+   - Claude Code auf dem Mac, im Terminal: `curl -fsSL https://claude.ai/install.sh | bash`
+   - Claude Code unter Windows, in der PowerShell: `irm https://claude.ai/install.ps1 | iex`
+   - Codex auf dem Mac, im Terminal: `curl -fsSL https://chatgpt.com/codex/install.sh | sh`
+   - Codex unter Windows: nach der [Anleitung von OpenAI](https://learn.chatgpt.com/docs/codex/cli), Reiter „Windows“. Den Chat mit
+     Codex haben wir bisher nur auf dem Mac geprüft.
+2. Schließe das Fenster des Co-Trainers und starte ihn neu.
+3. Wähle auf der Seite hinter dem Zahnrad unter „KI für den Chat“ deine KI. Bei der ersten Frage meldest du dich an, die Seite
+   selbst sieht die Anmeldung nicht.
+
+Die KI bekommt nur die Lesewerkzeuge des Co-Trainers, kein Web und keinen Zugriff auf deine Dateien. Deine Fragen und die
+Spieldaten, die sie dafür liest, gehen an Anthropic oder OpenAI.
+
+### Wenn etwas nicht klappt
+
+| Was du siehst | Was hilft |
+|---|---|
+| `Football Manager 27 not found` | Den Spielordner selbst angeben: `uv run --no-project scripts/build_plugin.py --game "<Spielordner>"`. Gemeint ist der Ordner mit `fm.app` oder `fm.exe`. |
+| `No BepInEx in …` | BepInEx liegt im falschen Ordner. Auf dem Mac gehört `FM27-BepInEx` neben `fm.app`, unter Windows `BepInEx` neben `fm.exe`. |
+| `… has no interop assemblies yet` | Das Spiel lief noch nicht mit BepInEx. Einmal bis zum Hauptmenü starten, auf dem Mac vorher die Startoption prüfen. |
+| `The .NET SDK (8 or newer) is missing` | .NET SDK installieren und das Terminal oder die PowerShell neu öffnen. |
+| `Can't write …` | Das Spiel läuft noch. Beenden und noch einmal bauen. |
+| `Es fehlt noch das Programm uv` | uv installieren. Unter Windows danach einmal ab- und wieder anmelden, falls der Doppelklick es weiter nicht findet. |
+| Die Seite öffnet sich, zeigt aber keine Daten | Läuft das Spiel mit geladener Karriere? <http://localhost:5127/squad> muss den Kader als Text zeigen. Wenn nicht, steht der Grund oft am Ende von `LogOutput.log` im Ordner `BepInEx`. |
+| Mac: Steam meldet `OS Error 0` | Rosetta installieren, dann Steam neu starten: `softwareupdate --install-rosetta --agree-to-license` |
+| Mac: eine Datei „kann nicht geöffnet werden“ | Systemeinstellungen > Datenschutz & Sicherheit, dort „Dennoch öffnen“ wählen. |
+| Windows: BepInEx startet nicht mehr | Der Virenschutz kann `winhttp.dll` in Quarantäne verschoben haben. Im Verlauf nachsehen und die Datei wiederherstellen, wenn du sie von der offiziellen Seite hast. |
+
+### Aktualisieren
+
+- **Nach einem Spielupdate:** Spiel einmal bis zum Hauptmenü starten, beenden und das Plugin neu bauen (letzter Befehl der
+  Installation).
+- **Neue Fassung des Co-Trainers:** Spiel und Co-Trainer beenden, dann die Befehle zum Herunterladen und Bauen aus deiner
+  Anleitung noch einmal ausführen. Deine gespeicherten Verläufe bleiben erhalten.
+
+### Entfernen
+
+- **Mac:** Startoption in Steam leeren und den Ordner `FM27-BepInEx` aus dem Spielordner löschen.
+- **Windows:** Im Spielordner `BepInEx`, `dotnet`, `winhttp.dll`, `doorstop_config.ini` und `.doorstop_version` löschen.
+- **Beide:** `fm-assistantcoach` und `.fm-cotrainer` in deinem Benutzerordner löschen.
+
+Nutzt du BepInEx auch für andere Mods, lösche statt BepInEx nur den Ordner `BepInEx/plugins/CoTrainer`.
+
+### Außerhalb der Seite fragen
+
+Du kannst den Co-Trainer auch in der Claude-App, der ChatGPT-App oder im Terminal nutzen. Was du dafür wo einträgst, zeigt die
+Seite hinter dem Zahnrad unter „Was stelle ich wo ein?“, schon mit den Pfaden deines Rechners zum Kopieren. Im Terminal sind
+es diese Befehle, der erste für Claude Code, der zweite für Codex:
+
+```
+claude mcp add fm-cotrainer -- uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer
+codex mcp add fm-cotrainer -- uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer
+```
+
+uv darf auch neben diesem Repo unter `tools/uv/` liegen, dann bleiben seine Dateien dort.
+
+### Was gespeichert wird
 
 Für den Verlauf der Attribute merkt sich der Co-Trainer die Werte deines Kaders je Spieldatum im Ordner `.fm-cotrainer` in
 deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`). Dort liegt auch dein Gespräch mit jeder KI, bis
@@ -124,13 +304,12 @@ cd server && uv run pytest                                   # Server gegen eine
 ```
 
 Die Platzhalter in `plugin/GameStubs` beweisen nur, dass der Code in sich stimmt. Ob das Spiel die Funktionen wirklich so
-anbietet, zeigt erst ein Bau gegen die echten Dateien aus Schritt 2. Diese stammen aus dem Spiel und gehören nicht ins Repo.
+anbietet, zeigt erst ein Bau gegen die echten Dateien, die BepInEx beim ersten Spielstart erzeugt. Diese stammen aus dem Spiel und gehören nicht ins Repo.
 
 ## Lizenz
 
-Copyright (C) 2026 Henning Dillenberger. Der CoTrainer ist Open Source unter der [GNU GPL, Version 3](LICENSE): Du darfst ihn
-nutzen, ändern und weitergeben. Wer ihn oder eine geänderte Fassung weitergibt, muss auch den Quellcode unter der GPL
-anbieten. Eine [Zusatzerlaubnis](LICENSE-EXCEPTION.md) erlaubt es, das Plugin mit dem geschlossenen Spiel zu verbinden. Der
-CoTrainer kommt ohne jede Gewährleistung.
+Copyright (c) 2026 Henning Dillenberger. Der CoTrainer ist Open Source unter der [MIT-Lizenz](LICENSE): Du darfst ihn nutzen,
+ändern, weitergeben und auch verkaufen, solange der Copyright-Hinweis und der Lizenztext dabeibleiben. Der CoTrainer kommt
+ohne jede Gewährleistung.
 
 Übernommener Code und die Schriften der Seite behalten ihre eigenen Lizenzen, siehe [NOTICE.md](NOTICE.md).
