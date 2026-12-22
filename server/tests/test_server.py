@@ -543,7 +543,27 @@ def test_new_coach(fake):
         coaching.with_new_coach(bridge, NEW_COACH, leaving=9)
 
 
-def test_coaches_of_other_clubs(fake):
+def test_staff_search_waits_until_it_is_filled(fake, monkeypatch):
+    bridge, answers, _ = fake
+    waits = []
+    monkeypatch.setattr(staff.time, "sleep", waits.append)
+    everyone = [row({"UniqueId": number}) for number in range(450)]
+    totals = iter([100, 100, 250])
+
+    def get(q):
+        listed = everyone[:next(totals, 450)]
+        return 200, {"total": len(listed), "items": listed[int(q["skip"][0]):][:200]}
+
+    answers["/get"] = get
+    assert staff.search_staff(bridge)["count"] == 450
+    assert len(waits) == 4
+    totals = iter([100] * 50)
+    with pytest.raises(BridgeError, match="isn't complete yet, it lists 100"):
+        staff.search_staff(bridge)
+
+
+def test_coaches_of_other_clubs(fake, monkeypatch):
+    monkeypatch.setattr(staff.time, "sleep", lambda _: None)
     bridge, answers, _ = fake
     strong = {f"{staff.ATTRIBUTES[name]}Attribute": {"PropertyValue": value} for name, value in NEW_COACH.items()}
     clubs = {0: [row({"UniqueId": 1, "Name": "Own"})], 1: [row({"UniqueId": 8, "Name": "Good", **strong}), row({"UniqueId": 9, "Name": "President"}),

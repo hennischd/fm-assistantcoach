@@ -129,8 +129,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         reaching counts who meets the target. If it's 0, the candidates are the best there are: say so and with how many
         stars. Stars are our own estimate for coaching this area alone, usually within half a star: say that too.
         Say of each whether they're free (free) or until when they have a contract. Whether they would come is unknown.
-        looked_at counts the people read: a staff_search of about 100 means the user should open the staff search in the
-        game once, because its list then isn't filled yet. Always read live, which takes about a minute."""
+        looked_at counts the people read. Always read live, which takes about a minute, longer right after loading a save."""
         return coaching.candidates(bridge, area, target_stars, limit)
 
     @server.tool()

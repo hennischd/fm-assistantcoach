@@ -1,5 +1,6 @@
 """The club's staff, with the numbers to compare them."""
 
+import time
 from collections import Counter
 from collections.abc import Iterable
 from typing import Any
@@ -48,6 +49,8 @@ _ATTRIBUTE_GROUPS = [
 _KEY = 2
 # The staff search on the game's screen, and how many people one read of it takes.
 _SEARCH, _PAGE = "HumanPersonSearch.PersonList", 200
+# After loading a save the list holds 100 people until the game has filled it, 13 seconds later at the latest when seen.
+_UNFILLED, _WAIT, _TRIES = 100, 3, 12
 
 
 def club_staff(bridge: Bridge) -> dict[str, Any]:
@@ -109,17 +112,34 @@ def division_staff(bridge: Bridge) -> dict[str, Any]:
 
 
 def search_staff(bridge: Bridge) -> dict[str, Any]:
-    """Everyone the staff search in the game lists at the moment, clubless people included. Takes about 45 s.
+    """Everyone the staff search in the game lists at the moment, clubless people included. Takes about 50 s.
 
     Always with type 2, the staff search: reading other types in turn seems to have changed the user's search."""
-    first = people(bridge, _SEARCH, [("ctx", "Type:2"), ("skip", 0), ("take", _PAGE)])
+    first = _filled_search(bridge)
     staff = first["staff"]
     for skip in range(_PAGE, first["total"], _PAGE):
-        page = people(bridge, _SEARCH, [("ctx", "Type:2"), ("skip", skip), ("take", _PAGE)])
+        page = _search_page(bridge, skip)
         if page["total"] != first["total"]:
             raise BridgeError("The staff search changed while it was read. Leave it alone in the game and try again.")
         staff += page["staff"]
     return {"count": len(staff), "staff": staff}
+
+
+def _search_page(bridge: Bridge, skip: int) -> dict[str, Any]:
+    return people(bridge, _SEARCH, [("ctx", "Type:2"), ("skip", skip), ("take", _PAGE)])
+
+
+def _filled_search(bridge: Bridge) -> dict[str, Any]:
+    """The first page, once the list has stopped growing. The first read after loading a save seems to start filling it."""
+    total = None
+    for _ in range(_TRIES):
+        page = _search_page(bridge, 0)
+        if page["total"] == total != _UNFILLED:
+            return page
+        total = page["total"]
+        time.sleep(_WAIT)
+    raise BridgeError(
+        f"The staff search isn't complete yet, it lists {total} people. Open it in the game, wait a moment and try again.")
 
 
 def person(bridge: Bridge, number: int) -> dict[str, Any]:
