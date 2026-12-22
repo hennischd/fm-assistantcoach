@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from mcp.server import MCPServer
 
-from . import condition, game, matches, staff, tactics, training
+from . import condition, game, history, matches, staff, tactics, training
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -73,6 +73,14 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         player_id comes from fm_get_managed_squad.
         """
         return condition.player_development(bridge, player_id)
+
+    @server.tool()
+    def fm_get_player_changes(player_id: int) -> dict[str, Any]:
+        """Which attributes of a player of the user's squad rose or fell since the co-trainer first looked, with the game
+        date by which it showed. Every call also keeps today's attributes. since is the first day kept: before it nothing
+        is known, so few or no changes early on don't mean that a player stood still."""
+        history.record(bridge)
+        return history.player_changes(bridge, player_id)
 
     @server.tool()
     def fm_get_player_happiness(player_id: int) -> dict[str, Any]:
