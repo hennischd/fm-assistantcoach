@@ -9,10 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from .bridge import Bridge
-from .condition import ATTRIBUTE_CONTEXTS, ATTRIBUTES, KEEPER_ATTRIBUTES
+from .condition import ATTRIBUTE_CONTEXTS, ATTRIBUTE_PATHS, IS_KEEPER, attribute_groups
 from .game import squad_rows, status
-
-_GROUPS = ATTRIBUTES | {"goalkeeping": KEEPER_ATTRIBUTES["goalkeeping"]}
 
 
 def folder() -> Path:
@@ -24,12 +22,12 @@ def record(bridge: Bridge) -> None:
     career = status(bridge)
     if not career.get("career_loaded") or not career.get("game_date"):
         return
-    rows, _ = squad_rows(bridge, ["UniqueId", *_GROUPS.values()], ATTRIBUTE_CONTEXTS)
+    rows, _ = squad_rows(bridge, ["UniqueId", IS_KEEPER, *ATTRIBUTE_PATHS], ATTRIBUTE_CONTEXTS)
     players = {}
     for _, raw in rows:
         attributes = {
             f"{group}/{name}": value
-            for group, path in _GROUPS.items() for item in raw.get(path) or [] for name, value in [_exact(item)] if value}
+            for group, path in attribute_groups(raw).items() for item in raw.get(path) or [] for name, value in [_exact(item)] if value}
         if attributes:
             players[str(raw.get("UniqueId"))] = attributes
     if not players:

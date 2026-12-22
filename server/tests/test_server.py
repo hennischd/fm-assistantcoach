@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from mcp import Client
 
-from cotrainer import condition, game, history, lineup, matches, staff, tactics, training, values
+from cotrainer import coaching, condition, game, history, lineup, matches, staff, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
 
@@ -140,7 +140,8 @@ def test_tools_over_mcp(fake):
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
         "fm_find_properties", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
-        "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes"}
+        "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes",
+        "fm_get_training_stars", "fm_estimate_new_coach"}
     assert not result.is_error
     query = requests[-1][1]
     assert query["props"] == ["Name,Age"]
@@ -429,9 +430,11 @@ def test_key_attributes(fake):
         if q["props"] == ["ContextJob"]:
             return 200, {"items": [row({"ContextJob": {"JobType": 34, "JobString": name}}) for name in ("U19-Torwarttrainer", "Torwarttrainer")]}
         if "ctx" not in q:
-            return 200, {"items": [row({"GoalkeepingCoachingAttribute": {"Name": "Torhüter", "PropertyValue": 1}})]}
+            return 200, {"items": [row({"GoalkeepingCoachingAttribute": {"Name": "Torhüter", "PropertyValue": n}}) for n in (0, 1)]}
+        # The first one has no value there, so the second has to be asked.
+        assert q["skip"] == ["1"]
         category = 2 if q["ctx"] == ["JobType:34"] else 0
-        attribute = {"AttributeTypeInfo": {"Name": "Torhüter"}, "AttributeValues": {"AttributeHighlightCategory": category}}
+        attribute = {"Name": "Torhüter", "AttributeHighlightCategory": category}
         return 200, {"items": [row({"AttributesCoaching": [attribute]})]}
 
     answers["/get"] = get
@@ -454,7 +457,8 @@ def test_history_compares_game_dates(fake, tmp_path, monkeypatch):
             return 200, row({"Name": "H D", "Club.Name": "1. FC Köln", "Team.Name": "1. FC Köln"})
         values = {"AttributeMinValue": now["finishing"], "AttributeMaxValue": now["finishing"]}
         return 200, {"items": [row({"UniqueId": 7, "AttributesTechnical": [
-            {"AttributeTypeInfo": {"Name": "Abschluss"}, "AttributeValues": values}]})]}
+            {"AttributeTypeInfo": {"Name": "Abschluss"}, "AttributeValues": values}],
+            "AttributesGoalkeeping": [{"AttributeTypeInfo": {"Name": "Abschluss"}, "AttributeValues": values}]})]}
 
     answers["/status"] = lambda q: (200, {})
     answers["/get"] = get
@@ -469,3 +473,45 @@ def test_history_compares_game_dates(fake, tmp_path, monkeypatch):
     # Back in the older save, the change lies in the future.
     now.update(date="2026-08-22", finishing=8)
     assert history.player_changes(bridge, 7)["changes"] == []
+
+
+def coaches(q):
+    """Reutershahn and a weaker colleague attack; nobody else coaches."""
+    if "list" not in q:
+        return 200, row({"CoachWorkload.AttackingTacticalCategory": 1})
+
+    def coach(number, stars):
+        return row({"Coach.UniqueId": number, "Coach.Name": str(number), "AttackingTacticalCategory.IsAssigned": True,
+                    "AttackingTacticalCategory.StarRange": {"MinValue": stars, "MaxValue": stars},
+                    "FitnessCategory.IsAssigned": False, "FitnessCategory.StarRange": {"MinValue": 0, "MaxValue": 0}})
+    return 200, {"items": [coach(1, 18), coach(2, 16)]}
+
+
+NEW_COACH = {"attacking": 15, "tactical": 16, "technical": 17, "defending": 17, "possession": 15, "goalkeeping": 1, "fitness": 12,
+             "set_pieces": 8, "tactical_knowledge": 17, "determination": 18, "authority": 17, "motivating": 20}
+
+
+def test_training_stars_follow_the_best_coach(fake):
+    bridge, answers, _ = fake
+    answers["/get"] = coaches
+    areas = {area["category"]: area for area in coaching.training_stars(bridge)["areas"]}
+    assert (areas["attacking_tactical"]["stars"], areas["attacking_tactical"]["workload"]) == (4.0, "low")
+    assert (areas["fitness"]["stars"], areas["fitness"]["coaches"]) == (None, [])
+
+
+def test_new_coach(fake):
+    bridge, answers, _ = fake
+    answers["/get"] = coaches
+    result = coaching.with_new_coach(bridge, NEW_COACH, ["attacking_tactical"], leaving=1)
+    area = result["areas"][0]
+    assert result["estimate"] is True
+    assert (area["stars_before"], area["stars"], area["workload"]) == (4.0, 4.5, "low")
+    # A second area costs a star in both, so the coach who stays isn't beaten by much.
+    split = coaching.with_new_coach(bridge, NEW_COACH, ["attacking_tactical", "fitness"])["areas"]
+    assert (split[0]["stars"], split[7]["stars"], split[7]["workload"]) == (4.0, 3.0, "normal")
+    with pytest.raises(BridgeError, match="needed as numbers.*motivating"):
+        coaching.with_new_coach(bridge, {**NEW_COACH, "motivating": None})
+    with pytest.raises(BridgeError, match="Unknown area"):
+        coaching.with_new_coach(bridge, NEW_COACH, ["finishing"])
+    with pytest.raises(BridgeError, match="Nobody with the id 9"):
+        coaching.with_new_coach(bridge, NEW_COACH, leaving=9)
