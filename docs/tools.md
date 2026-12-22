@@ -87,6 +87,9 @@ Eigener Wunsch: `fm_recommend_players` vergleicht für jeden Platz der Taktik di
 Rolle) und die Spieler der eigenen Liga (Schlüsselattribute) mit dem jetzigen Spieler. `fm_get_recruitment_focuses` zeigt die
 Aufträge der Scouts. Die Spielersuche des Spiels wird nicht gelesen.
 
+Ebenfalls eigener Wunsch: `fm_suggest_mentoring_groups` schlägt Mentoring-Gruppen vor, aus Persönlichkeit, Hierarchie und
+sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel.
+
 ## Danach: Mitarbeiter vergleichen
 
 Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für meine Mitarbeiter?
