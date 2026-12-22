@@ -271,7 +271,7 @@ def test_training(fake):
     week = {"WeekStartDate": "2026-08-17", "Friday": {"Date": "2026-08-21", "Events": [session, session]},
             "Saturday": {"Date": "2026-08-22", "IsCurrentDay": True, "Events": [{"calendarevent": 1001, "SessionName": None}]}}
     prefix = "PlayerTraining."
-    player = {"UniqueId": 7, "Name": "A", prefix + "TrainingPosition.Position": 8, prefix + "TrainingRating": 0,
+    player = {"UniqueId": 7, "Name": "A", prefix + "TrainingPosition.Position": 8, prefix + "TrainingRating": 7.099999904632568,
               prefix + "AdditionalFocus.IndividualTrainingTypeRow": {"PropertyValue": 0, "DisplayValue": "–"},
               prefix + "TrainingIntensityOrRest.IndividualTrainingIntensityRow": {"PropertyValue": 1, "DisplayValue": "Normal"}}
     fixture = {"FixtureDate": "2026-08-22", "HasResult": False, "HomeTeam.UniqueId": 1, "HomeTeam.Name": "Gegner",
@@ -294,7 +294,7 @@ def test_training(fake):
     assert saturday["match"] == {"opponent": "Gegner", "venue": "away", "competition": "Pokal"}
     trained = result["players"][0]
     assert (trained["position"], trained["training_rating"], trained["additional_focus"], trained["intensity"]) == (
-        "DL", None, None, "Normal")
+        "DL", 7.1, None, "Normal")
     assert result["unanswered"] == {"PlayerTraining.Workload": 1}
 
 
@@ -336,3 +336,27 @@ def test_development_and_happiness(fake):
     assert happiness["areas"]["club"] == {"summary": "Gut", "pros": [], "cons": []}
     with pytest.raises(BridgeError, match="No player 8 in the squad"):
         condition.player_happiness(bridge, 8)
+
+
+def test_player_on_loan_shows_no_stand_ins(fake):
+    bridge, answers, _ = fake
+    role = "PlayerTraining.OOPTraining.IndividualOOPTrainingRoleRow"
+    left_open = ["PlayerTraining.TrainingPosition.Position"]
+    away = {"UniqueId": 7, "PlayerTraining.TrainingPosition": None, role: {"PropertyValue": 0, "DisplayValue": "Flügelspieler"},
+            "CanViewPlayingTimeInfo": False, "ExpectedVsPromisedPlayingTimeText": "Unterschreitet",
+            "HappinessTraining": {"Severity": -111, "Description": "-"}}
+    answers["/get"] = lambda q: (200, row(away, pending=left_open))
+    development = condition.player_development(bridge, 7)
+    assert development["training"] is None
+    assert "unanswered" not in development
+    happiness = condition.player_happiness(bridge, 7)
+    assert happiness["playing_time"] is None
+    assert "training" not in happiness["areas"]
+
+
+def test_goalkeepers_get_their_own_attributes(fake):
+    bridge, answers, _ = fake
+    keeper = {"UniqueId": 1, "PlayerTraining.ProgressReport.IsGoalkeeper": True, "AttributesGoalkeeping": [
+        {"AttributeTypeInfo": {"Name": "Reflexe"}, "AttributeValues": {"AttributeMinValue": 17, "AttributeMaxValue": 17}}]}
+    answers["/get"] = lambda q: (200, row(keeper))
+    assert condition.player_development(bridge, 1)["attributes"]["goalkeeping"][0]["value"] == 17
