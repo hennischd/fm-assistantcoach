@@ -371,7 +371,15 @@
     "rival_job": "Job",
     "rival_club": "Verein",
     "rival_contract": "Vertrag bis",
-    "rivals_basis": "Die zehn besten von {total} Mitarbeitern, geschätzt wie oben. Klick auf einen Namen, um ihn mit deinen Trainern zu vergleichen. Ob jemand wechseln würde, zeigt erst das Gespräch im Spiel."
+    "rivals_basis": "Die zehn besten von {total} Mitarbeitern, geschätzt wie oben. Klick auf einen Namen, um ihn mit deinen Trainern zu vergleichen. Ob jemand wechseln würde, zeigt erst das Gespräch im Spiel.",
+    "goal": "Wie viele Sterne willst du dort?",
+    "goal_any": "So viele wie möglich",
+    "goal_reached": "Damit ist dein Ziel schon erreicht.",
+    "goal_found": {
+      "one": "Ein Trainer brächte dich auf mindestens {stars}, wenn er nur diesen Bereich übernimmt.",
+      "other": "{count} Trainer brächten dich auf mindestens {stars}, wenn sie nur diesen Bereich übernehmen."
+    },
+    "goal_none": "Auf {stars} bringt dich in deiner Liga niemand. Das sind die besten:"
   },
   "areas": {
     "attacking_tactical": "Offensive taktisch",

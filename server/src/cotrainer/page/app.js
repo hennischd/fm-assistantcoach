@@ -605,9 +605,14 @@ function otherClubs(training, loaded, choose) {
     const list = el("div", {});
     const draw = () => {
       const [wanted, present] = [select.value, now.get(select.value)];
-      const best = [...staff].sort((a, b) => b.stars[wanted] - a.stars[wanted] || a.name.localeCompare(b.name, texts.locale)).slice(0, 10);
+      const least = Number(goal.value);
+      const ranked = [...staff].sort((a, b) => b.stars[wanted] - a.stars[wanted] || a.name.localeCompare(b.name, texts.locale));
+      const fitting = ranked.filter((person) => person.stars[wanted] >= least);
+      const best = (fitting.length ? fitting : ranked).slice(0, 10);
+      const outcome = present !== null && present >= least ? t("coaching.goal_reached")
+        : fitting.length ? t("coaching.goal_found", { count: fitting.length, stars: stars(least) }) : t("coaching.goal_none", { stars: stars(least) });
       list.replaceChildren(
-        el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) })),
+        el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) }), " ", least ? outcome : null),
         table(["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), best.map((person) => [
           el("button", { type: "button", class: "plain", onclick: () => choose(person) }, person.name),
           el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted])),
@@ -617,8 +622,9 @@ function otherClubs(training, loaded, choose) {
     // The weakest area first: that's where a new coach helps most.
     const weakest = [...training.areas].sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0))[0].category;
     const select = el("select", { onchange: draw }, Object.entries(texts.areas).map(([key, name]) => el("option", { value: key, ...(key === weakest ? { selected: "" } : {}) }, name)));
+    const goal = el("select", { onchange: draw }, el("option", { value: 0 }, t("coaching.goal_any")), [5, 4.5, 4, 3.5, 3].map((value) => el("option", { value }, stars(value))));
     draw();
-    return [el("label", {}, t("coaching.rivals_area"), select), list];
+    return [el("div", { class: "choices" }, el("label", {}, t("coaching.rivals_area"), select), el("label", {}, t("coaching.goal"), goal)), list];
   }));
 }
 

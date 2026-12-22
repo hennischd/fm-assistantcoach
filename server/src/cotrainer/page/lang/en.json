@@ -371,7 +371,15 @@
     "rival_job": "Job",
     "rival_club": "Club",
     "rival_contract": "Contract until",
-    "rivals_basis": "The ten best of {total} staff, estimated as above. Click a name to compare them with your coaches. Whether someone would move only shows when you talk to them in the game."
+    "rivals_basis": "The ten best of {total} staff, estimated as above. Click a name to compare them with your coaches. Whether someone would move only shows when you talk to them in the game.",
+    "goal": "How many stars do you want there?",
+    "goal_any": "As many as possible",
+    "goal_reached": "You have already reached your goal.",
+    "goal_found": {
+      "one": "One coach would get you to at least {stars}, if this is their only area.",
+      "other": "{count} coaches would get you to at least {stars}, if this is their only area."
+    },
+    "goal_none": "Nobody in your league gets you to {stars}. These are the best:"
   },
   "areas": {
     "attacking_tactical": "Attacking tactical",
