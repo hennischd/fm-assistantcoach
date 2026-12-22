@@ -8,6 +8,9 @@ Leo Paradowski, siehe [licenses/MCPFM-LICENSE.txt](licenses/MCPFM-LICENSE.txt).
 Aus [FMCP 27](https://github.com/jamespheffernan/fmcp27) ist kein Code übernommen, weil dort keine Lizenz angegeben ist.
 `docs/tools.md` nennt nur die Namen seiner Tools zum Vergleich.
 
-Die Schriften der Seite (`server/src/cotrainer/page/*.woff2`) sind Sofia Sans und Sofia Sans Extra Condensed, Copyright 2019
-The Sofia Sans Project Authors, unter der SIL Open Font License 1.1, siehe [licenses/SofiaSans-OFL.txt](licenses/SofiaSans-OFL.txt).
+Die Schriften der Seite (`server/src/cotrainer/page/*.woff2`) stehen unter der SIL Open Font License 1.1:
+Figtree, Copyright 2022 The Figtree Project Authors, siehe [licenses/Figtree-OFL.txt](licenses/Figtree-OFL.txt),
+Bricolage Grotesque, Copyright 2022 The Bricolage Grotesque Project Authors, siehe
+[licenses/BricolageGrotesque-OFL.txt](licenses/BricolageGrotesque-OFL.txt), und Rubik, Copyright 2015 The Rubik Project
+Authors, siehe [licenses/Rubik-OFL.txt](licenses/Rubik-OFL.txt).
 Das Stadionbild ist selbst gezeichnet, von `scripts/draw_stadium.py`.

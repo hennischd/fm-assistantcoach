@@ -64,7 +64,7 @@ def test_offers_every_language_it_has(page):
     offered = re.findall(r'name="language" value="(\w+)"', page("/")[1])
     assert sorted(offered) == LANGUAGES
     assert {"de", "en"} <= set(LANGUAGES)
-    assert json.loads(page("/lang/de.json")[1])["squad"]["title"] == "Kader"
+    assert json.loads(page("/lang/de.json")[1])["nav"]["squad"] == "Mannschaft"
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

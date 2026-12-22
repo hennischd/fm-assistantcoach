@@ -60,3 +60,13 @@ def test_without_any_roles_the_squad_isnt_read(monkeypatch, tmp_path):
     result = profile.search_profiles(None)
     assert result["profiles"] == []
     assert result["missing_roles"] == {"in_possession": ["Winger"], "out_of_possession": ["WideMidfielder"]}
+
+
+def test_important_attributes_follow_the_place_in_the_tactic_or_the_trained_position(monkeypatch, tmp_path):
+    monkeypatch.setenv("COTRAINER_DATA", str(tmp_path))
+    (tmp_path / profile.ROLES_FILE).write_text(json.dumps(ROLES), encoding="utf-8")
+    monkeypatch.setattr(tactics, "managed_tactic", lambda bridge: {"lineup": [SLOT]})
+    assert profile.important(None, 1) == {"position": "AML", "in_lineup": True, "key": [1, 2, 3], "useful": [4]}
+    # Someone without a place: a winger by the position he trains, whose plain role is unknown without the ball.
+    monkeypatch.setattr(profile, "squad_player", lambda bridge, player, paths: {"values": {profile._TRAINED: 1 << 11}})
+    assert profile.important(None, 9) == {"position": "AMR", "in_lineup": False, "key": [1, 2], "useful": [3]}

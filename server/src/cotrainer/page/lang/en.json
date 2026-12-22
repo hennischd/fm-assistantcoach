@@ -1,12 +1,29 @@
 {
   "locale": "en-GB",
   "nav": {
-    "label": "Sections",
-    "start": "Home",
+    "label": "Main menu",
+    "sub_label": "Screens",
+    "find": "Find a player",
+    "portal": "Portal",
     "squad": "Squad",
-    "matches": "Tactics and matches",
+    "tactics": "Tactics",
+    "recruitment": "Recruitment",
     "training": "Training",
-    "planning": "Squad planning",
+    "club": "Club",
+    "player": "Player",
+    "overview": "Overview",
+    "schedule": "Schedule",
+    "inbox": "Inbox",
+    "contracts": "Contracts",
+    "loans": "Loans",
+    "matches": "Matches",
+    "patches": "Patches",
+    "search": "Player search",
+    "hiring": "Staff recruitment",
+    "individual": "Individual",
+    "coaches": "Coaches",
+    "finances": "Finances",
+    "table": "Table",
     "staff": "Staff"
   },
   "settings": {
@@ -21,7 +38,6 @@
     "title": "Ask your assistant",
     "example": "Who should I start up front in the next match?",
     "button": "Ask Claude",
-    "hint": "Claude answers right here on the page, straight from your running game.",
     "opening": "Answer my question only with the fm-cotrainer tools, which read my current FM27 career. Don't search the web. If you lack the tools or the data, tell me instead of guessing. {question}"
   },
   "common": {
@@ -41,7 +57,8 @@
     "right": "right",
     "percent": "{value}%",
     "vacant": "Vacant",
-    "again": "Read again"
+    "again": "Read again",
+    "nothing": "The game shows nothing here right now."
   },
   "connection": {
     "connecting": "Connecting …",
@@ -76,10 +93,7 @@
     "spare": "Needs a rest",
     "out": "Unavailable",
     "nobody_out": "No injuries and no suspensions.",
-    "ban_matches": {
-      "one": "{count} match",
-      "other": "{count} matches"
-    },
+    "ban_matches": { "one": "{count} match", "other": "{count} matches" },
     "ban": "Suspended: {scope}",
     "rusty": "Short of match sharpness",
     "week": "This week",
@@ -89,7 +103,6 @@
     "draw": "Draw"
   },
   "squad": {
-    "title": "Squad",
     "search": "Name or position",
     "nothing": "No player matches this search.",
     "loaned_out": "On loan at {club}",
@@ -105,10 +118,7 @@
     "rating": "Rating"
   },
   "development": {
-    "loading": "Loading development …",
-    "unreadable": "The development couldn't be read: {error}",
-    "better": "Improving",
-    "worse": "Declining",
+    "changes": "History",
     "is_better": "improving",
     "is_worse": "declining",
     "no_trend": "The game shows no change in any attribute right now.",
@@ -146,15 +156,11 @@
     "ST": "ST"
   },
   "matches": {
-    "title": "Tactics and matches",
     "tactic": "Your tactic: {name}",
     "style": "Mentality: {mentality}. Style: {style}.",
     "better": "Who could improve your line-up",
     "competitive": "Competitive matches",
-    "summary": {
-      "one": "{count} match, {points} points. Expected goals (xG): {xg_for} for you, {xg_against} for the opponent.",
-      "other": "{count} matches, {points} points per match. Expected goals (xG) per match: {xg_for} for you, {xg_against} for the opponent."
-    },
+    "summary": { "one": "{count} match, {points} points. Expected goals (xG): {xg_for} for you, {xg_against} for the opponent.", "other": "{count} matches, {points} points per match. Expected goals (xG) per match: {xg_for} for you, {xg_against} for the opponent." },
     "few": "With so few matches this is only a trend.",
     "none_competitive": "No competitive match this season yet. Friendlies say little about your tactic.",
     "ask": "Ask Claude what you could change",
@@ -168,10 +174,10 @@
     "shots": "Shots",
     "home": "{opponent} (H)",
     "away": "{opponent} (A)",
-    "none": "No matches yet."
+    "none": "No matches yet.",
+    "penalties": "Penalty takers"
   },
   "training": {
-    "title": "Training",
     "check": "Workload check",
     "this_week": "This week",
     "next_week": "Next week",
@@ -185,7 +191,21 @@
     "workload": "Workload",
     "intensity": "Intensity",
     "role": "Role in training",
-    "focus": "Additional focus"
+    "focus": "Additional focus",
+    "position": "Position",
+    "none": "None right now.",
+    "no_focus": "None",
+    "elsewhere": "He is out on loan and trains with another club.",
+    "mismatch": "He trains as {trained} but plays {played} in your tactic.",
+    "effect": "Effect on attributes",
+    "rising": "Rising",
+    "falling": "Declining",
+    "effect_basis": "The arrows come from the game. It doesn't say whether training or matches are behind them.",
+    "balance": "Of {count} most important attributes, {rising} are rising and {falling} are declining.",
+    "key": "Most important",
+    "useful": "Useful",
+    "basis_tactic": "For {position} in your tactic.",
+    "basis_position": "For {position}, where he trains."
   },
   "levels": {
     "rest": "Rest",
@@ -197,10 +217,7 @@
     "nobody_overloaded": "Nobody is overloaded right now.",
     "nobody": "No player stands out.",
     "breaks": "Breaks between matches",
-    "short_break": {
-      "one": "There is only {count} day before the match against {opponent} on {date}.",
-      "other": "There are only {count} days before the match against {opponent} on {date}."
-    },
+    "short_break": { "one": "There is only {count} day before the match against {opponent} on {date}.", "other": "There are only {count} days before the match against {opponent} on {date}." },
     "enough": "There is enough time between the next matches.",
     "plan": "Training schedule",
     "plan_unknown": "Co-Trainer doesn't understand the sessions in your schedule in this game language.",
@@ -249,10 +266,7 @@
     }
   },
   "lineup": {
-    "stars": {
-      "one": "{count} star",
-      "other": "{count} stars"
-    },
+    "stars": { "one": "{count} star", "other": "{count} stars" },
     "no_stars": "no star rating known",
     "than_stars": "suitability {ours} instead of {theirs} stars",
     "than_sharpness": "sharpness {ours}% instead of {theirs}%",
@@ -269,24 +283,17 @@
     "fine": "Your starting eleven is fine. Nobody in your squad would be clearly better.",
     "stuck": "No replacement found for: {players}.",
     "unrated": "No stars in the game, so not compared: {players}.",
-    "twice": {
-      "one": "{players} appears more than once in the list but can only take one place.",
-      "other": "{players} appear more than once in the list but can only take one place each."
-    },
+    "twice": { "one": "{players} appears more than once in the list but can only take one place.", "other": "{players} appear more than once in the list but can only take one place each." },
     "basis": "A calculated suggestion based on stars, condition, sharpness, rating and morale. Injured, suspended and loaned-out players are left out."
   },
   "planning": {
-    "title": "Squad planning",
     "thin": "Thin cover: {positions}",
     "covered": "Every position is covered twice",
     "position": "Position",
     "cover": "Cover",
     "elsewhere": "Can also play here",
     "count": "{have} of {wanted}",
-    "age": {
-      "one": "{count} year old",
-      "other": "{count} years old"
-    },
+    "age": { "one": "{count} year old", "other": "{count} years old" },
     "borrowed": "only on loan",
     "basis": "The aim is two players for each place in your tactic. A player counts if they are at most half a star behind the best in that position. Each player counts only once, even if they can play several positions.",
     "ask": "Ask Claude where to strengthen",
@@ -309,7 +316,6 @@
     "search_no_basis": "The game says which attributes count for the role. Your squad has no fitting players to take guide values from."
   },
   "staff": {
-    "title": "Staff",
     "job_title": "What matters in a job",
     "no_keys": "The game isn't showing any key attributes right now.",
     "job": "Job",
@@ -339,10 +345,7 @@
     "second_area": "Second area",
     "no_area": "None",
     "best_already": "Your coaches are already assigned in the way that brings the most stars.",
-    "total": {
-      "one": "With this change you would get {after} instead of {before} stars across all areas:",
-      "other": "With these changes you would get {after} instead of {before} stars across all areas:"
-    },
+    "total": { "one": "With this change you would get {after} instead of {before} stars across all areas:", "other": "With these changes you would get {after} instead of {before} stars across all areas:" },
     "now_trains": "Will coach {areas}.",
     "now_trains_before": "Will coach {areas}, until now {before}.",
     "now_nothing": "No longer coaches any area.",
@@ -376,10 +379,7 @@
     "goal": "How many stars do you want there?",
     "goal_any": "As many as possible",
     "goal_reached": "You have already reached your goal.",
-    "goal_found": {
-      "one": "One coach would get you to at least {stars}, if this is their only area.",
-      "other": "{count} coaches would get you to at least {stars}, if this is their only area."
-    },
+    "goal_found": { "one": "One coach would get you to at least {stars}, if this is their only area.", "other": "{count} coaches would get you to at least {stars}, if this is their only area." },
     "goal_none": "None of them gets you to {stars}. These are the best:",
     "goal_top": "It can't get any better. Another coach would only lighten the workload there.",
     "goal_needs": "This is what counts by our estimate, most important first: {attributes}.",
@@ -511,8 +511,6 @@
   },
   "chat": {
     "title": "Conversation with Claude",
-    "earlier": "Open the earlier conversation",
-    "more": "Follow up or ask something new",
     "send": "Send",
     "new": "New conversation",
     "retry": "Try again",
@@ -528,5 +526,163 @@
     "busy": "Claude is still answering another question. Wait a moment and try again.",
     "failed": "Claude couldn't answer.",
     "app": "Ask in the Claude app"
+  },
+  "player": {
+    "tabs": { "overview": "At a glance", "development": "Development", "contract": "Contract", "career": "Form and career" },
+    "unknown": "The game doesn't list this player in your squad right now.",
+    "not_in_squad": "The game only shows this for players in your first team.",
+    "attributes": "Attributes",
+    "arrows": "Arrows: rising or declining.",
+    "web": "Strengths at a glance",
+    "web_basis": "Averages worked out by Co-Trainer.",
+    "state": "Condition",
+    "average_rating": "Average rating",
+    "load": "Playing time",
+    "risk": "Injury risk",
+    "place": "Role in your team",
+    "starts": "In your starting eleven ({position}).",
+    "better_than": "Would currently be a better choice at {position} than {player}.",
+    "level_with": "Almost level with {player} at {position}.",
+    "reserve": "planned elsewhere",
+    "contract": "Contract and value",
+    "last_five": "Average of the last five matches",
+    "career_appearances": "Career appearances",
+    "career_goals": "Career goals",
+    "caps": "International caps",
+    "matches": "Recent matches",
+    "goals": "Goals",
+    "assists": "Assists",
+    "seasons": "Seasons",
+    "season": "Season",
+    "club": "Club",
+    "league": "League",
+    "appearances": "Appearances",
+    "interest": "Interested clubs",
+    "kind": "Kind",
+    "fee": "Fee"
+  },
+  "web": {
+    "defending": "Defending",
+    "physical": "Physical",
+    "speed": "Speed",
+    "vision": "Vision",
+    "attacking": "Attacking",
+    "technical": "Technical",
+    "aerial": "Aerial",
+    "mental": "Mental",
+    "shot_stopping": "Shot stopping",
+    "communication": "Communication",
+    "eccentricity": "Eccentricity",
+    "distribution": "Distribution"
+  },
+  "schedule": {
+    "next": "Next matches",
+    "rules": "Rules for the next match",
+    "squad_rules": "The league's squad rules",
+    "call_ups": "Expecting an international call-up"
+  },
+  "inbox": {
+    "title": "Unread messages",
+    "subject": "Subject",
+    "sender": "Sender",
+    "none": "No unread messages."
+  },
+  "contracts": {
+    "title": "Contracts, ending soonest first",
+    "until": "Contract until",
+    "wage": "Wage",
+    "value": "Value",
+    "playing_time": "Agreed playing time",
+    "future_playing_time": "Future playing time",
+    "transfer_status": "Transfer status",
+    "interested": "Interested",
+    "offers": "Offers",
+    "home_grown": "Home-grown",
+    "call_up": "International",
+    "loan_until": "On loan until",
+    "loan_wage": "Wage share of the loan club",
+    "loan_fee": "Monthly loan fee",
+    "each_year": "Wage each year",
+    "after_promotion": "Wage after promotion",
+    "after_relegation": "Wage after relegation",
+    "extras": "Bonuses and clauses"
+  },
+  "loans": {
+    "title": "Players out on loan",
+    "until": "Until",
+    "wage": "Wage share",
+    "fee": "Monthly fee",
+    "none": "Nobody is out on loan right now."
+  },
+  "club": {
+    "board": "Board and supporters",
+    "overall": "Overall",
+    "vision": "Club vision",
+    "matches": "Matches",
+    "squad": "Squad",
+    "tactics": "Tactics",
+    "transfers": "Transfers",
+    "supporters": "Supporters",
+    "goals": "The board's goals",
+    "this_season": "This season",
+    "final_year": "By the end of the plan",
+    "culture": "Club culture",
+    "promises": "Your promises",
+    "facilities": "Facilities",
+    "stadium": "Stadium",
+    "capacity": "Capacity",
+    "built": "Built",
+    "works": "Planned works",
+    "training_ground": "Training ground",
+    "training": "Training facilities",
+    "youth": "Youth facilities",
+    "corporate": "Corporate facilities",
+    "youth_intake": "In charge of the youth intake",
+    "teams": "Teams"
+  },
+  "finances": {
+    "hidden": "The game doesn't show you part of the finances, so it is missing here too.",
+    "budgets": "Balance and budgets",
+    "balance": "Balance",
+    "transfer_budget": "Transfer budget",
+    "transfer_spending_this_season": "Transfer spending this season",
+    "wage_budget_per_week": "Wage budget per week",
+    "wages_per_week": "Wages per week",
+    "wages_committed_per_week": "Committed per week",
+    "wage_budget_left_per_week": "Left per week",
+    "income": "Income this season",
+    "expenditure": "Expenditure this season",
+    "total": "Total",
+    "projection": "Projection",
+    "wages": "Wages by squad status",
+    "status": "Status",
+    "players": "Players",
+    "average": "Average",
+    "advised": "Advised maximum",
+    "debts": "Debts",
+    "no_debts": "No debts.",
+    "kind": "Kind",
+    "left": "Left",
+    "per_month": "Per month",
+    "ends": "Ends",
+    "clauses": "Clauses and instalments from transfers",
+    "clause": "Clause",
+    "amount": "Amount",
+    "direction": "Who pays",
+    "payments_left": "Payments left",
+    "we_pay": "Your club",
+    "we_get": "The other club"
+  },
+  "league": {
+    "team": "Club",
+    "played": "P",
+    "won": "W",
+    "drawn": "D",
+    "lost": "L",
+    "goals": "Goals",
+    "points": "Points",
+    "hint": "Click a club to see its squad.",
+    "squad": "{team} squad",
+    "knowledge": "Scouting knowledge"
   }
 }
