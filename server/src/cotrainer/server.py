@@ -123,12 +123,14 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """Candidates for one training area (names as in fm_get_training_stars), for wishes like "goalkeeping training to
         5 stars": give that as target_stars. For "who improves tactical defending" leave it out: then half a star more
         than now is the target. An area at 5 stars can't get better, another coach only eases its workload.
-        They are staff of the other clubs in the user's division, best first. needed names what the area's stars hang on.
+        They come from the staff search as the user has it filtered in the game, clubless people worldwide included, and from
+        the clubs of the user's division, best first. needed names what the area's stars hang on.
 
         reaching counts who meets the target. If it's 0, the candidates are the best there are: say so and with how many
         stars. Stars are our own estimate for coaching this area alone, usually within half a star: say that too.
-        Managers, staff without a club and of other leagues are missing, and nothing is known about who would come.
-        Takes about 10 s."""
+        Say of each whether they're free (free) or until when they have a contract. Whether they would come is unknown.
+        looked_at counts the people read: a staff_search of about 100 means the user should open the staff search in the
+        game once, because its list then isn't filled yet. Always read live, which takes about a minute."""
         return coaching.candidates(bridge, area, target_stars, limit)
 
     @server.tool()

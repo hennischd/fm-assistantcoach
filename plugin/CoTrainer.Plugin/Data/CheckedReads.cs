@@ -15,6 +15,7 @@ internal sealed class CheckedReads
     private readonly HashSet<string> _contexts;
     private readonly HashSet<string> _references;
     private readonly HashSet<string> _ranges;
+    private readonly Dictionary<string, HashSet<string>> _required;
     private readonly Dictionary<string, HashSet<string>> _reads;
 
     private CheckedReads(JsonElement list)
@@ -22,6 +23,7 @@ internal sealed class CheckedReads
         _contexts = Names(list.GetProperty("contexts"));
         _references = Names(list.GetProperty("references"));
         _ranges = Names(list.GetProperty("ranges"));
+        _required = list.GetProperty("required").EnumerateObject().ToDictionary(place => place.Name, place => Names(place.Value));
         _reads = list.GetProperty("reads").EnumerateObject().ToDictionary(place => place.Name, place => Names(place.Value));
     }
 
@@ -49,8 +51,17 @@ internal sealed class CheckedReads
             throw Refused(place);
         }
 
+        var contexts = (query.Contexts ?? []).Select(c => $"{c.Name}:{c.Value}").ToHashSet();
+
+        // Without its type, the person search would read whichever list the game takes by itself.
+        if (_required.TryGetValue(place, out var required) && !required.IsSubsetOf(contexts))
+        {
+            throw Refused($"{place} without {string.Join(", ", required)}");
+        }
+
         Require(query.Paths, properties);
-        Require((query.Contexts ?? []).Select(c => c.Name), _contexts);
+        // A context is on the list with any value (Name) or with a single one (Name:value).
+        Require((query.Contexts ?? []).Select(c => _contexts.Contains(c.Name) ? c.Name : $"{c.Name}:{c.Value}"), _contexts);
         Require((query.ContextPaths ?? []).Select(c =>
             $"{(c.AsList ? "list " : "")}{c.Name}:{(c.Root is null ? "" : c.Root + "/")}{Selector.Replace(c.Path, "[]")}"), _references);
 

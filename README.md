@@ -76,6 +76,8 @@ deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`).
 Auch reine Lesezugriffe können im Spiel etwas verstellen. Beobachtet haben wir das vermutlich zweimal: bei der Personensuche
 und bei einem fremden Team als Kontext `team`. Deshalb beantworten Plugin und Server nur, was in
 `server/src/cotrainer/reads.json` steht. Nennt das Spiel ein fremdes Team als das eigene, liest der Server nichts mehr.
+Die Mitarbeitersuche ist eine
+bewusste Ausnahme: Die Trainersuche liest sie live und immer nur mit ihrem eigenen Typ, das blieb bisher ohne Folgen.
 Neue Lesezugriffe nur mit einer Kopie des Spielstands ausprobieren. Dafür gibt es in der Konfiguration des Plugins
 den Schalter `AllowUncheckedReads`.
 
