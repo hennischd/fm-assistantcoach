@@ -1,4 +1,4 @@
-"""The club's staff and the staff the user has shortlisted, with the numbers to compare them."""
+"""The club's staff, with the numbers to compare them."""
 
 from collections import Counter
 from typing import Any
@@ -30,9 +30,6 @@ _FIELDS = {
     "wage": "FullContract.Wage",
 }
 _DEPARTMENTS = {"coaching": "StaffCoachingSubGroup", "recruitment": "StaffRecruitmentSubGroup", "medical": "StaffMedicalSubGroup"}
-# Which list the game's person search holds; 8 is the staff shortlist. Don't read other types along with it: mixing them
-# seems to change what the search screens in the game show.
-_STAFF_SHORTLIST = "Type:8"
 
 
 def club_staff(bridge: Bridge) -> dict[str, Any]:
@@ -44,19 +41,15 @@ def club_staff(bridge: Bridge) -> dict[str, Any]:
             "allowed": counts["values"].get(f"{group}.MaxValue"),
             "vacancies": values.text(counts["values"].get(f"{group}.LongString")),
         } for name, group in _DEPARTMENTS.items()}
-    people = _people(bridge, "Team.StaffAllList")
+    people = _people(bridge)
     if open_properties(counts):
         people["unanswered"] = people.get("unanswered", {}) | {name: 1 for name in open_properties(counts)}
     return {"departments": departments} | people
 
 
-def staff_shortlist(bridge: Bridge) -> dict[str, Any]:
-    return _people(bridge, "HumanPersonSearch.PersonList", [("ctx", _STAFF_SHORTLIST)])
-
-
-def _people(bridge: Bridge, path: str, contexts: list[tuple[str, Any]] | None = None) -> dict[str, Any]:
+def _people(bridge: Bridge) -> dict[str, Any]:
     wanted = [*_FIELDS.values(), *(f"{name}Attribute" for name in ATTRIBUTES.values())]
-    params = [("root", "Human"), ("list", path), ("contexts", True), ("props", ",".join(wanted)), *(contexts or [])]
+    params = [("root", "Human"), ("list", "Team.StaffAllList"), ("contexts", True), ("props", ",".join(wanted))]
     items = bridge.get("/get", params)["items"]
     result: dict[str, Any] = {"count": len(items), "staff": [_person(item["values"]) for item in items]}
     unanswered = Counter(name for item in items for name in open_properties(item))

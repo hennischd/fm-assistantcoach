@@ -86,15 +86,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_club_staff() -> dict[str, Any]:
         """The staff of the user's club with job, contract, wage and attributes from 1 to 20, and how many posts per
         department are taken and allowed. The user is in the list too. To judge someone, weigh the attributes their job
-        needs: "working_with_youngsters" matters for a youth coach, "judging_potential" for a scout."""
+        needs: "working_with_youngsters" matters for a youth coach, "judging_potential" for a scout.
+        Candidates from other clubs can't be read: the game's search lists are locked."""
         return staff.club_staff(bridge)
-
-    @server.tool()
-    def fm_get_staff_shortlist() -> dict[str, Any]:
-        """The staff the user has put on the game's staff shortlist, with the same fields as fm_get_club_staff, to compare
-        them with the club's own. Whether someone wants to join isn't known. Other candidates can't be searched yet: ask
-        the user to shortlist them in the game."""
-        return staff.staff_shortlist(bridge)
 
     @server.tool()
     def fm_get(

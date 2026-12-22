@@ -140,7 +140,7 @@ def test_tools_over_mcp(fake):
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
         "fm_find_properties", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
-        "fm_get_player_happiness", "fm_get_club_staff", "fm_get_staff_shortlist"}
+        "fm_get_player_happiness", "fm_get_club_staff"}
     assert not result.is_error
     query = requests[-1][1]
     assert query["props"] == ["Name,Age"]
@@ -362,8 +362,16 @@ def test_goalkeepers_get_their_own_attributes(fake):
     assert condition.player_development(bridge, 1)["attributes"]["goalkeeping"][0]["value"] == 17
 
 
+@pytest.mark.parametrize("param", [("list", "HumanPersonSearch.PersonList"), ("props", "Name,HumanPersonSearch.PersonListCount")])
+def test_search_lists_are_never_read(fake, param):
+    bridge, _, requests = fake
+    with pytest.raises(BridgeError, match="locked"):
+        bridge.get("/get", [("root", "Human"), param])
+    assert requests == []
+
+
 def test_staff(fake):
-    bridge, answers, requests = fake
+    bridge, answers, _ = fake
     coach = {"UniqueId": 1, "Name": "Greiber", "CoachingBadges": {"CoachingBadgeString": "Pro-Lizenz"},
              "FullContract.Wage": {"DisplayValue": "2,9K €/W.", "SortValue": 2471},
              "GoalkeepingCoachingAttribute": {"Name": "Torhüter", "PropertyValue": 14, "DisplayString": "Gut"},
@@ -382,5 +390,3 @@ def test_staff(fake):
     person = result["staff"][0]
     assert person["attributes"]["negotiating"] is None
     assert (person["badges"], person["wage"], person["attributes"]["goalkeeping"]) == ("Pro-Lizenz", "2,9K €/W.", 14)
-    assert staff.staff_shortlist(bridge)["count"] == 2
-    assert requests[-1][1]["ctx"] == ["Type:8"]
