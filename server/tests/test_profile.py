@@ -1,0 +1,51 @@
+"""The search profiles on a made-up squad; the game isn't involved."""
+
+import json
+
+import pytest
+
+from cotrainer import lineup, profile, tactics
+
+SLOT = {"id": 1, "name": "A", "position_in_possession": "AML", "role_in_possession": "Winger",
+        "position_out_of_possession": "ML", "role_out_of_possession": "WideMidfielder"}
+OTHER = SLOT | {"name": "B", "role_in_possession": "InsideForward"}
+ROLES = {"in_possession": {"Winger": {"key": ["Tempo", "Dribbling"], "useful": ["Ausdauer"]}},
+         "out_of_possession": {"WideMidfielder": {"key": ["Ausdauer", "Tempo"], "useful": ["Mut"]}}}
+
+
+@pytest.fixture
+def profiles(monkeypatch, tmp_path):
+    monkeypatch.setenv("COTRAINER_DATA", str(tmp_path))
+    (tmp_path / profile.ROLES_FILE).write_text(json.dumps(ROLES), encoding="utf-8")
+
+    def star(player, with_ball, without_ball):
+        return {"id": player, "stars_in_possession": with_ball, "stars_out_of_possession": without_ball}
+
+    players = [star(1, [4, 4], [3, 3]), star(2, [3, 3], [3, 3]), star(3, [2, 2], [2, 2]), star(4, [1, 1], [1, 1]), star(5, [5, 5], None)]
+    monkeypatch.setattr(tactics, "managed_tactic", lambda bridge: {"lineup": [SLOT, OTHER]})
+    monkeypatch.setattr(lineup, "suitability", lambda bridge: {"slots": [{"players": players}] * 2})
+    monkeypatch.setattr(profile, "_attributes", lambda bridge: {
+        number: {"name": f"P{number}", "values": {"Tempo": tempo, "Dribbling": 12, "Ausdauer": 11, "Mut": mut}}
+        for number, tempo, mut in [(1, 16, 9), (2, 14, "8-12"), (3, 13, 10), (4, 1, 1), (5, 20, 20)]})
+    return profile.search_profiles(None)
+
+
+def test_floors_follow_the_own_best_players(profiles):
+    found, = profiles["profiles"]
+    # Player 5 is left out: no rating without the ball.
+    assert found["based_on"] == ["P1", "P2", "P3"]
+    assert [(item["name"], item["floor"], item["importance"]) for item in found["attributes"]] == [
+        ("Ausdauer", 11, "key"), ("Tempo", 14, "key"), ("Dribbling", 12, "key"), ("Mut", 7, "useful")]
+    assert found["match_at_least"] == 3
+
+
+def test_says_which_roles_are_missing(profiles):
+    assert profiles["missing_roles"] == {"in_possession": ["InsideForward"]}
+
+
+def test_without_any_roles_the_squad_isnt_read(monkeypatch, tmp_path):
+    monkeypatch.setenv("COTRAINER_DATA", str(tmp_path))
+    monkeypatch.setattr(tactics, "managed_tactic", lambda bridge: {"lineup": [SLOT]})
+    result = profile.search_profiles(None)
+    assert result["profiles"] == []
+    assert result["missing_roles"] == {"in_possession": ["Winger"], "out_of_possession": ["WideMidfielder"]}

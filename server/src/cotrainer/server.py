@@ -1,10 +1,10 @@
 """The MCP server: turns the reads in game.py into tools for an assistant."""
 
-from typing import Any, Literal
+from typing import Any
 
 from mcp.server import MCPServer
 
-from . import condition, game, history, matches, patches, staff, tactics, training, workload
+from . import coaching, condition, game, history, matches, patches, profile, staff, tactics, training, workload
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -104,11 +104,39 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return staff.key_attributes(bridge)
 
     @server.tool()
+    def fm_get_training_stars() -> dict[str, Any]:
+        """The nine training areas with their stars, workload and coaches. An area has the stars of its best coach; a
+        second coach only lightens the workload."""
+        return coaching.training_stars(bridge)
+
+    @server.tool()
+    def fm_suggest_coach_assignments() -> dict[str, Any]:
+        """The best way to spread the present coaches over the nine training areas, with stars and workload before and
+        after, and which coaches change areas. Stars in areas a coach doesn't hold now are our own estimate, usually
+        within half a star: say so. The user has to make the changes in the game."""
+        return coaching.best_assignment(bridge)
+
+    @server.tool()
+    def fm_estimate_new_coach(
+        attributes: dict[str, int], areas: list[str] | None = None, leaving_coach_id: int | None = None
+    ) -> dict[str, Any]:
+        """How the training stars would change with a new coach, optionally in place of one who leaves.
+
+        attributes are from 1 to 20 under the names of fm_get_club_staff; needed are attacking, defending, possession,
+        tactical, technical, tactical_knowledge, goalkeeping, fitness, set_pieces, determination, authority, motivating.
+        Without areas the coach gets the one where they gain most. This is our own estimate, usually within half a star
+        for one area: always say so.
+        """
+        return coaching.with_new_coach(bridge, attributes, areas, leaving_coach_id)
+
+    @server.tool()
     def fm_check_workload() -> dict[str, Any]:
-        """Who of the user's players needs a rest or match practice, with reasons, and the days between the next matches.
+        """Who of the user's players needs a rest or match practice, with reasons, the days between the next matches, and
+        whether the training plan leaves room to recover around them.
 
         level: "rest", "ease" (halve intensity or spare them), "watch", "match_practice". Players who don't stand out are
-        left out. limits are the co-trainer's own guide values, not the game's: say so when you rely on them.
+        left out. limits are the co-trainer's own guide values, not the game's: say so when you rely on them. plan is null
+        if the session names are in a language this tool doesn't know.
         """
         return workload.workload_check(bridge)
 
@@ -123,40 +151,13 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return patches.patch_check(bridge, since)
 
     @server.tool()
-    def fm_get(
-        props: list[str],
-        root: str = "Human",
-        base: str | None = None,
-        list_path: str | None = None,
-        contexts: list[str] | None = None,
-        skip: int | None = None,
-        take: int | None = None,
-    ) -> dict[str, Any]:
-        """Read any property the game offers its own screens, for what has no tool yet.
+    def fm_get_search_profiles() -> dict[str, Any]:
+        """For each place in the user's tactic, the attributes to look for in the game's player search with lowest values.
 
-        props are paths on a record ("Team.Name"). root is "Human" (the manager) or "game". base moves to a record under
-        the root; list_path reads props on every item of a list ("Team.Players", "Team.FixtureList"); a list item is
-        picked with [3] or [UniqueId=1556]. contexts are extra inputs as Name:value ("InPossession:true").
-        Page long lists with skip and take. Find names with fm_find_properties.
+        The values are guide values: how good the user's own best players for that place are. The user enters them in the
+        game's search. missing_roles: roles whose key attributes haven't been read from the game yet, so no profile.
         """
-        params: list[tuple[str, Any]] = [
-            ("root", root), ("props", ",".join(props)), ("base", base), ("list", list_path),
-            ("skip", skip), ("take", take), ("contexts", True),
-        ]
-        return bridge.get("/get", params + [("ctx", context) for context in contexts or []])
-
-    @server.tool()
-    def fm_find_properties(
-        filter: str, record_type: str | None = None, kind: Literal["property", "reference", "context"] = "property"
-    ) -> dict[str, Any]:
-        """Find the game's names containing a text ("Training"), to use with fm_get.
-
-        With record_type ("person", "team", "club", or a name of kind "reference") it lists that record's properties
-        with their types and the contexts they need. Otherwise it searches all names of the given kind.
-        """
-        if record_type:
-            return bridge.get("/schema", [("type", record_type), ("filter", filter)])
-        return bridge.get("/catalog", [("set", kind), ("filter", filter)])
+        return profile.search_profiles(bridge)
 
     return server
 

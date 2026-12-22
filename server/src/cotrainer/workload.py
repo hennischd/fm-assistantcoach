@@ -7,7 +7,7 @@ import re
 from datetime import date
 from typing import Any
 
-from . import condition, game, matches
+from . import condition, game, matches, training
 from .bridge import Bridge
 
 # One full match a week makes 180 minutes in the game's 14 days. Studies of real teams found more injuries with two
@@ -18,6 +18,12 @@ TIRED, VERY_TIRED = 85, 70
 RUSTY = 70
 # Fewer days than this between two matches leave little time to recover.
 SHORT_BREAK = 4
+
+# The plan names its sessions only in the display language, so just these two are understood.
+_RECOVERY = {"Erholung", "Pause", "Recovery", "Rest"}
+_FITNESS = ("konditionstraining", "conditioning")
+_LIGHT = ("leicht", "light")
+_HALF = ("halb", "half")
 
 _ADVICE = {
     "rest": "Ein bis zwei Tage Pause geben.",
@@ -33,13 +39,16 @@ def workload_check(bridge: Bridge) -> dict[str, Any]:
     # Players out on loan train and play elsewhere.
     away = {player["id"] for player in squad["players"] if player["on_loan"] and player["club"] != player["contract_club"]}
     states = condition.squad_condition(bridge)
+    trained = training.managed_training(bridge)
+    individual = {player["id"]: player for player in trained["players"]}
     here = [player for player in states["players"] if player["id"] not in away]
-    found = [result for player in here if (result := _judge(player))]
+    found = [result for player in here if (result := _judge(player, individual.get(player["id"], {})))]
     order = list(_ADVICE)
     result = {
         "players": sorted(found, key=lambda player: order.index(player["level"])),
         "injured": [{"id": player["id"], "name": player["name"], **player["injury"]} for player in here if player["injury"]],
         "breaks": _breaks(matches.matches(bridge)),
+        "plan": _plan(trained["weeks"]),
         "limits": {
             "many_minutes": MANY_MINUTES, "very_many_minutes": VERY_MANY_MINUTES, "tired": TIRED, "very_tired": VERY_TIRED,
             "rusty": RUSTY, "short_break_days": SHORT_BREAK},
@@ -47,7 +56,7 @@ def workload_check(bridge: Bridge) -> dict[str, Any]:
     return result | ({"unanswered": states["unanswered"]} if "unanswered" in states else {})
 
 
-def _judge(player: dict[str, Any]) -> dict[str, Any] | None:
+def _judge(player: dict[str, Any], own_training: dict[str, Any]) -> dict[str, Any] | None:
     # The medical team looks after the injured.
     if player["injury"]:
         return None
@@ -77,8 +86,35 @@ def _judge(player: dict[str, Any]) -> dict[str, Any] | None:
         reasons.append(f"Spielfitness {sharpness} %, kein Einsatz in 14 Tagen")
     if risk:
         reasons.append(f"Risikofaktor laut Spiel: {risk}")
-    return {"id": player["id"], "name": player["name"], "level": level, "reasons": reasons, "advice": _ADVICE[level],
+    advice = _ADVICE[level]
+    if level == "ease" and _says(own_training.get("intensity"), _HALF):
+        advice = "Trainiert schon mit halber Intensität. So lassen und im nächsten Spiel schonen."
+    return {"id": player["id"], "name": player["name"], "level": level, "reasons": reasons, "advice": advice,
             "condition": fitness, "sharpness": sharpness, "minutes_14_days": minutes}
+
+
+def _says(text: str | None, words: tuple[str, ...]) -> bool:
+    return any(word in (text or "").lower() for word in words)
+
+
+def _plan(weeks: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
+    """What stands in the way of recovery around the matches from today on. None if the session names aren't understood."""
+    days = [day for week in weeks for day in week["days"]]
+    if not any(session in _RECOVERY for day in days for session in day["sessions"]):
+        return None
+    found = []
+    for before, after in zip(days, days[1:]):
+        if before.get("match") and not after["passed"] and not after.get("match"):
+            hard = [session for session in after["sessions"] if session not in _RECOVERY]
+            if hard:
+                found.append({"date": after["date"], "problem": "Am Tag nach dem Spiel steht Training an.", "sessions": hard,
+                              "advice": "Durch Erholung oder Pause ersetzen."})
+        if after.get("match") and not before["passed"] and not before.get("match"):
+            hard = [session for session in before["sessions"] if _says(session, _FITNESS) and not _says(session, _LIGHT)]
+            if hard:
+                found.append({"date": before["date"], "problem": "Am Tag vor dem Spiel steht Konditionstraining an.",
+                              "sessions": hard, "advice": "In die Wochenmitte legen."})
+    return found
 
 
 def minutes_played(text: str | None) -> int | None:

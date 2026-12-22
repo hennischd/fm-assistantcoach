@@ -2,7 +2,7 @@
 
 import pytest
 
-from cotrainer import condition, game, matches, workload
+from cotrainer import condition, game, matches, training, workload
 
 
 def player(number=1, **values):
@@ -16,7 +16,7 @@ def load(minutes):
 
 @pytest.fixture
 def check(monkeypatch):
-    def run(*players, away=(), played=(), upcoming=()):
+    def run(*players, away=(), played=(), upcoming=(), days=(), intensity=None):
         monkeypatch.setattr(game, "squad", lambda bridge: {"players": [
             {"id": item["id"], "on_loan": item["id"] in away, "club": "B" if item["id"] in away else "A", "contract_club": "A"}
             for item in players]})
@@ -24,6 +24,8 @@ def check(monkeypatch):
         monkeypatch.setattr(matches, "matches", lambda bridge: {
             "played": [{"date": day, "opponent": "X"} for day in played],
             "upcoming": [{"date": day, "opponent": "Y"} for day in upcoming]})
+        monkeypatch.setattr(training, "managed_training", lambda bridge: {
+            "weeks": [{"days": list(days)}], "players": [{"id": item["id"], "intensity": intensity} for item in players]})
         return workload.workload_check(None)
     return run
 
@@ -63,3 +65,26 @@ def test_breaks_from_the_last_match_on(check):
     ("3 Spiele (267/270 Minuten) in letzten 14 Tagen", 267), ("0 games (0/0 minutes) in last 14 days", 0), (None, None), ("–", None)])
 def test_minutes_in_any_language(text, minutes):
     assert workload.minutes_played(text) == minutes
+
+
+def test_half_intensity_isnt_advised_twice(check):
+    tired = player(condition=80)
+    assert "halbieren" in check(tired, intensity="Normale Intensität")["players"][0]["advice"]
+    assert "schon mit halber" in check(tired, intensity="Halbe Intensität")["players"][0]["advice"]
+
+
+def day(date, *sessions, match=False, passed=False):
+    return {"date": date, "sessions": list(sessions), "passed": passed} | ({"match": True} if match else {})
+
+
+def test_plan_leaves_room_around_matches(check):
+    good = [day("1", "Leichtes Konditionstraining", "Passstil"), day("2", "Pause", match=True), day("3", "Erholung", "Pause")]
+    assert check(days=good)["plan"] == []
+    bad = [day("1", "Konditionstraining", "Passstil"), day("2", "Pause", match=True), day("3", "Pressingintensität", "Pause")]
+    assert [(item["date"], item["sessions"]) for item in check(days=bad)["plan"]] == [
+        ("1", ["Konditionstraining"]), ("3", ["Pressingintensität"])]
+    assert check(days=[item | {"passed": True} for item in bad])["plan"] == []
+
+
+def test_plan_in_an_unknown_language(check):
+    assert check(days=[day("1", "Repos", match=True), day("2", "Passes")])["plan"] is None
