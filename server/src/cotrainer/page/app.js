@@ -73,9 +73,10 @@ function meter(value) {
 }
 
 // A part of the page that loads by itself, so the rest is there at once and stays if this one fails.
-function later(title, name, build) {
+// The game answers one question at a time: a slow one can wait for the answers named in "after".
+function later(title, name, build, after = []) {
   const body = el("div", {}, el("p", { class: "soft" }, "Lade Daten aus dem Spiel …"));
-  read(name).then((data) => body.replaceChildren(...[build(data)].flat()), (error) => body.replaceChildren(el("p", { class: "soft" }, `Nicht lesbar: ${error.message}`)));
+  Promise.allSettled(after.map(read)).then(() => read(name)).then((data) => body.replaceChildren(...[build(data)].flat()), (error) => body.replaceChildren(el("p", { class: "soft" }, `Nicht lesbar: ${error.message}`)));
   return card(title, body);
 }
 
@@ -101,6 +102,7 @@ async function start() {
         askButton("Aufstellung in Claude fragen", "Welche Startelf empfiehlst du für mein nächstes Spiel und warum?")]),
         recent.length ? card("Letzte Spiele", el("ul", { class: "results" }, recent.map((match) => el("li", {}, score(match), el("strong", {}, show(match.opponent)), el("small", {}, match.friendly ? "Testspiel" : show(match.competition)))))) : null),
       el("div", {},
+        later("Besser aufstellen", "planning", suggestionList, ["tactic", "training"]),
         card("Fällt aus", injured.length || banned.length ? el("ul", { class: "people" },
           injured.map((player) => el("li", {}, el("strong", {}, player.name), el("span", {}, show(player.injury.expected_absence)), el("small", {}, show(player.injury.description)))),
           banned.flatMap((player) => player.bans.map((ban) => el("li", {}, el("strong", {}, player.name), el("span", {}, `${show(ban.matches_remaining)} Spiele`), el("small", {}, `Gesperrt: ${show(ban.scope)}`))))) : el("p", {}, "Keine Verletzten und keine Sperren.")),
@@ -256,6 +258,7 @@ async function matchesView() {
         el("div", {},
           el("p", {}, `Mentalität: ${show(tactic.mentality)}. Stil: ${show(tactic.style)}.`),
           table(["Spieler", "Mit Ball", "Ohne Ball"], tactic.lineup.map((player) => [show(player.name), ...[player.position_in_possession, player.position_out_of_possession].map((name) => el("span", { class: `spot ${line(name)}` }, position(name)))]))))),
+    later("Wen du besser aufstellen könntest", "planning", suggestionList),
     card("Pflichtspiele",
       el("p", {}, counted.length
         ? `${counted.length} Spiele, ${decimal(points / counted.length)} Punkte pro Spiel. Erwartete Tore (xG) pro Spiel: ${mean("xg_for")} für dich, ${mean("xg_against")} für den Gegner.${counted.length < 8 ? " Bei so wenigen Spielen ist das nur eine Tendenz." : ""}`
@@ -288,6 +291,69 @@ async function trainingView() {
   ];
 }
 
+const stars = (value) => (typeof value === "number" ? `${value.toLocaleString("de-DE", { maximumFractionDigits: 1 })} Sterne` : "keine Sterne bekannt");
+const surname = (player) => show(player && player.name && player.name.replace(/^\S+ /, ""));
+
+// What speaks for a player and against them, compared with who holds the place now.
+function compare(option, current) {
+  const pro = [], contra = [];
+  const weigh = (field, step, name, unit) => {
+    const [ours, theirs] = [option[field], current && current[field]];
+    if (typeof ours !== "number" || typeof theirs !== "number" || Math.abs(ours - theirs) < step) return;
+    const text = (value) => value.toLocaleString("de-DE", { maximumFractionDigits: field === "stars" ? 1 : 2 });
+    (ours > theirs ? pro : contra).push(`${name} ${text(ours)} statt ${text(theirs)}${unit}`);
+  };
+  weigh("stars", 0.25, "Eignung", " Sterne");
+  weigh("sharpness", 10, "Spielpraxis", " %");
+  weigh("condition", 5, "Kondition", " %");
+  weigh("average_rating", 0.2, "Note", "");
+  return { pro, contra };
+}
+
+function suggested(place) {
+  const [first, ...others] = place.better;
+  const { pro, contra } = place.current_available ? compare(first, place.current) : { pro: [`${surname(place.current)} kann nicht spielen`, stars(first.stars)], contra: [] };
+  return el("li", {},
+    el("span", { class: `spot ${line(place.position)}` }, position(place.position)),
+    el("div", {},
+      el("strong", {}, `${first.name} statt ${show(place.current && place.current.name)}`),
+      el("small", {}, `${pro.join(", ")}.${contra.length ? ` Dagegen: ${contra.join(", ")}.` : ""}`),
+      others.length ? el("small", {}, `Auch möglich: ${others.map((player) => player.name).join(", ")}.`) : null));
+}
+
+function suggestionList(data) {
+  const changes = data.places.filter((place) => place.better.length);
+  const stuck = data.places.filter((place) => !place.current_available && !place.better.length);
+  const often = new Map();
+  for (const place of changes) often.set(place.better[0].name, (often.get(place.better[0].name) || 0) + 1);
+  const twice = [...often].filter(([, count]) => count > 1).map(([name]) => name);
+  return [
+    changes.length ? el("ul", { class: "changes" }, changes.map(suggested)) : el("p", {}, "Deine Startelf passt. Aus deinem Kader drängt sich niemand klar auf."),
+    stuck.length ? el("p", {}, `Kein Ersatz gefunden für: ${stuck.map((place) => `${show(place.current && place.current.name)} (${position(place.position)})`).join(", ")}.`) : null,
+    twice.length ? el("p", {}, `${twice.join(", ")} steht mehrfach in der Liste, kann aber nur einen Platz übernehmen.`) : null,
+    el("p", { class: "soft" }, "Ein berechneter Vorschlag aus Sternen, Kondition, Spielpraxis und Note. Verletzte, gesperrte und verliehene Spieler sind ausgenommen, die Moral zählt nicht mit."),
+  ].filter(Boolean);
+}
+
+async function planningView() {
+  const depth = await read("planning");
+  const thin = (entry) => entry.players.length < entry.wanted;
+  const rows = [...depth.positions].sort((a, b) => a.players.length / a.wanted - b.players.length / b.wanted);
+  const gaps = rows.filter(thin).map((entry) => position(entry.position));
+  return [
+    el("h1", {}, "Kaderplanung"),
+    card(gaps.length ? `Dünn besetzt: ${gaps.join(", ")}` : "Jede Position ist doppelt besetzt",
+      table(["Position", "Besetzung", "Spieler"], rows.map((entry) => [
+        el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)),
+        el("span", { class: `tag ${entry.players.length < entry.places ? "low" : thin(entry) ? "fair" : "good"}` }, `${entry.players.length} von ${entry.wanted}`),
+        el("ul", { class: "cover" }, entry.players.map((player) => el("li", {}, el("strong", {}, player.name),
+          el("small", {}, [stars(player.stars), `${show(player.age)} Jahre`, player.injured ? "verletzt" : null, player.borrowed ? "nur geliehen" : null].filter(Boolean).join(", ")))))])),
+      el("p", { class: "soft" }, "Gewünscht sind zwei Spieler pro Platz in deiner Taktik. Gezählt wird, wer höchstens einen Stern hinter der Stammbesetzung liegt. Ein Spieler kann bei mehreren Positionen zählen."),
+      askButton("In Claude fragen, wo du verstärken solltest", "Auf welchen Positionen ist mein Kader zu dünn besetzt und worauf sollte ich bei Verstärkungen achten?")),
+    card("Kandidaten von anderen Vereinen", el("p", {}, "Neue Spieler und Mitarbeiter kann der Co-Trainer noch nicht vorschlagen. Dafür fehlt ein Weg, der deine Suche im Spiel nicht verändert.")),
+  ];
+}
+
 function problem(error) {
   const missing = error.status === 503 || error.status === undefined;
   return [
@@ -298,7 +364,7 @@ function problem(error) {
   ];
 }
 
-const SECTIONS = { start, kader: squadView, spiele: matchesView, training: trainingView };
+const SECTIONS = { start, kader: squadView, spiele: matchesView, training: trainingView, planung: planningView };
 const ask = document.getElementById("ask");
 let drawing = 0;
 async function draw() {

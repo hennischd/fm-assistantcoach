@@ -14,7 +14,7 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 
 - `plugin/`: läuft im Spiel, geladen von BepInEx, und beantwortet nur lesende Anfragen auf `localhost:5127`.
 - `server/`: MCP-Server für Claude. Er kennt weder Betriebssystem noch Spielinterna außer den Namen der Eigenschaften.
-  Dazu gehört die lokale Seite (`web.py`, `page/`), die dieselben Daten ohne KI im Browser zeigt.
+  Dazu gehört die lokale Seite (`web.py`, `page/`), die dieselben Daten ohne KI im Browser zeigt und daraus Aufstellungsvorschläge und dünn besetzte Positionen berechnet (`planning.py`).
 - `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
 
 Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`,

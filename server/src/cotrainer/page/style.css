@@ -148,6 +148,13 @@ tbody tr:nth-child(even) { background: var(--row); }
 
 footer.bar { justify-content: space-between; padding-top: 12px; padding-bottom: 32px; }
 
+.changes { margin-bottom: 14px; }
+.changes li { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: start; padding: 11px 0; border-top: 1px solid var(--line); }
+.changes li:first-child { border-top: 0; padding-top: 0; }
+.changes .spot { text-align: center; padding-inline: 4px; }
+.changes strong, .changes small, .cover small { display: block; }
+.cover { display: flex; flex-wrap: wrap; gap: 8px 28px; white-space: normal; }
+
 /* Flutlicht: the stadium stands still while the page moves over it. */
 [data-look="flutlicht"] body::before { content: ""; position: fixed; z-index: -1; inset: 70px 0 0; background: url(/stadium.webp) 50% 0 / cover; }
 [data-look="flutlicht"] .card, [data-look="flutlicht"] footer :is(button, fieldset) { background: var(--card); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
