@@ -103,6 +103,7 @@ async function start() {
         recent.length ? card("Letzte Spiele", el("ul", { class: "results" }, recent.map((match) => el("li", {}, score(match), el("strong", {}, show(match.opponent)), el("small", {}, match.friendly ? "Testspiel" : show(match.competition)))))) : null),
       el("div", {},
         later("Besser aufstellen", "planning", suggestionList, ["tactic", "training"]),
+        later("Schonen", "workload", spareList, ["tactic", "training"]),
         card("Fällt aus", injured.length || banned.length ? el("ul", { class: "people" },
           injured.map((player) => el("li", {}, el("strong", {}, player.name), el("span", {}, show(player.injury.expected_absence)), el("small", {}, show(player.injury.description)))),
           banned.flatMap((player) => player.bans.map((ban) => el("li", {}, el("strong", {}, player.name), el("span", {}, `${show(ban.matches_remaining)} Spiele`), el("small", {}, `Gesperrt: ${show(ban.scope)}`))))) : el("p", {}, "Keine Verletzten und keine Sperren.")),
@@ -296,6 +297,7 @@ async function matchesView() {
         ? `${counted.length} Spiele, ${decimal(points / counted.length)} Punkte pro Spiel. Erwartete Tore (xG) pro Spiel: ${mean("xg_for")} für dich, ${mean("xg_against")} für den Gegner.${counted.length < 8 ? " Bei so wenigen Spielen ist das nur eine Tendenz." : ""}`
         : "In dieser Saison noch kein Pflichtspiel. Testspiele sagen wenig über deine Taktik."),
       askButton("In Claude fragen, was du ändern kannst", "Wie effektiv ist meine Taktik bisher und was sollte ich ändern?")),
+    later("Was die Patches für deine Taktik bedeuten", "patches", patchView),
     card("Alle Ergebnisse", matches.played.length ? table(["Gegner", "Datum", "Wettbewerb", "Ergebnis", "xG", "Schüsse"],
       [...matches.played].reverse().map((match) => [
         `${show(match.opponent)} (${match.venue === "home" ? "H" : "A"})`, day(match.date), match.friendly ? "Testspiel" : show(match.competition),
@@ -310,11 +312,58 @@ function week(plan) {
     entry.sessions.map((name) => el("span", { class: name === "Pause" ? "rest" : "" }, show(name)))))));
 }
 
+const LEVELS = { rest: ["Pause", "low"], ease: ["Schonen", "low"], watch: ["Beobachten", "fair"], match_practice: ["Spielpraxis", "fair"] };
+const urgent = (check) => check.players.filter((player) => ["rest", "ease"].includes(player.level));
+const noticed = (player) => el("li", {}, nameButton(player),
+  el("span", { class: `tag ${LEVELS[player.level][1]}` }, LEVELS[player.level][0]),
+  el("small", {}, `${player.reasons.join(". ")}. ${player.advice}`));
+
+function spareList(check) {
+  const players = urgent(check);
+  return players.length ? el("ul", { class: "people" }, players.map(noticed)) : el("p", {}, "Niemand ist gerade überlastet.");
+}
+
+function workloadView(check) {
+  const { many_minutes: many, tired, rusty, short_break_days: days } = check.limits;
+  const short = check.breaks.filter((entry) => entry.short);
+  return [
+    check.players.length ? el("ul", { class: "people" }, check.players.map(noticed)) : el("p", {}, "Kein Spieler fällt auf."),
+    el("h3", {}, "Pausen zwischen den Spielen"),
+    el("p", {}, short.length ? short.map((entry) => `Vor dem Spiel gegen ${show(entry.opponent)} am ${day(entry.to)} liegen nur ${entry.days} Tage.`).join(" ") : "Zwischen den nächsten Spielen liegt genug Zeit."),
+    el("h3", {}, "Trainingsplan"),
+    check.plan === null ? el("p", {}, "Die Einheiten in deinem Plan versteht der Co-Trainer in dieser Spielsprache nicht.")
+      : check.plan.length ? el("ul", { class: "people" }, check.plan.map((entry) => el("li", {}, el("strong", {}, show(entry.problem)), el("span", {}, day(entry.date)), el("small", {}, `${entry.sessions && entry.sessions.length ? `Geplant: ${[entry.sessions].flat().join(", ")}. ` : ""}${show(entry.advice)}`))))
+        : el("p", {}, "Am Plan ist nichts auffällig."),
+    el("p", { class: "soft" }, `Die Grenzen sind Richtwerte des Co-Trainers, nicht des Spiels: ab ${many} Minuten in 14 Tagen, unter ${tired} % Kondition, unter ${rusty} % Spielpraxis ohne Einsatz oder weniger als ${days} Tage zwischen zwei Spielen.`),
+  ];
+}
+
+// Names a player with position or role in the game's keys, e.g. "Anna Muster (DR)".
+const touched = (text) => text.replace(/ \((\w+)\)$/, (_, key) => (POSITIONS[key] ? ` (${POSITIONS[key]})` : ""));
+
+function patchView(check) {
+  const latest = check.checked[0];
+  const item = (entry) => el("li", {},
+    el("strong", {}, entry.change), el("span", {}, `Patch ${entry.version}`),
+    el("small", {}, `Betrifft bei dir: ${entry.touches.map(touched).join(", ")}.`),
+    el("small", {}, `Einschätzung des Co-Trainers: ${entry.check}`));
+  const [open, fine] = ["check", "helps"].map((effect) => check.changes.filter((entry) => entry.effect === effect));
+  return [
+    check.newer_than_known ? el("p", {}, `Dein Spiel läuft mit ${show(check.game_version)}. Diese Version kennt der Co-Trainer noch nicht, ausgewertet ist nur bis ${latest.version}.`) : null,
+    open.length ? el("h3", {}, "Das solltest du prüfen") : null, open.length ? el("ul", { class: "people" }, open.map(item)) : null,
+    fine.length ? el("h3", {}, "Das hilft deiner Taktik") : null, fine.length ? el("ul", { class: "people" }, fine.map(item)) : null,
+    check.changes.length ? null : el("p", {}, "Keine der bekannten Änderungen betrifft deine Taktik."),
+    el("p", { class: "soft" }, "Die Änderungen stammen aus den Ankündigungen von Sports Interactive, hier in eigenen Worten. Quellen: ",
+      check.checked.flatMap((entry, i) => [i ? ", " : "", el("a", { href: entry.source, target: "_blank", rel: "noopener noreferrer" }, `${entry.version} vom ${day(entry.date)}`)]), "."),
+  ].filter(Boolean);
+}
+
 async function trainingView() {
   const training = await read("training");
   const rated = [...training.players].sort((a, b) => (a.training_rating ?? 99) - (b.training_rating ?? 99));
   return [
     el("h1", {}, "Training"),
+    later("Belastung prüfen", "workload", workloadView),
     training.weeks.map((entry, i) => card(i ? "Nächste Woche" : "Diese Woche", week(entry))),
     card("Spieler, schwächste Trainingsnote zuerst",
       askButton("In Claude fragen, wo du nachsteuern solltest", "Wie gut ist mein Training und wo muss ich nachsteuern?"),

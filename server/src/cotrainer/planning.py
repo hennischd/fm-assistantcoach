@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from . import condition, game, lineup, tactics
+from . import condition, game, lineup, tactics, workload
 from .bridge import Bridge
 
 # A change has to promise at least this much, in stars, or it's noise.
@@ -38,7 +38,7 @@ def _suggestions(places: Places, players: Players) -> list[dict[str, Any]]:
             better = []
         on_par = [
             option for option in options
-            if option not in better and available and current["score"] is not None and option["score"] is not None
+            if option not in better and not players[option["id"]]["much_played"] and available and current["score"] is not None and option["score"] is not None
             and option["score"] >= current["score"] - ON_PAR]
         result.append({
             "position": place["position"],
@@ -123,6 +123,8 @@ def _read(bridge: Bridge) -> tuple[Places, Players]:
             "loaned_out": loaned_out,
             "borrowed": bool(player["on_loan"] and not loaned_out),
             "injured": injured,
+            # Nobody to rotate in: the workload check says to spare them.
+            "much_played": (workload.minutes_played(state.get("match_load")) or 0) >= workload.MANY_MINUTES,
             "available": not (loaned_out or injured or state.get("bans")),
         }
     return places, players

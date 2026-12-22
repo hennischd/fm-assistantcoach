@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
 
-from . import coaching, condition, game, history, matches, planning, staff, tactics, training
+from . import coaching, condition, game, history, matches, patches, planning, staff, tactics, training, workload
 from .bridge import Bridge, BridgeError
 
 PORT = 5128
@@ -41,6 +41,8 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/key-attributes": staff.key_attributes,
     "/api/training-stars": coaching.training_stars,
     "/api/best-assignment": coaching.best_assignment,
+    "/api/workload": workload.workload_check,
+    "/api/patches": patches.patch_check,
     "/api/record": _record,
 }
 _PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {

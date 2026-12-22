@@ -90,3 +90,10 @@ def test_names_who_is_on_par(career):
     career([person(1), person(2), person(3)], [(1, "ST")], [{1: 3, 2: 3, 3: 2}])
     place = planning.planning(None)["places"][0]
     assert (place["better"], [p["id"] for p in place["on_par"]]) == ([], [2])
+
+
+def test_rotates_in_nobody_who_has_played_a_lot(career, monkeypatch):
+    career([person(1), person(2)], [(1, "ST")], [{1: 3, 2: 3}])
+    monkeypatch.setattr(condition, "squad_condition", lambda bridge: {"players": [
+        {"id": 2, "injury": None, "bans": [], "match_load": "3 Spiele (267/270 Minuten) in letzten 14 Tagen"}]})
+    assert planning.planning(None)["places"][0]["on_par"] == []
