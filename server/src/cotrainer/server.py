@@ -5,7 +5,8 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, matches, patches, planning, player, profile, staff, tactics, training, workload)
+    club, coaching, condition, game, history, league, matches, opponent, patches, planning, player, profile, scouting, staff, tactics,
+    training, workload)
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -137,8 +138,102 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_get_rival_squad(team: str) -> dict[str, Any]:
         """The squad of another club in the user's league, by name or a clear part of it: age, positions, average rating, value and how
-        well the scouts know each player."""
+        well the scouts know each player, what they recommend and their stars."""
         return league.rival_squad(bridge, team)
+
+    @server.tool()
+    def fm_get_rival_player(team: str, name: str) -> dict[str, Any]:
+        """One player of another club in the user's league with the attributes the scouts know. A range such as "9-12" means
+        that they aren't sure."""
+        return league.rival_player(bridge, team, name)
+
+    @server.tool()
+    def fm_get_rival_matches(team: str) -> dict[str, Any]:
+        """The matches of another club in the user's league this season with score, xG, possession and shots, and its next ones."""
+        return league.rival_matches(bridge, team)
+
+    @server.tool()
+    def fm_get_league_performance() -> dict[str, Any]:
+        """All clubs of the user's league by their averages per league match: goals, xG, possession and shots for and against, best
+        xG difference first. With few matches chance decides: say how many there are."""
+        return league.performance(bridge)
+
+    @server.tool()
+    def fm_get_cups() -> dict[str, Any]:
+        """The user's cups: the current round with all its ties. A score of null means not played yet."""
+        return league.cup(bridge)
+
+    @server.tool()
+    def fm_get_competitions() -> dict[str, Any]:
+        """The competitions the user's team is in, and the playable leagues of this career by country."""
+        return league.competitions(bridge)
+
+    @server.tool()
+    def fm_get_inbox(limit: int = 20) -> dict[str, Any]:
+        """The newest messages of the inbox with date, title, sender and whether the user has read them. Only titles, not the text."""
+        return league.inbox(bridge, limit)
+
+    @server.tool()
+    def fm_get_other_team(team: str) -> dict[str, Any]:
+        """The squad of the club's second or youth team, by name or a clear part of it such as "U19"."""
+        return club.other_team(bridge, team)
+
+    @server.tool()
+    def fm_get_season_statistics() -> dict[str, Any]:
+        """The first team's competitive season so far: appearances, minutes, goals, assists, xG, xA, yellow cards, average rating."""
+        return player.season(bridge)
+
+    @server.tool()
+    def fm_get_scouting_results() -> dict[str, Any]:
+        """What the user's scouts have found: every player of the scouting centre with recommendation, stars, value, wage demand,
+        best position and role, pros and cons, and whether they'd come. stars run from 0 to 5 measured against the user's squad;
+        while the scouts aren't sure they are the middle of a range. interest says whether the player would join."""
+        return scouting.found(bridge)
+
+    @server.tool()
+    def fm_get_recruitment_focuses() -> dict[str, Any]:
+        """The scouts' assignments: area, ages, who works on them, whom they recommend, and what the game advises."""
+        return scouting.focuses(bridge)
+
+    @server.tool()
+    def fm_recommend_players(position: str | None = None, include_league: bool = True, limit: int = 3) -> dict[str, Any]:
+        """Players who would be no worse than the present holder of each place in the user's tactic. position narrows it to one,
+        such as "DC" or "AMR". Takes about half a minute with the league, a few seconds without.
+
+        from_scouts: players the scouts brought up. stars_here are the game's stars for this place's role in both phases, directly
+        comparable with holder_stars. from_league: players of the other clubs in the league, picked by key attributes; stars are
+        their overall stars, only a rough comparison. They needn't be for sale.
+        key_attributes_met of key_attributes reach the level of the user's own best players; below names the others.
+        within_transfer_budget compares the upper end of the value with the budget; null if there is no figure. For wages see
+        fm_get_club_finances, for interest and pros and cons fm_get_scouting_results. An empty list means nobody known is better,
+        not that nobody exists: the game's whole player search isn't read. missing_roles: roles whose key attributes aren't known yet,
+        there from_league stays empty.
+        """
+        return scouting.recommendations(bridge, position, include_league, limit)
+
+    @server.tool()
+    def fm_get_opponent_report() -> dict[str, Any]:
+        """The scouts' report on the next opponent: assessment, strengths, weaknesses, key player, expected formation and style.
+        Only readable while the user's team plays away next."""
+        return opponent.report(bridge)
+
+    @server.tool()
+    def fm_get_goal_analysis() -> dict[str, Any]:
+        """How the user's goals and those against came about: minutes, places, kinds of shots and assists, the analysts' findings,
+        and the formations used and faced. Friendlies are in it."""
+        return opponent.analysis(bridge)
+
+    @server.tool()
+    def fm_get_tactic_effectiveness() -> dict[str, Any]:
+        """The game's own rating of the user's first tactic slot in per cent: players' ability and suitability, their buy-in, how
+        well they understand each part (from training and from matches), and readiness for the next match, with advice where
+        there is any. in_use is false if the user plays another slot now."""
+        return tactics.effectiveness(bridge)
+
+    @server.tool()
+    def fm_get_team_sheet() -> dict[str, Any]:
+        """The eleven and the bench as set now."""
+        return tactics.bench(bridge)
 
     @server.tool()
     def fm_get_upcoming() -> dict[str, Any]:
@@ -171,7 +266,10 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """How a player of the user's squad develops: the coaches' progress report, visible attributes and own training.
 
         improvement_level is the arrow on the player's profile: 1 slightly up, -1 slightly down, 0 none. The game may use
-        larger numbers for steeper arrows. training is null for a player out on loan.
+        larger numbers for steeper arrows. training is null for a player out on loan. feet and positions have a level from 1 (not at
+        all) to 6 (best). ability_stars and potential_stars are the coaches' view as a range from 0 to 5. focus lists the
+        attribute_ids the additional focus trains, focus_options what else could be trained. The game doesn't say how much a
+        focus brings. Without first-team status feet, traits, stars and focus are missing.
         player_id comes from fm_get_managed_squad.
         """
         return condition.player_development(bridge, player_id)

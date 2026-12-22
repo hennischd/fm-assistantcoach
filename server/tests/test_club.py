@@ -131,7 +131,7 @@ def test_league(career):
     assert {"MainStageIndex:0", "SubStageIndex:-1", "SubSubStageIndex:-1", "Year:0"} <= set(requests[-1][1]["ctx"])
     assert league.rival_squad(bridge, "union")["players"][0]["scouting_knowledge"] == "Umfassend"
     # Another club's team must never be passed to the game as the team in question.
-    assert all("ref" not in query for _, query in requests[-2:])
+    assert {ref for _, query in requests[-2:] for ref in query.get("ref", [])} == {"team:Team"}
     for name, message in (("bay", "Several clubs"), ("Schalke", "No club"), (" ", "No club")):
         with pytest.raises(BridgeError, match=message):
             league.rival_squad(bridge, name)

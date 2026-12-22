@@ -125,8 +125,8 @@ def _fixture(index: int, raw: dict[str, Any], team_id: int | None) -> dict[str, 
     # An unplayed match answers with filler (-1 goals, 50% possession), so its numbers are left out.
     if result["played"]:
         for field, path in _SIDED.items():
-            result[f"{field}_for"] = _number(raw.get(us + path))
-            result[f"{field}_against"] = _number(raw.get(them + path))
+            result[f"{field}_for"] = number(raw.get(us + path))
+            result[f"{field}_against"] = number(raw.get(them + path))
     return result
 
 
@@ -137,7 +137,7 @@ def _on_match(index: int, home: bool | None = None) -> list[tuple[str, Any]]:
 
 def _stats(bridge: Bridge, index: int, home: bool) -> dict[str, Any]:
     answer = bridge.get("/get", [*_on_match(index, home), ("base", f"{_LIST}[{index}]"), ("props", "Stats")])
-    stats = {name: _number(value) for name, value in (answer["values"].get("Stats") or {}).items()}
+    stats = {name: number(value) for name, value in (answer["values"].get("Stats") or {}).items()}
     stats.pop("AverageRating", None)  # the same as AverageRatingFloat, times 100
     return stats
 
@@ -174,12 +174,12 @@ def _players(bridge: Bridge, index: int, home: bool, lineup: dict[int, dict[str,
             "rating": values.rating(line.get("TotalRating")),
             # The game keeps positions and roles for the user's starters only.
             **({"started": place in lineup, **lineup.get(place, {})} if lineup else {}),
-            **{field: _number(line.get(path)) for field, path in _PLAYER_STATS.items()},
+            **{field: number(line.get(path)) for field, path in _PLAYER_STATS.items()},
         })
     return players
 
 
-def _number(value: Any) -> Any:
+def number(value: Any) -> Any:
     """Goals come as text and decimals with float noise."""
     if isinstance(value, float):
         return round(value, 2)

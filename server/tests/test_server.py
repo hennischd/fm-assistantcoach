@@ -110,7 +110,10 @@ def test_tools_over_mcp(fake):
         "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
         "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes",
         "fm_get_training_stars", "fm_estimate_new_coach", "fm_find_coaches", "fm_suggest_coach_assignments",
-        "fm_check_workload", "fm_check_patches", "fm_get_search_profiles"}
+        "fm_check_workload", "fm_check_patches", "fm_get_search_profiles", "fm_get_rival_player", "fm_get_rival_matches",
+        "fm_get_league_performance", "fm_get_cups", "fm_get_competitions", "fm_get_inbox", "fm_get_other_team", "fm_get_season_statistics",
+        "fm_get_scouting_results", "fm_get_recruitment_focuses", "fm_recommend_players", "fm_get_opponent_report", "fm_get_goal_analysis",
+        "fm_get_tactic_effectiveness", "fm_get_team_sheet"}
     assert not result.is_error
 
 
@@ -311,6 +314,8 @@ def test_development_and_happiness(fake):
               "HappinessNegatives": [{"Name": "Gegen den Trainer"}], "HappinessClub": {"ProsList": ["–"], "Description": "Gut"}}
 
     def get(q):
+        if "list" in q:
+            return 200, {"items": []}
         # The first list doesn't hold the player: only the second does.
         return (200, row(player)) if q["base"] == ["Team.FilteredPlayers[UniqueId=7]"] else (404, "No such item")
 
@@ -332,7 +337,7 @@ def test_player_on_loan_shows_no_stand_ins(fake):
     away = {"UniqueId": 7, "PlayerTraining.TrainingPosition": None, role: {"PropertyValue": 0, "DisplayValue": "Flügelspieler"},
             "CanViewPlayingTimeInfo": False, "ExpectedVsPromisedPlayingTimeText": "Unterschreitet",
             "HappinessTraining": {"Severity": -111, "Description": "-"}}
-    answers["/get"] = lambda q: (200, row(away, pending=left_open))
+    answers["/get"] = lambda q: (200, {"items": []} if "list" in q else row(away, pending=left_open))
     development = condition.player_development(bridge, 7)
     assert development["training"] is None
     assert "unanswered" not in development
@@ -345,7 +350,7 @@ def test_goalkeepers_get_their_own_attributes(fake):
     bridge, answers, _ = fake
     keeper = {"UniqueId": 1, "PlayerTraining.ProgressReport.IsGoalkeeper": True, "AttributesGoalkeeping": [
         {"AttributeTypeInfo": {"Name": "Reflexe"}, "AttributeValues": {"AttributeMinValue": 17, "AttributeMaxValue": 17}}]}
-    answers["/get"] = lambda q: (200, row(keeper))
+    answers["/get"] = lambda q: (200, {"items": [row(keeper)]} if "list" in q else row(keeper))
     assert condition.player_development(bridge, 1)["attributes"]["goalkeeping"][0]["value"] == 17
 
 
