@@ -1408,13 +1408,45 @@ function problem(error) {
   ];
 }
 
+const example = (player) => (player.example === null ? show(player.personality) : el("span", { class: `tag ${level(player.example, 4, 2)}` }, show(player.personality)));
+
+// Who pulls whom up or down, one line for each young player.
+function mentoringGroup({ name, players, influences, score }, i) {
+  const said = [...new Set(influences.map(({ to }) => to))].flatMap((to) => ["better", "worse"].map((effect) => {
+    const from = players.filter((player) => influences.some((influence) => influence.from === player.name && influence.to === to && influence.effect === effect));
+    return from.length ? el("li", { class: effect === "better" ? "good" : "low" }, t(`mentoring.${effect}`, { from: together(from.map((player) => player.name)), to, count: from.length })) : null;
+  }).filter(Boolean));
+  return card(name || t("mentoring.group", { number: i + 1 }),
+    el("ul", { class: "people" }, players.map((player) => el("li", {}, nameLink(player), example(player),
+      el("small", {}, [t("planning.age", { count: player.age }), player.standing ? t(`mentoring.standing.${player.standing}`) : null, player.social_group ? t(`mentoring.social.${player.social_group}`) : null, player.borrowed ? t("planning.borrowed") : null].filter(Boolean).join(", "))))),
+    said.length ? el("ul", { class: "verdict" }, said) : el("p", {}, t("mentoring.no_effect")),
+    el("p", { class: "soft" }, t("mentoring.score", { score: decimal(score) })));
+}
+
+async function mentoringView() {
+  const found = await read("mentoring");
+  const note = (key, names) => (names.length ? el("p", {}, t(`mentoring.${key}`, { players: together(names) })) : null);
+  const here = found.players.filter((player) => player.standing);
+  return [
+    card(t("mentoring.title"), el("p", {}, t(found.suggested.length ? "mentoring.compare" : "mentoring.none", { suggested: decimal(found.score_suggested), present: decimal(found.score_present) })),
+      ...[note("without", found.young_without_group), note("already", found.good_example_already), note("unknown", found.unknown_personalities)].filter(Boolean), el("p", { class: "soft" }, t("mentoring.basis"))),
+    el("div", { class: "grid two" }, found.suggested.map(mentoringGroup)),
+    el("h2", { class: "between" }, t("mentoring.present")),
+    found.present.length ? el("div", { class: "grid two" }, found.present.map(mentoringGroup)) : card(null, el("p", {}, t("mentoring.no_present"))),
+    card(t("mentoring.everyone"), table([t("common.player"), t("squad.age"), t("mentoring.personality"), t("mentoring.example"), t("mentoring.hierarchy"), t("mentoring.social_group"), t("mentoring.effect_now")],
+      here.map((player) => [nameLink(player), player.age, example(player), by(player.example, player.example === null ? EMPTY : t("mentoring.of_five", { value: player.example })),
+        by(["other", "influential", "highly influential", "team leader"].indexOf(player.standing), t(`mentoring.standing.${player.standing}`)), t(`mentoring.social.${player.social_group}`),
+        by(["none", "minor", "average", "significant"].indexOf(player.effect_now), player.effect_now ? t(`mentoring.effects.${player.effect_now}`) : EMPTY)]))),
+  ];
+}
+
 // The game's own menu, with the screens the co-trainer has something for.
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, contracts: contractsView, loans: loansView },
   tactics: { overview: tacticView, matches: matchesView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, search: searchView, hiring: hiringView },
-  training: { overview: trainingView, individual: individualView, coaches: coachesView },
+  training: { overview: trainingView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, staff: staffView },
 };
 const address = (menu, screen) => (screen === "overview" ? `#${menu}` : `#${menu}/${screen}`);
