@@ -29,6 +29,7 @@ def test_names_what_a_change_touches(check):
     found = touched(check(defensive_line="HigherDefensiveLine"))
     assert found["Defensive"] == ["P4 (DM)"]
     assert found["Außenverteidiger"] == ["Hohe Abwehrlinie", "P1 (DL)"]
+    assert found["Beim"] == ["P1 (DL)"]
     # Two centre backs only, and no central attacking midfielder.
     assert "Innenverteidiger" not in found and "Offensive" not in found
 
