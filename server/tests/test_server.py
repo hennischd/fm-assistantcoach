@@ -364,21 +364,23 @@ def test_goalkeepers_get_their_own_attributes(fake):
 
 def test_staff(fake):
     bridge, answers, requests = fake
-    coach = {"UniqueId": 1, "Name": "Greiber", "IsPlayer": False, "CoachingBadges": {"CoachingBadgeString": "Pro-Lizenz"},
+    coach = {"UniqueId": 1, "Name": "Greiber", "CoachingBadges": {"CoachingBadgeString": "Pro-Lizenz"},
              "FullContract.Wage": {"DisplayValue": "2,9K €/W.", "SortValue": 2471},
-             "GoalkeepingCoachingAttribute": {"Name": "Torhüter", "PropertyValue": 14, "DisplayString": "Gut"}}
+             "GoalkeepingCoachingAttribute": {"Name": "Torhüter", "PropertyValue": 14, "DisplayString": "Gut"},
+             "NegotiatingAttribute": {"PropertyValue": 0}}
 
     def get(q):
         if "list" in q:
-            return 200, {"items": [row(coach), row({"UniqueId": 2, "IsPlayer": True})]}
+            return 200, {"items": [row(coach), row({"UniqueId": 2, "JobString": "Trainer / Spieler"})]}
         return 200, row({"StaffMedicalSubGroup.Count": 11, "StaffMedicalSubGroup.MaxValue": 12,
                          "StaffMedicalSubGroup.LongString": "1 unbesetzte Stelle"})
 
     answers["/get"] = get
     result = staff.club_staff(bridge)
     assert result["departments"]["medical"] == {"count": 11, "allowed": 12, "vacancies": "1 unbesetzte Stelle"}
-    assert result["count"] == 1
+    assert result["count"] == 2
     person = result["staff"][0]
+    assert person["attributes"]["negotiating"] is None
     assert (person["badges"], person["wage"], person["attributes"]["goalkeeping"]) == ("Pro-Lizenz", "2,9K €/W.", 14)
-    assert staff.staff_shortlist(bridge)["count"] == 1
+    assert staff.staff_shortlist(bridge)["count"] == 2
     assert requests[-1][1]["ctx"] == ["Type:8"]

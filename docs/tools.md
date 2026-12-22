@@ -88,7 +88,8 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
 
 - Eigene Mitarbeiter mit Aufgabe, Vertrag und sichtbaren Attributen lesen (`fm_get_club_staff`, aus Stufe 5 vorgezogen).
 - Kandidaten von der Mitarbeiter-Merkliste des Spiels lesen und je Aufgabe vergleichen (`fm_get_staff_shortlist`).
-- Offen: die freie Mitarbeitersuche. Ihre Trefferliste war im Spiel zu lesen, aber nicht verlässlich.
+- Offen: die freie Mitarbeitersuche. Ihre Trefferliste (`HumanPersonSearch.PersonList`, `Type:2`) war zu lesen, wechselte aber
+  nach Abfragen anderer Typen von Mitarbeitern zu Spielern, auch auf dem Bildschirm im Spiel. Bis das geklärt ist, keine Typen mischen.
 
 ## Stufe 4: Liga und Gegner
 

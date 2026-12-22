@@ -30,7 +30,8 @@ _FIELDS = {
     "wage": "FullContract.Wage",
 }
 _DEPARTMENTS = {"coaching": "StaffCoachingSubGroup", "recruitment": "StaffRecruitmentSubGroup", "medical": "StaffMedicalSubGroup"}
-# Which list the game's person search holds; 8 is the staff shortlist.
+# Which list the game's person search holds; 8 is the staff shortlist. Don't read other types along with it: mixing them
+# seems to change what the search screens in the game show.
 _STAFF_SHORTLIST = "Type:8"
 
 
@@ -54,10 +55,9 @@ def staff_shortlist(bridge: Bridge) -> dict[str, Any]:
 
 
 def _people(bridge: Bridge, path: str, contexts: list[tuple[str, Any]] | None = None) -> dict[str, Any]:
-    wanted = ["IsPlayer", *_FIELDS.values(), *(f"{name}Attribute" for name in ATTRIBUTES.values())]
+    wanted = [*_FIELDS.values(), *(f"{name}Attribute" for name in ATTRIBUTES.values())]
     params = [("root", "Human"), ("list", path), ("contexts", True), ("props", ",".join(wanted)), *(contexts or [])]
-    # The game may hand out players for a staff list, depending on the screen that was open.
-    items = [item for item in bridge.get("/get", params)["items"] if item["values"].get("IsPlayer") is not True]
+    items = bridge.get("/get", params)["items"]
     result: dict[str, Any] = {"count": len(items), "staff": [_person(item["values"]) for item in items]}
     unanswered = Counter(name for item in items for name in open_properties(item))
     if unanswered:
@@ -71,7 +71,8 @@ def _person(raw: dict[str, Any]) -> dict[str, Any]:
     person["wage"] = _shown(person["wage"], "DisplayValue")
     person = {field: values.text(value) if isinstance(value, str) else value for field, value in person.items()}
     person["attributes"] = {
-        field: (raw.get(f"{path}Attribute") or {}).get("PropertyValue") for field, path in ATTRIBUTES.items()}
+        # Attributes start at 1: 0 is the game's "no value", not a bad one.
+        field: (raw.get(f"{path}Attribute") or {}).get("PropertyValue") or None for field, path in ATTRIBUTES.items()}
     return person
 
 
