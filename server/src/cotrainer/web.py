@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
 
-from . import condition, game, history, matches, planning, staff, tactics, training
+from . import coaching, condition, game, history, matches, planning, staff, tactics, training
 from .bridge import Bridge, BridgeError
 
 PORT = 5128
@@ -39,6 +39,7 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/planning": planning.planning,
     "/api/staff": staff.club_staff,
     "/api/key-attributes": staff.key_attributes,
+    "/api/training-stars": coaching.training_stars,
     "/api/record": _record,
 }
 _PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {
@@ -75,9 +76,22 @@ class _Handler(BaseHTTPRequestHandler):
             if not player_id.isdecimal():
                 return self._json(400, {"error": "id is missing"})
             return self._read(lambda bridge: _PLAYER_READS[url.path](bridge, int(player_id)))
+        if url.path == "/api/new-coach":
+            return self._new_coach(urllib.parse.parse_qs(url.query))
         if url.path in _READS:
             return self._read(_READS[url.path])
         return self._json(404, {"error": "Not found"})
+
+    def _new_coach(self, query: dict[str, list[str]]) -> None:
+        """Attributes as numbers by name, the areas to coach and optionally who leaves for the new coach."""
+        leaving = query.get("leaving", [None])[0]
+        areas = query.get("area")
+        attributes = {name: query[name][0] for name in staff.ATTRIBUTES if name in query}
+        numbers = [*attributes.values(), *([leaving] if leaving else [])]
+        if not all(number.isdecimal() for number in numbers) or not set(areas or ()) <= coaching.AREAS.keys():
+            return self._json(400, {"error": "Attributes have to be numbers and areas have to exist"})
+        return self._read(lambda bridge: coaching.with_new_coach(
+            bridge, {name: int(value) for name, value in attributes.items()}, areas, int(leaving) if leaving else None))
 
     def _read(self, read: Callable[[Bridge], dict[str, Any]]) -> None:
         try:

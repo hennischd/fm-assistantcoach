@@ -64,7 +64,7 @@ button:hover { background: var(--row); }
 button.strong { border-color: transparent; background: var(--accent); color: var(--on-accent); }
 button.strong:hover { filter: brightness(1.1); }
 button.plain { padding: 0; border: 0; text-align: left; text-decoration: underline; text-decoration-color: var(--soft); text-underline-offset: 4px; }
-input[type="text"], input[type="search"], select { width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--field); color: var(--field-ink); font: inherit; }
+input[type="text"], input[type="search"], input[type="number"], select { width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--field); color: var(--field-ink); font: inherit; }
 input::placeholder { color: inherit; opacity: .68; }
 input[type="search"], select { display: block; max-width: 420px; margin: 6px 0 18px; border-color: var(--soft); }
 
@@ -172,6 +172,12 @@ footer.bar { justify-content: space-between; padding-top: 12px; padding-bottom: 
 .changes strong, .changes small, .cover small { display: block; }
 .keys { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .keys li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; }
+.newcoach { margin-bottom: 26px; }
+.numbers, .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px 18px; margin-bottom: 18px; }
+.numbers { max-width: 1080px; }
+.numbers label, .choices label { display: flex; flex-direction: column; justify-content: end; gap: 6px; font-size: 15px; }
+.choices { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.choices select { margin: 0; max-width: none; }
 .cover { display: flex; flex-wrap: wrap; gap: 8px 28px; white-space: normal; }
 
 /* Flutlicht: the stadium stands still while the page moves over it. */

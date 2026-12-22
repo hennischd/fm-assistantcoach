@@ -93,3 +93,10 @@ def test_keeps_a_snapshot_and_shows_what_changed(page, monkeypatch):
 def test_refuses_other_names_and_paths(page):
     assert page("/api/status", Host="evil.example")[0] == 403
     assert page("/../web.py")[0] == 404
+
+
+def test_hands_a_new_coach_to_the_estimate(page, monkeypatch):
+    monkeypatch.setattr(web.coaching, "with_new_coach", lambda bridge, *given: {"given": given})
+    status, body = page("/api/new-coach?attacking=15&tactical=12&area=fitness&leaving=7")
+    assert (status, json.loads(body)["given"]) == (200, [{"attacking": 15, "tactical": 12}, ["fitness"], 7])
+    assert page("/api/new-coach?attacking=x")[0] == page("/api/new-coach?area=nowhere")[0] == 400

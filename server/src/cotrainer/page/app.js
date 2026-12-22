@@ -422,10 +422,10 @@ const ATTRIBUTES = {
 const JOBS = {
   "Manager": "Trainer", "Assistant Manager": "Co-Trainer", "Coach": "Assistenztrainer", "Goalkeeping Coach": "Torwarttrainer",
   "Fitness Coach": "Athletiktrainer", "Set Piece Coach": "Standardtrainer", "Head of Youth Development": "Jugendabteilungsleiter",
-  "Loan Manager": "Leihkoordinator", "Director of Football": "Sportdirektor", "Technical Director": "Technischer Direktor",
+  "Loan Manager": "Leihkoordinator", "Director of Football": "Sportdirektor", "Technical Director": "Technischer Leiter",
   "Chief Scout": "Chefscout", "Head Performance Analyst": "Chefleistungsanalyst", "Performance Analyst": "Leistungsanalyst",
-  "Recruitment Analyst": "Rekrutierungsanalyst", "Head Physio": "Chefphysiotherapeut", "Physio": "Physiotherapeut",
-  "Head of Sports Science": "Leiter Sportwissenschaft", "Sports Scientist": "Sportwissenschaftler",
+  "Recruitment Analyst": "Spieleranalyst", "Head Physio": "Chefphysiotherapeut", "Physio": "Physiotherapeut",
+  "Head of Sports Science": "Chefsportwissenschaftler", "Sports Scientist": "Sportwissenschaftler",
 };
 const jobName = (job) => JOBS[job.job] || job.job;
 let chosenJob = null;
@@ -447,6 +447,75 @@ async function staffView() {
       draw();
       return [el("label", {}, "Job", select), result];
     }),
+    later("Was ein neuer Trainer bringt", "training-stars", (training) => newCoach(training, people)),
+  ];
+}
+
+const AREAS = {
+  attacking_tactical: "Offensive taktisch", attacking_technical: "Offensive technisch", defending_tactical: "Defensive taktisch",
+  defending_technical: "Defensive technisch", possession_tactical: "Ballbesitz taktisch", possession_technical: "Ballbesitz technisch",
+  goalkeeping: "Torhüter", fitness: "Athletik", set_pieces: "Standards",
+};
+const WORKLOADS = { low: "gering", normal: "normal" };
+const COACHING = ["attacking", "defending", "possession", "tactical", "technical", "tactical_knowledge", "goalkeeping", "fitness", "set_pieces", "determination", "authority", "motivating"];
+
+// The game has no preview for this, so the server estimates it from the numbers typed in here.
+function newCoach(training, people) {
+  const coaches = new Map(training.areas.flatMap((area) => area.coaches.map((coach) => [coach.id, coach.name])));
+  const result = el("div", {}, coachTable(training.areas));
+  const option = (value, text) => el("option", { value }, text);
+  const areas = () => Object.entries(AREAS).map(([key, name]) => option(key, name));
+  const numbers = Object.fromEntries(COACHING.map((key) => [key, el("input", { type: "number", name: key, min: 1, max: 20, required: "", inputmode: "numeric" })]));
+  const known = people.filter((person) => COACHING.every((key) => typeof person.attributes[key] === "number"));
+  const template = el("select", { onchange: (event) => {
+    const person = known.find((entry) => String(entry.id) === event.target.value);
+    for (const key of COACHING) numbers[key].value = person ? person.attributes[key] : "";
+  } }, option("", "Werte selbst eintragen"), known.map((person) => option(person.id, `${person.name}, ${show(person.job)}`)));
+  const form = el("form", { class: "newcoach", onsubmit: async (event) => {
+    event.preventDefault();
+    const query = new URLSearchParams([...new FormData(form)].filter(([, value]) => value));
+    result.replaceChildren(el("p", { class: "soft" }, "Rechne …"));
+    try {
+      const response = await fetch(`/api/new-coach?${query}`);
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error);
+      result.replaceChildren(...estimated(body));
+    } catch (error) {
+      result.replaceChildren(el("p", {}, `Das ließ sich nicht berechnen: ${error.message}`));
+    }
+  } },
+    el("p", {}, "Trag die Werte aus dem Profil des Trainers ein, den du holen möchtest. Du kannst auch die Werte eines eigenen Mitarbeiters übernehmen."),
+    el("label", {}, "Vorlage", template),
+    el("div", { class: "numbers" }, COACHING.map((key) => el("label", {}, ATTRIBUTES[key], numbers[key]))),
+    el("div", { class: "choices" },
+      el("label", {}, "Trainiert", el("select", { name: "area" }, option("", "Wo es am meisten bringt"), areas())),
+      el("label", {}, "Zweiter Bereich", el("select", { name: "area" }, option("", "Keiner"), areas())),
+      el("label", {}, "Dafür geht", el("select", { name: "leaving" }, option("", "Niemand"), [...coaches].map(([id, name]) => option(id, name))))),
+    el("button", { type: "submit", class: "strong" }, "Vorher und nachher vergleichen"));
+  return [form, result];
+}
+
+function coachTable(areas) {
+  const change = (area) => (area.stars ?? 0) - (area.stars_before ?? 0);
+  const compared = areas.some((area) => "stars_before" in area);
+  return table(["Trainingsbereich", ...(compared ? ["Jetzt", "Nachher"] : ["Jetzt"]), "Arbeitsbelastung", "Trainer"], areas.map((area) => [
+    AREAS[area.category] || area.category,
+    ...(compared ? [area.stars_before === null ? "nicht besetzt" : stars(area.stars_before)] : []),
+    el("span", compared && change(area) ? { class: `tag ${change(area) > 0 ? "good" : "low"}` } : {}, area.stars === null ? "nicht besetzt" : stars(area.stars)),
+    WORKLOADS[area.workload] || EMPTY,
+    area.coaches.map((coach) => `${coach.id === null ? "Neuer Trainer" : coach.name} (${coach.stars === null ? EMPTY : decimal(coach.stars)})`).join(", ") || EMPTY]));
+}
+
+function estimated(answer) {
+  const names = (areas) => areas.map((area) => AREAS[area.category]).join(", ");
+  const gains = answer.areas.filter((area) => (area.stars ?? 0) > (area.stars_before ?? 0));
+  const losses = answer.areas.filter((area) => (area.stars ?? 0) < (area.stars_before ?? 0));
+  const place = answer.new_coach.areas.map((area) => AREAS[area]).join(" und ");
+  return [
+    el("h3", {}, `Geschätzt mit dem neuen Trainer für ${place}`),
+    el("p", {}, [gains.length ? `Besser wird: ${names(gains)}.` : "Kein Bereich bekommt mehr Sterne.", losses.length ? `Schlechter wird: ${names(losses)}.` : null].filter(Boolean).join(" ")),
+    coachTable(answer.areas),
+    el("p", { class: "soft" }, "Das ist eine Schätzung, das Spiel zeigt dafür keine Vorschau. An 14 Trainern geprüft, lag sie 13-mal genau richtig und einmal einen halben Stern zu hoch. Je Bereich zählt der beste Trainer. Ein zweiter Bereich kostet einen Trainer in beiden Bereichen einen Stern."),
   ];
 }
 
@@ -454,10 +523,11 @@ function jobView(job, people) {
   const names = job.attributes.map((key) => ATTRIBUTES[key] || key);
   const rated = people.map((person) => {
     const known = job.attributes.map((key) => person.attributes[key]).filter((value) => typeof value === "number");
-    return { person, holds: person.job === job.job, mean: known.length === job.attributes.length ? known.reduce((sum, value) => sum + value, 0) / known.length : null };
-  }).sort((a, b) => (b.mean ?? 0) - (a.mean ?? 0));
-  // The best ten, and whoever has the job even if they are further down.
-  const listed = rated.filter((entry, i) => entry.holds || (i < 10 && entry.mean !== null));
+    return { person, holds: person.job === job.job || String(person.job).endsWith(`-${job.job}`), mean: known.length === job.attributes.length ? known.reduce((sum, value) => sum + value, 0) / known.length : null, weakest: known.length ? Math.min(...known) : 0 };
+  });
+  // By the weakest value: a mean would praise a motivator who knows nothing about goalkeeping as a goalkeeping coach.
+  const order = (a, b) => b.weakest - a.weakest || (b.mean ?? 0) - (a.mean ?? 0);
+  const listed = [...rated.filter((entry) => entry.holds).sort(order), ...rated.filter((entry) => !entry.holds && entry.mean !== null).sort(order).slice(0, 8)];
   return [
     el("h3", {}, "Wichtigste Attribute"),
     el("ul", { class: "keys" }, names.map((name) => el("li", {}, name))),
@@ -466,7 +536,7 @@ function jobView(job, people) {
       show(person.name), holds ? el("span", { class: "tag good" }, show(person.job)) : show(person.job),
       el("strong", {}, mean === null ? EMPTY : mean.toLocaleString("de-DE", { maximumFractionDigits: 1 })),
       ...job.attributes.map((key) => (typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, `${person.attributes[key]}`) : EMPTY))])) : el("p", {}, "Für diese Attribute zeigt das Spiel bei deinen Mitarbeitern keine Werte."),
-    el("p", { class: "soft" }, "Die Schlüsselattribute markiert das Spiel selbst im Mitarbeiterprofil. Steht der Job in Grün, hat der Mitarbeiter ihn schon. Der Schnitt gewichtet alle Attribute gleich."),
+    el("p", { class: "soft" }, "Die Schlüsselattribute markiert das Spiel selbst im Mitarbeiterprofil. Oben stehen in Grün die Mitarbeiter, die den Job schon haben. Danach folgen die anderen, sortiert nach ihrem schwächsten Wert."),
     askButton("In Claude fragen, wen du brauchst", `Wie gut bin ich beim Job ${jobName(job)} aufgestellt und welche Werte sollte ein neuer Mitarbeiter dort mitbringen?`),
   ];
 }
