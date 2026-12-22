@@ -29,7 +29,7 @@ abstürzen lassen.
      Steam-Startoption steht in der Anleitung dort.
    - Windows: [BepInEx 6 Bleeding Edge](https://builds.bepinex.dev/projects/bepinex_be), `Unity.IL2CPP-win-x64`, in den Ordner mit `fm.exe` entpacken.
 2. **Spiel einmal starten**, bis zum Hauptmenü, und wieder beenden. Dabei erzeugt BepInEx die Dateien, gegen die das Plugin gebaut wird.
-3. **Plugin bauen und installieren** (braucht das [.NET SDK](https://dotnet.microsoft.com/download) ab Version 8 und Python 3.12 oder neuer):
+3. **Plugin bauen und installieren** (braucht das [.NET SDK](https://dotnet.microsoft.com/download) ab Version 8 und Python ab 3.9, wie es macOS mitbringt):
 
    ```
    python3 scripts/build_plugin.py
@@ -37,7 +37,7 @@ abstürzen lassen.
 
    Findet das Skript das Spiel nicht, den Ordner mit `--game "<Ordner>"` angeben. Unter Windows heißt der Befehl `python` statt `python3`.
 4. **Spiel starten und Karriere laden.** Zum Prüfen <http://localhost:5127/squad> im Browser öffnen: Dort steht der Kader als JSON.
-5. **Server in Claude Code eintragen** (braucht [uv](https://docs.astral.sh/uv/)):
+5. **Server in Claude Code eintragen** (braucht [uv](https://docs.astral.sh/uv/), das ein passendes Python selbst lädt):
 
    ```
    claude mcp add fm-cotrainer -- uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer

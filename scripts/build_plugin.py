@@ -6,6 +6,8 @@
     python3 scripts/build_plugin.py --no-install    only builds
 """
 
+from __future__ import annotations  # macOS ships Python 3.9
+
 import argparse
 import re
 import shutil
