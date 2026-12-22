@@ -195,6 +195,12 @@ main.wide { padding-top: 14px; padding-bottom: 24px; }
 .pitch b.striker, .spot.striker { background: var(--striker); }
 .spot { display: inline-block; padding: 1px 8px; border-radius: 5px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 
+.who { display: grid; min-width: 9em; }
+.who small, .place small { font-weight: 400; }
+.verdict { min-width: 16em; white-space: normal; }
+.verdict summary { cursor: pointer; }
+.verdict li.good::marker { color: var(--good); }
+.verdict li.low::marker { color: var(--low); }
 .people li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 5px 0; border-top: 1px solid var(--line); }
 .people li:first-child { border-top: 0; padding-top: 0; }
 .people small { grid-column: 1 / -1; }

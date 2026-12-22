@@ -695,6 +695,56 @@ async function searchView() {
   return [card(t("planning.search"), el("p", {}, t("planning.search_intro")), onDemand(t("planning.search_load"), t("planning.search_loading"), "profiles", (found) => searchProfiles(found, depth.positions.filter(thin))))];
 }
 
+const starCell = (value) => by(value, typeof value === "number" ? starRow([value, value]) : EMPTY);
+const candidate = (player) => el("span", { class: "who" }, show(player.name), el("small", {}, [show(player.positions), player.age ? t("planning.age", { count: player.age }) : null].filter(Boolean).join(", ")));
+
+// For each place of the tactic, whom the scouts or the league offer who'd be no worse.
+function recommended({ places, missing_roles: missing }) {
+  const better = places.filter((place) => place.from_scouts.length || place.from_league.length);
+  const none = places.filter((place) => !better.includes(place)).map((place) => position(place.position_in_possession));
+  const line = (player, scouted) => [candidate(player), show(player.club), t(scouted ? "scouting.scouts" : "scouting.league"),
+    starCell(scouted ? player.stars_here : player.stars),
+    player.key_attributes_met === null ? EMPTY : by(player.key_attributes_met / player.key_attributes, el("span", { class: "who" }, t("planning.count", { have: player.key_attributes_met, wanted: player.key_attributes }),
+      player.below.length ? el("small", {}, t("scouting.below", { names: together(player.below) })) : null)),
+    by(show(player.value), el("span", { class: "who" }, show(player.value), player.within_transfer_budget === false ? el("small", {}, t("scouting.over_budget")) : null))];
+  return [
+    ...better.flatMap((place) => [
+      el("h3", { class: "place" }, position(place.position_in_possession), " ", el("small", {}, `${t("planning.search_now", { player: show(place.holder) })}, ${stars(place.holder_stars)}`)),
+      table([t("common.player"), t("player.club"), t("scouting.source"), t("scouting.stars"), t("scouting.keys"), t("contracts.value")],
+        [...place.from_scouts.map((player) => line(player, true)), ...place.from_league.map((player) => line(player, false))])]),
+    none.length ? el("p", {}, t(better.length ? "scouting.none_for" : "scouting.none", { positions: together([...new Set(none)]) })) : null,
+    Object.keys(missing).length ? el("p", {}, t("planning.search_missing")) : null,
+    el("p", { class: "soft" }, t("scouting.basis")),
+  ].filter(Boolean);
+}
+
+function scoutedPlayers({ players, scouted_players: count }) {
+  if (!players.length) return el("p", {}, t("common.nothing"));
+  const verdict = ({ pros, cons }) => (pros.length || cons.length ? el("details", {}, el("summary", {}, t("scouting.pros_cons", { pros: pros.length, cons: cons.length })),
+    el("ul", { class: "verdict" }, pros.map((text) => el("li", { class: "good" }, show(text))), cons.map((text) => el("li", { class: "low" }, show(text))))) : null);
+  return [
+    count ? el("p", {}, t("scouting.count", { count: players.length, all: count })) : null,
+    table([t("common.player"), t("player.club"), t("player.ability"), t("player.potential"), t("contracts.value"), t("scouting.wage"), t("scouting.interest"), t("scouting.verdict")],
+      [...players].sort((a, b) => (b.stars || 0) - (a.stars || 0)).map((player) => [candidate(player), show(player.club), starCell(player.stars), starCell(player.potential_stars), show(player.value),
+        show([...new Set(player.wage_demand.filter(Boolean))].join(" – ")), show(player.interest.in_a_transfer), by(show(player.recommendation), el("div", { class: "verdict" }, show(player.recommendation), verdict(player.report)))])),
+    el("p", { class: "soft" }, t("scouting.stars_basis")),
+  ].filter(Boolean);
+}
+
+function assignments({ focuses }) {
+  if (!focuses.length) return el("p", {}, t("scouting.no_focuses"));
+  return table([t("scouting.focus"), t("scouting.area"), t("scouting.who"), t("scouting.recommended"), t("scouting.advice")], focuses.map((focus) => [
+    show(focus.name), show(focus.areas), show(focus.scouts), focus.recommended.length ? by(focus.recommended.length, together(focus.recommended.map((player) => show(player.name)))) : EMPTY, show(focus.advice)]));
+}
+
+async function scoutingView() {
+  return [
+    card(t("scouting.helpful"), el("p", {}, t("scouting.intro")), onDemand(t("scouting.load"), t("scouting.loading"), "recommendations", recommended)),
+    later(t("scouting.found"), "scouting", scoutedPlayers),
+    later(t("scouting.focuses"), "recruitment-focuses", assignments, ["scouting"]),
+  ];
+}
+
 async function planningView() {
   const depth = await read("planning");
   const rows = [...depth.positions].sort((a, b) => a.players.length / a.wanted - b.players.length / b.wanted);
@@ -1363,7 +1413,7 @@ const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, contracts: contractsView, loans: loansView },
   tactics: { overview: tacticView, matches: matchesView, patches: patchesView },
-  recruitment: { overview: planningView, search: searchView, hiring: hiringView },
+  recruitment: { overview: planningView, scouting: scoutingView, search: searchView, hiring: hiringView },
   training: { overview: trainingView, individual: individualView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, staff: staffView },
 };

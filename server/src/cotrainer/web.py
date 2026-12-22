@@ -14,7 +14,9 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from . import club, coaching, condition, game, history, league, matches, patches, planning, player, profile, staff, tactics, training, workload
+from . import (
+    club, coaching, condition, game, history, league, matches, patches, planning, player, profile, scouting, staff, tactics, training, workload,
+)
 from .assistants import ASSISTANTS, ChatError
 from .bridge import Bridge, BridgeError
 from .chat import Chat
@@ -77,6 +79,9 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/board": club.board,
     "/api/facilities": club.facilities,
     "/api/record": _record,
+    "/api/scouting": scouting.found,
+    "/api/recruitment-focuses": scouting.focuses,
+    "/api/recommendations": scouting.recommendations,
 }
 _PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {
     "/api/player": lambda bridge, player_id: condition.player_development(bridge, player_id),
