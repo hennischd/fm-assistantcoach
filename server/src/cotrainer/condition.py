@@ -25,14 +25,16 @@ _HAPPINESS = {
     "club": "HappinessClub", "management": "HappinessManagement", "playing_time": "HappinessPlayingTime",
     "training": "HappinessTraining", "treatment": "HappinessTreatment",
 }
-_ATTRIBUTES = {
+ATTRIBUTES = {
     "technical": "AttributesTechnical", "set_pieces": "AttributesSetPieces", "mental": "AttributesMental",
     "physical": "AttributesPhysical",
 }
-_KEEPER_ATTRIBUTES = {
+KEEPER_ATTRIBUTES = {
     "goalkeeping": "AttributesGoalkeeping", "technical": "AttributesTechnicalGoalkeeping", "mental": "AttributesMental",
     "physical": "AttributesPhysical",
 }
+# Without a role the game leaves attributes and progress open; 0 stands for none in particular.
+ATTRIBUTE_CONTEXTS = [("ctx", "RoleMask:u:0"), ("ref", "Judge:Team.Manager"), ("ref", "team:Team")]
 _REPORT = "PlayerTraining.ProgressReport"
 
 
@@ -75,7 +77,7 @@ def player_happiness(bridge: Bridge, player_id: int) -> dict[str, Any]:
     for field, path in _HAPPINESS.items():
         area = raw.get(path) or {}
         # The game's stand-in for a player who is away, such as on loan.
-        if area.get("Severity") == -111:
+        if area.get("Severity") == -111 or (field == "playing_time" and raw.get("CanViewPlayingTimeInfo") is False):
             continue
         areas[field] = {
             "summary": _clean(area.get("Description")),
@@ -100,12 +102,10 @@ def player_happiness(bridge: Bridge, player_id: int) -> dict[str, Any]:
 
 def player_development(bridge: Bridge, player_id: int) -> dict[str, Any]:
     report = {"summary": f"{_REPORT}.ProgressionSummary", "observation": f"{_REPORT}.ProgressionObservation"}
-    # Without a role the game leaves these open; 0 stands for none in particular.
-    contexts = [("ctx", "RoleMask:u:0"), ("ref", "Judge:Team.Manager"), ("ref", "team:Team")]
-    groups = dict.fromkeys([*_ATTRIBUTES.values(), *_KEEPER_ATTRIBUTES.values()])
+    groups = dict.fromkeys([*ATTRIBUTES.values(), *KEEPER_ATTRIBUTES.values()])
     keeper, trained = f"{_REPORT}.IsGoalkeeper", "PlayerTraining.TrainingPosition"
     paths = ["UniqueId", "Name", "Age", keeper, trained, *groups, *report.values(), *training.PLAYER_PATHS]
-    answer = squad_player(bridge, player_id, paths, contexts)
+    answer = squad_player(bridge, player_id, paths, ATTRIBUTE_CONTEXTS)
     raw = answer["values"]
     own_training = training.individual(raw)
     identity = {"id": own_training.pop("id"), "name": own_training.pop("name")}
@@ -113,7 +113,7 @@ def player_development(bridge: Bridge, player_id: int) -> dict[str, Any]:
     if trained in raw and raw[trained] is None:
         own_training = None
         answer = answer | {"pending": [path for path in answer.get("pending", []) if not path.startswith(f"{trained}.")]}
-    attributes = _KEEPER_ATTRIBUTES if raw.get(keeper) else _ATTRIBUTES
+    attributes = KEEPER_ATTRIBUTES if raw.get(keeper) else ATTRIBUTES
     return _with_open(answer, {
         **identity,
         "age": raw.get("Age"),

@@ -10,6 +10,10 @@ from typing import Any
 
 DEFAULT_URL = "http://localhost:5127"
 
+# Reading the game's person search seems to rerun it: afterwards the user's staff search screen showed players.
+# Locked until there is a way to read it that leaves the game's screens alone.
+_LOCKED = "humanpersonsearch"
+
 
 class BridgeError(Exception):
     """The game can't be asked, or refused the question. The message is meant for the user."""
@@ -24,6 +28,8 @@ class Bridge:
 
     def get(self, path: str, params: Sequence[tuple[str, Any]] = ()) -> Any:
         """GET an endpoint. Parameters that are None are left out; a name may repeat (ctx, ref)."""
+        if path == "/get" and any(_LOCKED in str(value).lower() for _, value in params):
+            raise BridgeError("The game's search lists are locked: reading them can change the search screens in the game.")
         query = urllib.parse.urlencode([(k, _text(v)) for k, v in params if v is not None], quote_via=urllib.parse.quote)
         try:
             with self._opener.open(f"{self.url}{path}?{query}", timeout=self.timeout) as response:

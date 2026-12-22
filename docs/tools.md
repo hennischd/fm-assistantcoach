@@ -86,9 +86,10 @@ Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_tr
 
 Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für meine Mitarbeiter?
 
-- Eigene Mitarbeiter mit Aufgabe, Vertrag und sichtbaren Attributen lesen (dafür zieht `fm_get_club_staff` aus Stufe 5 vor).
-- Kandidaten aus der Mitarbeitersuche des Spiels lesen und je Aufgabe vergleichen. Zu prüfen: ob die Trefferliste ohne
-  Eingabe im Spiel zu lesen ist.
+- Eigene Mitarbeiter mit Aufgabe, Vertrag und sichtbaren Attributen lesen (`fm_get_club_staff`, aus Stufe 5 vorgezogen).
+- Kandidaten: gesperrt. Merkliste und Mitarbeitersuche liegen in `HumanPersonSearch`. Sie waren lesbar, aber nach
+  Abfragen mit verschiedenen Typen zeigte die Mitarbeitersuche im Spiel Spieler statt Mitarbeiter. Der Server liest diese
+  Listen deshalb nicht, bis es einen Weg gibt, der im Spiel nichts verstellt. Das betrifft auch die Spielersuche.
 
 ## Stufe 4: Liga und Gegner
 

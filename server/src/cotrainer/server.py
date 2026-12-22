@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from mcp.server import MCPServer
 
-from . import condition, game, matches, tactics, training
+from . import condition, game, history, matches, staff, tactics, training
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -25,7 +25,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_managed_squad() -> dict[str, Any]:
         """The user's squad: name, age, positions, best role, condition, sharpness, injury, morale, rating, club.
 
-        club is the team a player is kept in, contract_club who owns the contract. If both are the user's club, it's an
+        morale_value is the morale from 1 to 20. club is the team a player is kept in, contract_club who owns the contract. If both are the user's club, it's an
         ordinary player. club = the user's second team: their own player, usable in the first team
         (first_team_squad is false). on_loan with another contract_club: borrowed. on_loan with another club: loaned
         out, not available.
@@ -68,11 +68,19 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_player_development(player_id: int) -> dict[str, Any]:
         """How a player of the user's squad develops: the coaches' progress report, visible attributes and own training.
 
-        improvement_level is 1, 0 or -1. 1 seems to mean improving; what -1 means is unconfirmed, so don't call it a
-        decline. training is null for a player out on loan.
+        improvement_level is the arrow on the player's profile: 1 slightly up, -1 slightly down, 0 none. The game may use
+        larger numbers for steeper arrows. training is null for a player out on loan.
         player_id comes from fm_get_managed_squad.
         """
         return condition.player_development(bridge, player_id)
+
+    @server.tool()
+    def fm_get_player_changes(player_id: int) -> dict[str, Any]:
+        """Which attributes of a player of the user's squad rose or fell since the co-trainer first looked, with the game
+        date by which it showed. Every call also keeps today's attributes. since is the first day kept: before it nothing
+        is known, so few or no changes early on don't mean that a player stood still."""
+        history.record(bridge)
+        return history.player_changes(bridge, player_id)
 
     @server.tool()
     def fm_get_player_happiness(player_id: int) -> dict[str, Any]:
@@ -81,6 +89,19 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         Read negatives first: a serious complaint can stand there while every area says the player is content.
         """
         return condition.player_happiness(bridge, player_id)
+
+    @server.tool()
+    def fm_get_club_staff() -> dict[str, Any]:
+        """The staff of the user's club with job, contract, wage and attributes from 1 to 20, and how many posts per
+        department are taken and allowed. The user is in the list too. To judge someone, weigh the attributes their job
+        needs: "working_with_youngsters" matters for a youth coach, "judging_potential" for a scout.
+        Candidates from other clubs can't be read: the game's search lists are locked."""
+        return staff.club_staff(bridge)
+
+    @server.tool()
+    def fm_get_staff_key_attributes() -> dict[str, Any]:
+        """The attributes that matter most for each staff job, as the game marks them on a staff profile."""
+        return staff.key_attributes(bridge)
 
     @server.tool()
     def fm_get(

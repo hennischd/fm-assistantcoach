@@ -1,0 +1,127 @@
+"""The club's staff, with the numbers to compare them."""
+
+from collections import Counter
+from collections.abc import Iterable
+from typing import Any
+
+from . import values
+from .bridge import Bridge
+from .game import open_properties
+
+ATTRIBUTES = {
+    "adaptability": "Adaptability", "analysing_data": "AnalysingData", "attacking": "Attacking", "authority": "Authority",
+    "defending": "Defending", "determination": "Determination", "fitness": "CoachingFitness",
+    "goalkeeping": "GoalkeepingCoaching", "judging_ability": "JudgingPlayerAbility",
+    "judging_potential": "JudgingPlayerPotential", "judging_staff": "JudgingStaffAbility", "motivating": "Motivating",
+    "negotiating": "Negotiating", "people_management": "PeopleManagement", "physiotherapy": "Physiotherapy",
+    "possession": "Possession", "set_pieces": "SetPieces", "sports_science": "SportsScience", "tactical": "Tactical",
+    "tactical_knowledge": "TacticalKnowledge", "technical": "Technical", "working_with_youngsters": "WorkingWithYoungster",
+}
+_FIELDS = {
+    "id": "UniqueId",
+    "name": "Name",
+    "age": "Age",
+    "job": "JobString",
+    "team": "ContextJobTeamTypeString",
+    "club": "Club.Name",
+    "badges": "CoachingBadges",
+    "coaching_style": "CoachingStyleString",
+    "best_coaching_area": "BestTrainingCoachingCategoryName",
+    "contract_ends": "FullContract.EndDate",
+    "wage": "FullContract.Wage",
+}
+_DEPARTMENTS = {"coaching": "StaffCoachingSubGroup", "recruitment": "StaffRecruitmentSubGroup", "medical": "StaffMedicalSubGroup"}
+
+# The game's numbers for the jobs its key attributes are marked for, with a name for those nobody at the club has.
+JOBS = {
+    16: "Manager", 20: "Assistant Manager", 2: "Coach", 34: "Goalkeeping Coach", 26: "Fitness Coach", 22: "Set Piece Coach",
+    64: "Head of Youth Development", 86: "Loan Manager", 10: "Director of Football", 88: "Technical Director",
+    44: "Chief Scout", 14: "Scout", 62: "Head Performance Analyst", 60: "Performance Analyst", 58: "Recruitment Analyst",
+    50: "Head Physio", 12: "Physio", 40: "Head of Sports Science", 48: "Sports Scientist",
+}
+_ATTRIBUTE_GROUPS = [
+    "AttributesCoaching", "AttributesCoachingMental", "AttributesCoachingKnowledge", "AttributesMedical", "AttributesScouting"]
+_KEY = 2
+
+
+def club_staff(bridge: Bridge) -> dict[str, Any]:
+    paths = [f"{group}.{name}" for group in _DEPARTMENTS.values() for name in ("Count", "MaxValue", "LongString")]
+    counts = bridge.get("/get", [("root", "Human"), ("base", "Team"), ("props", ",".join(paths)), ("contexts", True)])
+    departments = {
+        name: {
+            "count": counts["values"].get(f"{group}.Count"),
+            "allowed": counts["values"].get(f"{group}.MaxValue"),
+            "vacancies": values.text(counts["values"].get(f"{group}.LongString")),
+        } for name, group in _DEPARTMENTS.items()}
+    people = _people(bridge)
+    if open_properties(counts):
+        people["unanswered"] = people.get("unanswered", {}) | {name: 1 for name in open_properties(counts)}
+    return {"departments": departments} | people
+
+
+def key_attributes(bridge: Bridge) -> dict[str, Any]:
+    """The attributes the game marks as key for each job, which are the same whoever is asked about."""
+    params = [("root", "Human"), ("list", "Team.StaffAllList"), ("contexts", True)]
+    people = bridge.get("/get", [*params, ("props", "ContextJob")])["items"]
+    shown = _job_names(item["values"].get("ContextJob") or {} for item in people)
+    # The marks sit on attributes named in the display language, so the same names on single attributes tell which is which.
+    someone = [*params, ("skip", 0), ("take", 1)]
+    single = bridge.get("/get", [*someone, ("props", ",".join(f"{path}Attribute" for path in ATTRIBUTES.values()))])
+    raw = single["items"][0]["values"] if single["items"] else {}
+    keys = {(raw.get(f"{path}Attribute") or {}).get("Name"): field for field, path in ATTRIBUTES.items()}
+
+    jobs = []
+    for number, name in JOBS.items():
+        items = bridge.get("/get", [*someone, ("ctx", f"JobType:{number}"), ("props", ",".join(_ATTRIBUTE_GROUPS))])["items"]
+        marked = dict.fromkeys(
+            keys.get(_deep(attribute, "Name"))
+            for item in items for group in _ATTRIBUTE_GROUPS for attribute in item["values"].get(group) or []
+            if _deep(attribute, "AttributeHighlightCategory") == _KEY)
+        jobs.append({"job_type": number, "job": shown.get(number, name), "attributes": [key for key in marked if key]})
+    return {"source": "game", "jobs": jobs}
+
+
+def _job_names(jobs: Iterable[dict[str, Any]]) -> dict[int, str]:
+    """The game's name for each job number. Youth team jobs share it under a longer name, so the shortest one counts."""
+    names: dict[int, str] = {}
+    for job in jobs:
+        number, name = job.get("JobType"), job.get("JobString")
+        if name and (number not in names or len(name) < len(names[number])):
+            names[number] = name
+    return names
+
+
+def _deep(record: dict[str, Any], key: str) -> Any:
+    """A value of a record or of one of the records right inside it."""
+    if key in record:
+        return record[key]
+    return next((inner[key] for inner in record.values() if isinstance(inner, dict) and key in inner), None)
+
+
+def _people(bridge: Bridge) -> dict[str, Any]:
+    wanted = [*_FIELDS.values(), *(f"{name}Attribute" for name in ATTRIBUTES.values())]
+    params = [("root", "Human"), ("list", "Team.StaffAllList"), ("contexts", True), ("props", ",".join(wanted))]
+    items = bridge.get("/get", params)["items"]
+    result: dict[str, Any] = {"count": len(items), "staff": [_person(item["values"]) for item in items]}
+    unanswered = Counter(name for item in items for name in open_properties(item))
+    if unanswered:
+        result["unanswered"] = dict(unanswered)
+    return result
+
+
+def _person(raw: dict[str, Any]) -> dict[str, Any]:
+    person = {field: raw.get(path) for field, path in _FIELDS.items()}
+    person["badges"] = _shown(person["badges"], "BadgeString")
+    person["wage"] = _shown(person["wage"], "DisplayValue")
+    person = {field: values.text(value) if isinstance(value, str) else value for field, value in person.items()}
+    person["attributes"] = {
+        # Attributes start at 1: 0 is the game's "no value", not a bad one.
+        field: (raw.get(f"{path}Attribute") or {}).get("PropertyValue") or None for field, path in ATTRIBUTES.items()}
+    return person
+
+
+def _shown(value: Any, ending: str) -> str | None:
+    """The text in one of the game's records, whose key ends the same way everywhere."""
+    if not isinstance(value, dict):
+        return value
+    return next((text for key, text in value.items() if key.endswith(ending) and isinstance(text, str)), None)
