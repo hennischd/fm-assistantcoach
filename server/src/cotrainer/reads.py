@@ -17,12 +17,17 @@ def unchecked(params: Sequence[tuple[str, Any]]) -> str | None:
         return "itemAs, refList, or base and list together"
     place, path = single.get("root", "Human"), single.get("base") or single.get("list")
     if path:
-        place += "/" + re.sub(r"\[(UniqueId=)?\d+\]", "[]", path)
+        place += "/" + _any_item(path)
     if place not in _LIST["reads"]:
         return place
     asked = [
         *((name, _LIST["reads"][place]) for name in single.get("props", "").split(",")),
         *((value.split(":", 1)[0], _LIST["contexts"]) for name, value in given if name == "ctx"),
-        *((value, _LIST["references"]) for name, value in given if name == "ref"),
+        *((_any_item(value), _LIST["references"]) for name, value in given if name == "ref"),
         *((value, _LIST["ranges"]) for name, value in given if name == "each")]
     return next((name for name, known in asked if name not in known), None)
+
+
+def _any_item(path: str) -> str:
+    """The path with every list item picked by number or id written the same way."""
+    return re.sub(r"\[(UniqueId=)?\d+\]", "[]", path)
