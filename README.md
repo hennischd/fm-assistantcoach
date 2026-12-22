@@ -3,11 +3,11 @@
 Ein eigener Co-Trainer für Football Manager 27. Er liest die laufende Karriere über die Datenschicht, aus der das Spiel seine
 Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Nebel des Spiels auch hier.
 
-**Stand: Prototyp.** Er soll zeigen, dass sich der Kader so lesen lässt. Im Spiel getestet ist er noch nicht.
+**Stand: Prototyp.** Der Kader lässt sich so aus dem laufenden Spiel lesen, geprüft mit FM 27.2.1 auf dem Mac.
 
 | | macOS (Apple Silicon) | Windows |
 |---|---|---|
-| Plugin | baut gegen FM 27.2.1, im Spiel noch ungetestet | im Spiel ungetestet, kein Testgerät vorhanden |
+| Plugin | liest den Kader in FM 27.2.1 | im Spiel ungetestet, kein Testgerät vorhanden |
 | Server | automatische Tests | automatische Tests |
 
 ## Aufbau

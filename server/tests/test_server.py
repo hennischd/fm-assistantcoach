@@ -63,6 +63,16 @@ def test_squad_reports_what_the_game_left_open(fake):
     assert game.squad(bridge)["unanswered"] == {"AverageRating": 2, "BestRole": 1}
 
 
+@pytest.mark.parametrize(
+    ("raw", "shown"), [(0, None), (6.570000171661377, 6.57), (7.199999809265137, 7.19), (6.900000095367432, 6.9), (None, None)])
+def test_ratings_read_like_the_games_screen(fake, raw, shown):
+    bridge, answers, _ = fake
+    answers["/squad"] = lambda q: (200, {"count": 1, "items": [row({"AverageRating": raw, "Condition": -1})]})
+    player = game.squad(bridge)["players"][0]
+    assert player["average_rating"] == shown
+    assert player["condition"] is None
+
+
 def test_status_with_career(fake):
     bridge, answers, _ = fake
     answers["/status"] = lambda q: (200, {"gameVersion": "27.2.1"})
