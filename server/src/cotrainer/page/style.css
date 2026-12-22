@@ -267,6 +267,9 @@ tbody tr:nth-child(even) { background: var(--row); }
 [data-look="dunkel"] { --head: linear-gradient(90deg, #8a5c1e, #6b4719 60%, #533817); --subhead: #2f2110; --radius: 8px; }
 [data-look="dunkel"] body { background: linear-gradient(#17140f00, #16171a 420px), linear-gradient(90deg, #4a3518, #2c2216 60%, #211c16) 0 0 / 100% 420px no-repeat, var(--ground); }
 
+/* Rubik runs heavier than the other fonts. */
+[data-look="dunkel"] :is(.attributes b, .facts dd, .web text) { font-weight: 400; }
+
 @media (max-width: 1430px) {
   .brand { display: none; }
 }
