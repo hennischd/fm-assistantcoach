@@ -3,7 +3,7 @@
 from typing import Any
 
 from . import values
-from .bridge import Bridge, BridgeError
+from .bridge import Bridge, BridgeError, foreign_team
 
 # Our field name -> the game's property path on a player.
 SQUAD_FIELDS = {
@@ -47,7 +47,7 @@ def status(bridge: Bridge) -> dict[str, Any]:
         "club": human.get("Club.Name"),
         "team": human.get("Team.Name"),
         "game_date": date.get("CurrentGameDate"),
-    }
+    } | ({"warning": warning} if (warning := foreign_team(human.get("Club.Name"), human.get("Team.Name"))) else {})
 
 
 def squad(bridge: Bridge) -> dict[str, Any]:

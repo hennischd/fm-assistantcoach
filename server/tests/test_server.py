@@ -23,8 +23,11 @@ def fake():
         def do_GET(self):
             url = urllib.parse.urlsplit(self.path)
             query = urllib.parse.parse_qs(url.query)
-            requests.append((url.path, query))
-            status, body = answers[url.path](query)
+            if query.get("props") == ["Club.Name,Team.Name"]:
+                status, body = 200, row(answers.get("own", {}))
+            else:
+                requests.append((url.path, query))
+                status, body = answers[url.path](query)
             data = (body if isinstance(body, str) else json.dumps(body)).encode()
             self.send_response(status)
             self.send_header("Content-Length", str(len(data)))
@@ -110,7 +113,7 @@ def test_errors_carry_the_games_reason(fake):
     bridge, answers, _ = fake
     answers["/get"] = lambda q: (400, "No properties requested")
     with pytest.raises(BridgeError, match="400: No properties requested"):
-        bridge.get("/get")
+        bridge.get("/get", [("props", "Name")])
 
 
 def test_foreign_service_on_the_port(fake):
@@ -132,22 +135,16 @@ def test_tools_over_mcp(fake):
     async def run():
         async with Client(create_server(bridge)) as client:
             tools = {tool.name for tool in (await client.list_tools()).tools}
-            result = await client.call_tool(
-                "fm_get", {"props": ["Name", "Age"], "list_path": "Team.Players", "contexts": ["InPossession:true", "A:1"]})
+            result = await client.call_tool("fm_get_managed_squad", {})
             return tools, result
 
     tools, result = asyncio.run(run())
     assert tools == {
-        "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
-        "fm_find_properties", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
+        "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match",
+        "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
         "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes",
         "fm_get_training_stars", "fm_estimate_new_coach", "fm_suggest_coach_assignments"}
     assert not result.is_error
-    query = requests[-1][1]
-    assert query["props"] == ["Name,Age"]
-    assert query["list"] == ["Team.Players"]
-    assert query["ctx"] == ["InPossession:true", "A:1"]
-    assert "base" not in query
 
 
 ENUMS = {
@@ -363,12 +360,31 @@ def test_goalkeepers_get_their_own_attributes(fake):
     assert condition.player_development(bridge, 1)["attributes"]["goalkeeping"][0]["value"] == 17
 
 
-@pytest.mark.parametrize("param", [("list", "HumanPersonSearch.PersonList"), ("props", "Name,HumanPersonSearch.PersonListCount")])
-def test_search_lists_are_never_read(fake, param):
+@pytest.mark.parametrize("params", [
+    [("list", "HumanPersonSearch.PersonList"), ("props", "Name")],
+    [("props", "Name,HumanPersonSearch.PersonListCount")],
+    [("list", "Team.NextFixture.HomeTeam.StaffAllList"), ("props", "Name")],
+    [("list", "Team.StaffAllList"), ("props", "Name"), ("ref", "team:Team.NextFixture.HomeTeam")],
+    [("list", "Team.Players"), ("props", "Name"), ("ctx", "Type:2")],
+    [("list", "Team.Players"), ("props", "Name"), ("itemAs", "Person")],
+    [("base", "Team.Tactic"), ("props", "Tempo"), ("each", "InstructionID:0:99")],
+])
+def test_only_checked_reads_reach_the_game(fake, params):
     bridge, _, requests = fake
-    with pytest.raises(BridgeError, match="locked"):
-        bridge.get("/get", [("root", "Human"), param])
+    with pytest.raises(BridgeError, match="checked reads"):
+        bridge.get("/get", [("root", "Human"), *params])
     assert requests == []
+
+
+def test_another_clubs_team_is_refused(fake):
+    bridge, answers, requests = fake
+    answers["own"] = {"Club.Name": "1. FC Köln", "Team.Name": "VfL Osnabrück"}
+    with pytest.raises(BridgeError, match="VfL Osnabrück as the manager's team"):
+        game.squad(bridge)
+    assert requests == []
+    answers["own"]["Team.Name"] = "1. FC Köln II"
+    squad_lists(answers, [])
+    assert game.squad(bridge)["count"] == 0
 
 
 def test_staff(fake):

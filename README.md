@@ -18,7 +18,7 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 
 Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`,
 `fm_get_managed_training`, `fm_get_squad_condition`, `fm_get_player_development`, `fm_get_player_happiness`, `fm_get_player_changes`,
-`fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`, `fm_get` (beliebige Eigenschaften lesen) und `fm_find_properties`.
+`fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`.
 
 ## Einrichten
 
@@ -48,7 +48,15 @@ abstürzen lassen.
 Nach einem Spielupdate Schritt 2 und 3 wiederholen.
 
 Für den Verlauf der Attribute merkt sich der Co-Trainer die Werte deines Kaders je Spieldatum im Ordner `.fm-cotrainer` in
-deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`). Am Spiel und an Spielständen ändert er nichts.
+deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`).
+
+## Nur geprüfte Lesezugriffe
+
+Auch reine Lesezugriffe können im Spiel etwas verstellen. Beobachtet haben wir das vermutlich zweimal: bei der Personensuche
+und bei einem fremden Team als Kontext `team`. Deshalb beantworten Plugin und Server nur, was in
+`server/src/cotrainer/reads.json` steht. Nennt das Spiel ein fremdes Team als das eigene, liest der Server nichts mehr.
+Neue Lesezugriffe nur mit einer Kopie des Spielstands ausprobieren. Dafür gibt es in der Konfiguration des Plugins
+den Schalter `AllowUncheckedReads`.
 
 ## Entwickeln
 

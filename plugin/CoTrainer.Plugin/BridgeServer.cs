@@ -10,7 +10,7 @@ namespace CoTrainer.Plugin;
 
 // The bridge's HTTP side: GET only, localhost only, read only. The query language of /get follows MCPFM's, so its
 // findings about the game's property paths carry over.
-internal sealed class BridgeServer(int port, ManualLogSource log) : IDisposable
+internal sealed class BridgeServer(int port, CheckedReads? checkedReads, ManualLogSource log) : IDisposable
 {
     public const int DefaultPort = 5127;
 
@@ -18,7 +18,7 @@ internal sealed class BridgeServer(int port, ManualLogSource log) : IDisposable
         "FM CoTrainer bridge (read only). Endpoints: /status, /squad?props=, /get?root=Human&props=A,B.C with optional "
         + "base=, list=, itemAs=, index=, skip=, take=, each=Name:from:to, ctx=Name:value, ref=Name:path, refList=Name:path, "
         + "contexts=true, debug=true, timeoutMs=; /catalog?set=property|reference|context&filter=, "
-        + "/schema?type=person|team|club|...&filter=, /enums?types=, /names?ids=.";
+        + "/schema?type=person|team|club|...&filter=, /enums?types=, /names?ids=. Only reads on the checked list are answered.";
 
     // Data requests wait a few frames per step for the game to answer.
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(75);
@@ -127,11 +127,11 @@ internal sealed class BridgeServer(int port, ManualLogSource log) : IDisposable
         }
     }
 
-    private static Func<Task<string>>? Route(string path, NameValueCollection query) => path switch
+    private Func<Task<string>>? Route(string path, NameValueCollection query) => path switch
     {
         "/status" => OnMainThread(() => Json.Serialize(GameStatus.Describe())),
-        "/squad" => () => DataQueries.RunAsync(SquadQuery(query), AnswerTimeout(query), query["debug"] == "true"),
-        "/get" => () => DataQueries.RunAsync(GetQuery(query), AnswerTimeout(query), query["debug"] == "true"),
+        "/squad" => () => DataQueries.RunAsync(Checked(SquadQuery(query)), AnswerTimeout(query), query["debug"] == "true"),
+        "/get" => () => DataQueries.RunAsync(Checked(GetQuery(query)), AnswerTimeout(query), query["debug"] == "true"),
         "/catalog" => OnMainThread(() => Json.Serialize(IdentifierCatalog.Describe(query["set"], query["filter"]))),
         "/schema" => OnMainThread(() => PropertySchema.Describe(query["type"] ?? "person", query["filter"])),
         "/enums" => OnMainThread(() => Json.Serialize(EnumCatalog.Describe(query["types"]))),
@@ -142,6 +142,12 @@ internal sealed class BridgeServer(int port, ManualLogSource log) : IDisposable
     private static Func<Task<string>> OnMainThread(Func<string> work)
     {
         return () => MainThreadDispatcher.RunAsync(work);
+    }
+
+    private DataQuery Checked(DataQuery query)
+    {
+        checkedReads?.Require(query);
+        return query;
     }
 
     private static DataQuery GetQuery(NameValueCollection query)
