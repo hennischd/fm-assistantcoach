@@ -1,0 +1,121 @@
+"""Runs the tools against a stand-in for the bridge that answers in the plugin's JSON format. The game isn't involved."""
+
+import asyncio
+import json
+import threading
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+from mcp import Client
+
+from cotrainer import game
+from cotrainer.bridge import Bridge, BridgeError
+from cotrainer.server import create_server
+
+
+@pytest.fixture
+def fake():
+    """answers: path -> function(query) -> (status, body)."""
+    answers, requests = {}, []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            url = urllib.parse.urlsplit(self.path)
+            query = urllib.parse.parse_qs(url.query)
+            requests.append((url.path, query))
+            status, body = answers[url.path](query)
+            data = (body if isinstance(body, str) else json.dumps(body)).encode()
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("localhost", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield Bridge(f"http://localhost:{server.server_port}", timeout=5), answers, requests
+    server.shutdown()
+    server.server_close()
+
+
+def row(values, **extra):
+    return {"source": {"$ref": "Person", "index": 1}, "values": values, **extra}
+
+
+def test_squad_maps_paths_to_fields(fake):
+    bridge, answers, requests = fake
+    answers["/squad"] = lambda q: (200, {"count": 1, "items": [row({"UniqueId": 7, "Name": "Jörg Ä", "IsInjured": False})]})
+    result = game.squad(bridge)
+    assert result["count"] == 1
+    assert result["players"][0]["id"] == 7
+    assert result["players"][0]["name"] == "Jörg Ä"
+    assert result["players"][0]["injured"] is False
+    assert requests[0][1]["props"][0].split(",") == list(game.SQUAD_FIELDS.values())
+
+
+def test_squad_reports_what_the_game_left_open(fake):
+    bridge, answers, _ = fake
+    items = [row({"Name": "A"}, pending=["AverageRating"]), row({"Name": "B"}, pending=["AverageRating"], errors={"BestRole": "x"})]
+    answers["/squad"] = lambda q: (200, {"count": 2, "items": items})
+    assert game.squad(bridge)["unanswered"] == {"AverageRating": 2, "BestRole": 1}
+
+
+def test_status_with_career(fake):
+    bridge, answers, _ = fake
+    answers["/status"] = lambda q: (200, {"gameVersion": "27.2.1"})
+    values = {"Human": {"Name": "H", "Club.Name": "SC", "Team.Name": "SC"}, "game": {"CurrentGameDate": "2026-08-01"}}
+    answers["/get"] = lambda q: (200, row(values[q["root"][0]]))
+    result = game.status(bridge)
+    assert result["career_loaded"] is True
+    assert (result["gameVersion"], result["club"], result["game_date"]) == ("27.2.1", "SC", "2026-08-01")
+
+
+@pytest.mark.parametrize("answer", [(409, "The source record has no value yet."), (200, row({}, pending=["Club.Name"]))])
+def test_status_on_the_start_screen(fake, answer):
+    bridge, answers, _ = fake
+    answers["/status"] = lambda q: (200, {"gameVersion": "27.2.1"})
+    answers["/get"] = lambda q: answer
+    assert game.status(bridge)["career_loaded"] is False
+
+
+def test_errors_carry_the_games_reason(fake):
+    bridge, answers, _ = fake
+    answers["/get"] = lambda q: (400, "No properties requested")
+    with pytest.raises(BridgeError, match="400: No properties requested"):
+        bridge.get("/get")
+
+
+def test_foreign_service_on_the_port(fake):
+    bridge, answers, _ = fake
+    answers["/status"] = lambda q: (200, "<html>")
+    with pytest.raises(BridgeError, match="Something else"):
+        bridge.get("/status")
+
+
+def test_game_not_running():
+    with pytest.raises(BridgeError, match="Is Football Manager 27 running"):
+        Bridge("http://localhost:1").get("/status")
+
+
+def test_tools_over_mcp(fake):
+    bridge, answers, requests = fake
+    answers["/get"] = lambda q: (200, {"count": 0, "items": []})
+
+    async def run():
+        async with Client(create_server(bridge)) as client:
+            tools = {tool.name for tool in (await client.list_tools()).tools}
+            result = await client.call_tool(
+                "fm_get", {"props": ["Name", "Age"], "list_path": "Team.Players", "contexts": ["InPossession:true", "A:1"]})
+            return tools, result
+
+    tools, result = asyncio.run(run())
+    assert tools == {"fm_status", "fm_get_managed_squad", "fm_get", "fm_find_properties"}
+    assert not result.is_error
+    query = requests[-1][1]
+    assert query["props"] == ["Name,Age"]
+    assert query["list"] == ["Team.Players"]
+    assert query["ctx"] == ["InPossession:true", "A:1"]
+    assert "base" not in query

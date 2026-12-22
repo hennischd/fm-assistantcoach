@@ -1,0 +1,8 @@
+bin/
+obj/
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+# Generated from the game's own code: never commit.
+interop/

@@ -1,0 +1,73 @@
+"""The MCP server: turns the reads in game.py into tools for an assistant."""
+
+from typing import Any, Literal
+
+from mcp.server import MCPServer
+
+from . import game
+from .bridge import Bridge
+
+INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
+Everything is read only and seen through the manager's eyes: what the scouts don't know is masked by the game.
+A field listed under "unanswered" or "pending" was not answered by the game; never present it as zero or empty."""
+
+
+def create_server(bridge: Bridge | None = None) -> MCPServer:
+    bridge = bridge or Bridge()
+    server = MCPServer("fm-cotrainer", instructions=INSTRUCTIONS)
+
+    @server.tool()
+    def fm_status() -> dict[str, Any]:
+        """Check the connection: game version, platform, and which career (manager, club, date) is loaded."""
+        return game.status(bridge)
+
+    @server.tool()
+    def fm_get_managed_squad() -> dict[str, Any]:
+        """The user's first-team squad: name, age, positions, best role, condition, sharpness, injury, morale, rating."""
+        return game.squad(bridge)
+
+    @server.tool()
+    def fm_get(
+        props: list[str],
+        root: str = "Human",
+        base: str | None = None,
+        list_path: str | None = None,
+        contexts: list[str] | None = None,
+        skip: int | None = None,
+        take: int | None = None,
+    ) -> dict[str, Any]:
+        """Read any property the game offers its own screens, for what has no tool yet.
+
+        props are paths on a record ("Team.Name"). root is "Human" (the manager) or "game". base moves to a record under
+        the root; list_path reads props on every item of a list ("Team.Players", "Team.FixtureList"); a list item is
+        picked with [3] or [UniqueId=1556]. contexts are extra inputs as Name:value ("InPossession:true").
+        Page long lists with skip and take. Find names with fm_find_properties.
+        """
+        params: list[tuple[str, Any]] = [
+            ("root", root), ("props", ",".join(props)), ("base", base), ("list", list_path),
+            ("skip", skip), ("take", take), ("contexts", True),
+        ]
+        return bridge.get("/get", params + [("ctx", context) for context in contexts or []])
+
+    @server.tool()
+    def fm_find_properties(
+        filter: str, record_type: str | None = None, kind: Literal["property", "reference", "context"] = "property"
+    ) -> dict[str, Any]:
+        """Find the game's names containing a text ("Training"), to use with fm_get.
+
+        With record_type ("person", "team", "club", or a name of kind "reference") it lists that record's properties
+        with their types and the contexts they need. Otherwise it searches all names of the given kind.
+        """
+        if record_type:
+            return bridge.get("/schema", [("type", record_type), ("filter", filter)])
+        return bridge.get("/catalog", [("set", kind), ("filter", filter)])
+
+    return server
+
+
+def main() -> None:
+    create_server().run()
+
+
+if __name__ == "__main__":
+    main()

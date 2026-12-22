@@ -1,0 +1,25 @@
+name: CI
+on: [push]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: astral-sh/setup-uv@v6
+      # Without the game only against stand-ins: this shows the code is consistent, not that it works in the game.
+      - name: Compile the plugin
+        run: dotnet build plugin/CoTrainer.Plugin -p:UseGameStubs=true
+      - name: Test the server
+        working-directory: server
+        run: uv run pytest -q

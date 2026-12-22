@@ -1,0 +1,19 @@
+[project]
+name = "fm-cotrainer"
+version = "0.1.0"
+description = "MCP server that answers questions about a running Football Manager 27 career"
+requires-python = ">=3.12"
+dependencies = ["mcp>=2.4,<3"]
+
+[project.scripts]
+fm-cotrainer = "cotrainer.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cotrainer"]

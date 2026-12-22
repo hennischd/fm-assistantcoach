@@ -1,0 +1,58 @@
+# FM CoTrainer
+
+Ein eigener Co-Trainer für Football Manager 27. Er liest die laufende Karriere über die Datenschicht, aus der das Spiel seine
+Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Nebel des Spiels auch hier.
+
+**Stand: Prototyp.** Er soll zeigen, dass sich der Kader so lesen lässt. Im Spiel getestet ist er noch nicht.
+
+| | macOS (Apple Silicon) | Windows |
+|---|---|---|
+| Plugin | im Spiel noch ungetestet | im Spiel ungetestet, kein Testgerät vorhanden |
+| Server | automatische Tests | automatische Tests |
+
+## Aufbau
+
+- `plugin/`: läuft im Spiel, geladen von BepInEx, und beantwortet nur lesende Anfragen auf `localhost:5127`.
+- `server/`: MCP-Server für Claude. Er kennt weder Betriebssystem noch Spielinterna außer den Namen der Eigenschaften.
+- `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
+
+Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get` (beliebige Eigenschaften lesen) und `fm_find_properties`.
+
+## Einrichten
+
+Vorher den Spielstand kopieren und nur mit der Kopie testen. Das Plugin läuft im Spiel mit, ein Fehler darin kann es
+abstürzen lassen.
+
+1. **BepInEx installieren.**
+   - macOS: [FM27-Paket für Apple Silicon](https://sortitoutsi.net/content/78080/fm27-bepinex-6-il2cpp-for-macos-apple-silicon-latest-macos-no-game-files-modified),
+     ein Paket aus der Community, nicht von BepInEx selbst. Es ändert laut Autor keine Spieldateien. Die
+     Steam-Startoption steht in der Anleitung dort.
+   - Windows: [BepInEx 6 Bleeding Edge](https://builds.bepinex.dev/projects/bepinex_be), `Unity.IL2CPP-win-x64`, in den Ordner mit `fm.exe` entpacken.
+2. **Spiel einmal starten**, bis zum Hauptmenü, und wieder beenden. Dabei erzeugt BepInEx die Dateien, gegen die das Plugin gebaut wird.
+3. **Plugin bauen und installieren** (braucht das [.NET SDK](https://dotnet.microsoft.com/download) ab Version 8 und Python 3.12 oder neuer):
+
+   ```
+   python3 scripts/build_plugin.py
+   ```
+
+   Findet das Skript das Spiel nicht, den Ordner mit `--game "<Ordner>"` angeben. Unter Windows heißt der Befehl `python` statt `python3`.
+4. **Spiel starten und Karriere laden.** Zum Prüfen <http://localhost:5127/squad> im Browser öffnen: Dort steht der Kader als JSON.
+5. **Server in Claude Code eintragen** (braucht [uv](https://docs.astral.sh/uv/)):
+
+   ```
+   claude mcp add fm-cotrainer -- uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer
+   ```
+
+Nach einem Spielupdate Schritt 2 und 3 wiederholen.
+
+## Entwickeln
+
+```
+dotnet build plugin/CoTrainer.Plugin -p:UseGameStubs=true    # Übersetzen ohne Spiel, gegen Platzhalter
+cd server && uv run pytest                                   # Server gegen eine nachgestellte Brücke testen
+```
+
+Die Platzhalter in `plugin/GameStubs` beweisen nur, dass der Code in sich stimmt. Ob das Spiel die Funktionen wirklich so
+anbietet, zeigt erst ein Bau gegen die echten Dateien aus Schritt 2. Diese stammen aus dem Spiel und gehören nicht ins Repo.
+
+Fremder Code und Lizenzen: [NOTICE.md](NOTICE.md).
