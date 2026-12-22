@@ -61,7 +61,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_get_squad_condition() -> dict[str, Any]:
         """How fit and available each player is: condition, sharpness, match load, injury with expected absence, injury
-        risk reason, active bans, status icons and morale."""
+        risk reason, active bans, status icons and morale. shortest_absence_days is the
+        lower end of the expected absence, not the days left: whether the game counts from the injury or today is unknown."""
         return condition.squad_condition(bridge)
 
     @server.tool()

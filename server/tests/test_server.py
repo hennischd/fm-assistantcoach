@@ -307,7 +307,7 @@ def test_condition_ignores_placeholders(fake):
     squad_lists(answers, [row(healthy)], [row(healthy), row(injured)])
     first, second = condition.squad_condition(bridge)["players"]
     assert (first["injury"], first["bans"]) == (None, [])
-    assert (second["condition"], second["injury"]["earliest_return_days"]) == (None, 9)
+    assert (second["condition"], second["injury"]["shortest_absence_days"]) == (None, 9)
     assert (second["bans"][0]["matches_remaining"], second["status"][0]["title"]) == (1, "Verletzt")
 
 
