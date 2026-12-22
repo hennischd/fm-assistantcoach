@@ -69,13 +69,15 @@ def squad(bridge: Bridge) -> dict[str, Any]:
     return result
 
 
-def squad_rows(bridge: Bridge, paths: list[str]) -> tuple[list[tuple[str, dict[str, Any]]], dict[str, int]]:
+def squad_rows(
+    bridge: Bridge, paths: list[str], extra: list[tuple[str, Any]] | None = None
+) -> tuple[list[tuple[str, dict[str, Any]]], dict[str, int]]:
     """Each player once, with the list they came from, and how many players the game left a property open for."""
     rows: dict[Any, tuple[str, dict[str, Any]]] = {}
     unanswered: dict[str, set[Any]] = {}
     for source, (path, contexts) in SQUAD_LISTS.items():
         params = [("root", "Human"), ("list", path), ("props", ",".join(paths)), ("contexts", True)]
-        for item in bridge.get("/get", params + [("ctx", context) for context in contexts])["items"]:
+        for item in bridge.get("/get", params + [("ctx", context) for context in contexts] + (extra or []))["items"]:
             key = item["values"].get("UniqueId", item["source"].get("index"))
             # Say what the game left open instead of passing silence off as "no value".
             for name in open_properties(item):

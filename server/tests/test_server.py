@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from mcp import Client
 
-from cotrainer import condition, game, matches, staff, tactics, training, values
+from cotrainer import condition, game, lineup, matches, staff, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
 
@@ -390,3 +390,32 @@ def test_staff(fake):
     person = result["staff"][0]
     assert person["attributes"]["negotiating"] is None
     assert (person["badges"], person["wage"], person["attributes"]["goalkeeping"]) == ("Pro-Lizenz", "2,9K €/W.", 14)
+
+
+def test_suitability(fake):
+    bridge, answers, requests = fake
+    inside_back, full_back = 4503599627370496, 32
+
+    def get(q):
+        in_possession = "InPossession:true" in q.get("ctx", [])
+        if "each" in q:
+            # DC (left): the role table is asked for DC alone.
+            return 200, {"items": [row({"PositionValue": 1048592, "RoleValue": inside_back if in_possession else full_back})] * 11}
+        if q["props"] == ["FormationName"]:
+            return 200, row({"FormationName": "433"})
+        if "PositionalAbilitiesRoleTable" not in q["props"][0]:
+            return 200, {"items": [row({"UniqueId": 1}), row({"UniqueId": 2})]}
+        assert "PositionMask:u:16" in q["ctx"]
+        table = [{"TacticsRoleId": inside_back, "CurrentAbilityStars": {"MinValue": 14, "MaxValue": 16}},
+                 {"TacticsRoleId": full_back, "CurrentAbilityStars": {"MinValue": -1, "MaxValue": -1}}]
+        return 200, {"items": [row({"UniqueId": 1, "PositionalAbilitiesRoleTable": table}),
+                               row({"UniqueId": 2}, pending=["PositionalAbilitiesRoleTable"])]}
+
+    answers["/get"] = get
+    slots = lineup.suitability(bridge)["slots"]
+    assert len(slots) == 11
+    assert slots[0]["players"] == [
+        {"id": 1, "stars_in_possession": [3.5, 4.0], "stars_out_of_possession": None},
+        {"id": 2, "stars_in_possession": None, "stars_out_of_possession": None}]
+    # One position in two phases, from two squad lists each.
+    assert sum("RoleTable" in q["props"][0] for _, q in requests) == 4
