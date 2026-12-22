@@ -35,7 +35,7 @@ def fake():
             pass
 
     server = HTTPServer(("localhost", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
     yield Bridge(f"http://localhost:{server.server_port}", timeout=5), answers, requests
     server.shutdown()
     server.server_close()
@@ -141,7 +141,7 @@ def test_tools_over_mcp(fake):
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
         "fm_find_properties", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
         "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes",
-        "fm_get_training_stars", "fm_estimate_new_coach"}
+        "fm_get_training_stars", "fm_estimate_new_coach", "fm_suggest_coach_assignments"}
     assert not result.is_error
     query = requests[-1][1]
     assert query["props"] == ["Name,Age"]
@@ -515,3 +515,27 @@ def test_new_coach(fake):
         coaching.with_new_coach(bridge, NEW_COACH, ["finishing"])
     with pytest.raises(BridgeError, match="Nobody with the id 9"):
         coaching.with_new_coach(bridge, NEW_COACH, leaving=9)
+
+
+def test_best_assignment(fake):
+    bridge, answers, _ = fake
+    strong = {f"{staff.ATTRIBUTES[name]}Attribute": {"PropertyValue": value} for name, value in NEW_COACH.items()}
+    weak = {name: {"PropertyValue": 5} for name in strong}
+
+    def get(q):
+        if q.get("list") == ["Team.StaffAllList"]:
+            return 200, {"items": [row({"UniqueId": 1, **strong}), row({"UniqueId": 2, **weak})]}
+        if "list" not in q:
+            return 200, row({"CoachWorkload.AttackingTacticalCategory": 1})
+        # Both attack; the strong one could defend as well, the weak one can't do anything else.
+        return 200, {"items": [
+            row({"Coach.UniqueId": number, "Coach.Name": str(number), "AttackingTacticalCategory.IsAssigned": True,
+                 "AttackingTacticalCategory.CanEdit": True, "DefendingTacticalCategory.CanEdit": number == 1,
+                 "AttackingTacticalCategory.StarRange": {"MaxValue": stars}}) for number, stars in ((1, 17), (2, 14))]}
+
+    answers["/get"] = get
+    result = coaching.best_assignment(bridge)
+    assert result["changes"] == [{"id": 1, "name": "1", "from": ["attacking_tactical"], "to": ["defending_tactical"]}]
+    areas = {area["category"]: area for area in result["areas"]}
+    assert (areas["attacking_tactical"]["stars_before"], areas["attacking_tactical"]["stars"]) == (3.5, 2.0)
+    assert (areas["defending_tactical"]["stars_before"], areas["defending_tactical"]["stars"]) == (None, 4.5)

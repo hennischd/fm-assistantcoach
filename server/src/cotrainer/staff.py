@@ -53,17 +53,17 @@ def club_staff(bridge: Bridge) -> dict[str, Any]:
             "allowed": counts["values"].get(f"{group}.MaxValue"),
             "vacancies": values.text(counts["values"].get(f"{group}.LongString")),
         } for name, group in _DEPARTMENTS.items()}
-    people = _people(bridge)
+    everyone = people(bridge)
     if open_properties(counts):
-        people["unanswered"] = people.get("unanswered", {}) | {name: 1 for name in open_properties(counts)}
-    return {"departments": departments} | people
+        everyone["unanswered"] = everyone.get("unanswered", {}) | {name: 1 for name in open_properties(counts)}
+    return {"departments": departments} | everyone
 
 
 def key_attributes(bridge: Bridge) -> dict[str, Any]:
     """The attributes the game marks as key for each job, which are the same whoever is asked about."""
     params = [("root", "Human"), ("list", "Team.StaffAllList"), ("contexts", True)]
-    people = bridge.get("/get", [*params, ("props", "ContextJob")])["items"]
-    shown = _job_names(item["values"].get("ContextJob") or {} for item in people)
+    jobholders = bridge.get("/get", [*params, ("props", "ContextJob")])["items"]
+    shown = _job_names(item["values"].get("ContextJob") or {} for item in jobholders)
     # The marks sit on attributes named in the display language, so the same names on single attributes tell which is which.
     singles = bridge.get("/get", [*params, ("props", ",".join(f"{path}Attribute" for path in ATTRIBUTES.values()))])["items"]
     # The game leaves attributes without a value out of the marked groups, so it takes someone who has them all.
@@ -94,7 +94,7 @@ def _job_names(jobs: Iterable[dict[str, Any]]) -> dict[int, str]:
     return names
 
 
-def _people(bridge: Bridge) -> dict[str, Any]:
+def people(bridge: Bridge) -> dict[str, Any]:
     wanted = [*_FIELDS.values(), *(f"{name}Attribute" for name in ATTRIBUTES.values())]
     params = [("root", "Human"), ("list", "Team.StaffAllList"), ("contexts", True), ("props", ",".join(wanted))]
     items = bridge.get("/get", params)["items"]
