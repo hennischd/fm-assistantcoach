@@ -62,7 +62,7 @@ def _depth(places: Places, players: Players) -> list[dict[str, Any]]:
         options.sort(key=lambda option: -option["stars"])
         # Measured against the last of those who would start here, not against one outstanding player.
         bar = options[min(len(group), len(options)) - 1]["stars"] - GOOD_ENOUGH if options else 0
-        covered = [option for option in options if option["stars"] >= bar]
+        covered = [option for option in options if option["stars"] >= bar and option["stars"] > 0]
         result.append({
             "position": position or None, "places": len(group), "wanted": 2 * len(group), "players": covered,
             "staying": sum(not option["borrowed"] for option in covered)})
@@ -83,7 +83,7 @@ def _read(bridge: Bridge) -> tuple[Places, Players]:
         loaned_out = bool(player["on_loan"] and player["contract_club"] == club)
         injured = bool(player["injured"] or state.get("injury"))
         players[player["id"]] = {
-            **{field: player[field] for field in ("id", "name", "age", "condition", "sharpness", "average_rating", "morale")},
+            **{field: player[field] for field in ("id", "name", "age", "condition", "sharpness", "average_rating", "morale", "morale_value")},
             "loaned_out": loaned_out,
             "borrowed": bool(player["on_loan"] and not loaned_out),
             "injured": injured,
@@ -102,7 +102,7 @@ def _option(player: dict[str, Any] | None, place: dict[str, Any]) -> dict[str, A
     if player is None:
         return None
     stars = place["stars"].get(player["id"])
-    fields = ("id", "name", "condition", "sharpness", "average_rating", "morale")
+    fields = ("id", "name", "condition", "sharpness", "average_rating", "morale", "morale_value")
     return {
         **{field: player[field] for field in fields},
         "stars": None if stars is None else round(stars, 2),
@@ -111,8 +111,9 @@ def _option(player: dict[str, Any] | None, place: dict[str, Any]) -> dict[str, A
 
 
 def _shape(player: dict[str, Any]) -> float:
-    """What today's shape is worth in stars. Morale is only shown: the game gives it as a text in the user's language."""
+    """What today's shape is worth in stars."""
     fresh = -max(0, 90 - player["condition"]) / 20 if player["condition"] is not None else 0
     sharp = -max(0, 80 - player["sharpness"]) / 40 if player["sharpness"] is not None else 0
     form = max(-0.4, min(0.4, (player["average_rating"] - 6.8) / 2)) if player["average_rating"] else 0
-    return fresh + sharp + form
+    mood = (player["morale_value"] - 10) / 40 if player["morale_value"] else 0
+    return fresh + sharp + form + mood

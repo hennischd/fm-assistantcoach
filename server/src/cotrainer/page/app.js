@@ -291,7 +291,7 @@ async function trainingView() {
   ];
 }
 
-const stars = (value) => (typeof value === "number" ? `${value.toLocaleString("de-DE", { maximumFractionDigits: 1 })} Sterne` : "keine Sterne bekannt");
+const stars = (value) => (typeof value === "number" ? `${value.toLocaleString("de-DE", { maximumFractionDigits: 1 })} ${value === 1 ? "Stern" : "Sterne"}` : "keine Sterne bekannt");
 const surname = (player) => show(player && player.name && player.name.replace(/^\S+ /, ""));
 
 // What speaks for a player and against them, compared with who holds the place now.
@@ -307,6 +307,9 @@ function compare(option, current) {
   weigh("sharpness", 10, "Spielpraxis", " %");
   weigh("condition", 5, "Kondition", " %");
   weigh("average_rating", 0.2, "Note", "");
+  if (typeof option.morale_value === "number" && current && typeof current.morale_value === "number" && Math.abs(option.morale_value - current.morale_value) >= 4) {
+    (option.morale_value > current.morale_value ? pro : contra).push(`Moral ${show(option.morale)} statt ${show(current.morale)}`);
+  }
   return { pro, contra };
 }
 
@@ -324,14 +327,18 @@ function suggested(place) {
 function suggestionList(data) {
   const changes = data.places.filter((place) => place.better.length);
   const stuck = data.places.filter((place) => !place.current_available && !place.better.length);
+  // The game doesn't rate everyone; saying nothing would look like praise.
+  const unrated = data.places.filter((place) => place.current_available && typeof place.current.stars !== "number");
+  if (unrated.length === data.places.length) return el("p", {}, "Das Spiel zeigt für deine Startelf gerade keine Sterne, deshalb gibt es keinen Vorschlag.");
   const often = new Map();
   for (const place of changes) often.set(place.better[0].name, (often.get(place.better[0].name) || 0) + 1);
   const twice = [...often].filter(([, count]) => count > 1).map(([name]) => name);
   return [
     changes.length ? el("ul", { class: "changes" }, changes.map(suggested)) : el("p", {}, "Deine Startelf passt. Aus deinem Kader drängt sich niemand klar auf."),
     stuck.length ? el("p", {}, `Kein Ersatz gefunden für: ${stuck.map((place) => `${show(place.current && place.current.name)} (${position(place.position)})`).join(", ")}.`) : null,
+    unrated.length ? el("p", {}, `Ohne Sterne im Spiel und deshalb nicht verglichen: ${unrated.map((place) => place.current.name).join(", ")}.`) : null,
     twice.length ? el("p", {}, `${twice.join(", ")} steht mehrfach in der Liste, kann aber nur einen Platz übernehmen.`) : null,
-    el("p", { class: "soft" }, "Ein berechneter Vorschlag aus Sternen, Kondition, Spielpraxis und Note. Verletzte, gesperrte und verliehene Spieler sind ausgenommen, die Moral zählt nicht mit."),
+    el("p", { class: "soft" }, "Ein berechneter Vorschlag aus Sternen, Kondition, Spielpraxis, Note und Moral. Verletzte, gesperrte und verliehene Spieler sind ausgenommen."),
   ].filter(Boolean);
 }
 

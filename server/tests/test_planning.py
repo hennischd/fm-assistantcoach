@@ -9,7 +9,7 @@ CLUB = "Köln"
 
 def person(player_id, **changes):
     return {"id": player_id, "name": f"P{player_id}", "age": 25, "condition": 100, "sharpness": 100, "average_rating": None,
-            "morale": "Gut", "injured": False, "on_loan": False, "contract_club": CLUB} | changes
+            "morale": "Gut", "morale_value": 14, "injured": False, "on_loan": False, "contract_club": CLUB} | changes
 
 
 @pytest.fixture
@@ -42,6 +42,11 @@ def test_shape_can_outweigh_stars(career):
     assert better(planning.planning(None)) == [2]
 
 
+def test_morale_tips_a_close_call(career):
+    career([person(1, morale_value=4), person(2, morale_value=18)], [(1, "ST")], [{1: 3, 2: 3.25}])
+    assert better(planning.planning(None)) == [2]
+
+
 @pytest.mark.parametrize(("changes", "bans"), [({"injured": True}, ()), ({"on_loan": True}, ()), ({}, (2,))])
 def test_leaves_out_who_cannot_play(career, changes, bans):
     career([person(1), person(2, **changes)], [(1, "ST")], [{1: 1, 2: 5}], bans)
@@ -67,3 +72,8 @@ def test_depth_counts_cover_for_each_position(career):
     centre, keeper = planning.planning(None)["positions"]
     assert (centre["position"], centre["wanted"], [p["id"] for p in centre["players"]], centre["staying"]) == ("DC", 4, [1, 2, 5], 2)
     assert (keeper["wanted"], keeper["staying"]) == (2, 1)
+
+
+def test_youth_level_is_no_cover(career):
+    career([person(1), person(2)], [(1, "GK")], [{1: 0.5, 2: 0}])
+    assert [p["id"] for p in planning.planning(None)["positions"][0]["players"]] == [1]
