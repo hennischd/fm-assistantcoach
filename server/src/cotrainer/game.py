@@ -1,8 +1,8 @@
 """Reads from the game, one function per question. Which property paths answer it lives here, not in the plugin."""
 
-import math
 from typing import Any
 
+from . import values
 from .bridge import Bridge, BridgeError
 
 # Our field name -> the game's property path on a player.
@@ -56,16 +56,16 @@ def squad(bridge: Bridge) -> dict[str, Any]:
     for source, (path, contexts) in SQUAD_LISTS.items():
         params = [("root", "Human"), ("list", path), ("props", ",".join(SQUAD_FIELDS.values())), ("contexts", True)]
         for item in bridge.get("/get", params + [("ctx", context) for context in contexts])["items"]:
-            values = item["values"]
-            key = values.get("UniqueId", item["source"].get("index"))
+            raw = item["values"]
+            key = raw.get("UniqueId", item["source"].get("index"))
             # Say what the game left open instead of passing silence off as "no value".
             for name in [*item.get("pending", []), *item.get("errors", {})]:
                 unanswered.setdefault(name, set()).add(key)
             if key in players:
                 continue
-            player = {field: values.get(name) for field, name in SQUAD_FIELDS.items()}
+            player = {field: raw.get(name) for field, name in SQUAD_FIELDS.items()}
             player["condition"] = _or_none(player["condition"], -1)
-            player["average_rating"] = _rating(player["average_rating"])
+            player["average_rating"] = values.rating(player["average_rating"])
             player["first_team_squad"] = source == "first_team"
             players[key] = player
     result: dict[str, Any] = {
@@ -81,11 +81,6 @@ def squad(bridge: Bridge) -> dict[str, Any]:
 def _or_none(value: Any, placeholder: Any) -> Any:
     """The game's stand-in for "no value" as None, e.g. condition -1 for some injured players."""
     return None if value == placeholder else value
-
-
-def _rating(value: float | None) -> float | None:
-    """0 means no rated match yet. Cut, not rounded, to two decimals like the game's screens: 7.1999998 shows as 7.19."""
-    return math.floor(value * 100) / 100 if value else None
 
 
 def _record(bridge: Bridge, root: str, paths: list[str]) -> dict[str, Any]:

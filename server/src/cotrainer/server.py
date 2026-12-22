@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from mcp.server import MCPServer
 
-from . import game
+from . import game, matches, tactics
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -31,6 +31,26 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         out, not available.
         """
         return game.squad(bridge)
+
+    @server.tool()
+    def fm_get_managed_tactics() -> dict[str, Any]:
+        """The user's current tactic: formations, mentality, style, team instructions, and the eleven with position and
+        role in and out of possession. Roles and instructions are the game's English keys."""
+        return tactics.managed_tactic(bridge)
+
+    @server.tool()
+    def fm_get_matches(include_friendlies: bool = True) -> dict[str, Any]:
+        """The user's matches this season with score, xG, possession and shots for and against, and the next fixtures.
+
+        Friendlies say little about a tactic: leave them out of a judgement or say that they are in it.
+        """
+        return matches.matches(bridge, include_friendlies)
+
+    @server.tool()
+    def fm_get_match(match_index: int) -> dict[str, Any]:
+        """One played match in depth: both teams' statistics and every player who took part with rating, numbers and, for
+        the user's starters, position and role in both phases. match_index comes from fm_get_matches."""
+        return matches.match(bridge, match_index)
 
     @server.tool()
     def fm_get(

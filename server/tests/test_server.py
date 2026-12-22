@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from mcp import Client
 
-from cotrainer import game
+from cotrainer import game, matches, tactics, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
 
@@ -137,10 +137,121 @@ def test_tools_over_mcp(fake):
             return tools, result
 
     tools, result = asyncio.run(run())
-    assert tools == {"fm_status", "fm_get_managed_squad", "fm_get", "fm_find_properties"}
+    assert tools == {
+        "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
+        "fm_find_properties"}
     assert not result.is_error
     query = requests[-1][1]
     assert query["props"] == ["Name,Age"]
     assert query["list"] == ["Team.Players"]
     assert query["ctx"] == ["InPossession:true", "A:1"]
     assert "base" not in query
+
+
+ENUMS = {
+    "FM.UI.InPossessionRole": {"InsideFullBack": 4503599627370496, "CentreBack": 8, "Alias": 8},
+    "FM.UI.OutOfPossessionRole": {"OPFullBack": 32},
+}
+
+
+@pytest.mark.parametrize(("mask", "name"), [
+    (1, "GK"), (4, "DR"), (2097168, "DC (right)"), (1048592, "DC (left)"), (128, "DM"), (2098176, "MC (right)"),
+    (2048, "AMR"), (512, "ML"), (16384, "ST"), (0, None), (None, None), (12, None)])
+def test_positions(mask, name):
+    assert values.position(mask) == name
+
+
+def test_roles(fake):
+    bridge, answers, _ = fake
+    answers["/enums"] = lambda q: (200, {q["types"][0]: ENUMS[q["types"][0]]})
+    assert values.role(bridge, 4503599627370496, True) == "InsideFullBack"
+    assert values.role(bridge, 8, True) == "CentreBack"
+    assert values.role(bridge, 32, False) == "FullBack"
+    assert values.role(bridge, 99, True) == "unknown (99)"
+    assert values.role(bridge, 0, True) is None
+
+
+def test_tactic(fake):
+    bridge, answers, _ = fake
+    answers["/enums"] = lambda q: (200, {q["types"][0]: ENUMS[q["types"][0]]})
+    answers["/names"] = lambda q: (200, {"1311996258": "LowerTempo"})
+
+    def get(q):
+        phase = "InPossession:true" in q["ctx"]
+        if "each" in q:
+            slot = {"PlayerFromTeamSelectionIndex.UniqueId": 7, "PlayerFromTeamSelectionIndex.Name": "A",
+                    "PositionValue": 4, "RoleValue": 4503599627370496 if phase else 32}
+            return 200, {"items": [row(slot)] * 11}
+        if q["props"] == ["FormationName"]:
+            return 200, row({"FormationName": "433" if phase else "4141"})
+        return 200, row({"CurrentTacticSlot": 1, "TacticSlot1Name": "One", "TacticSlot1Valid": True, "TacticSlot2Name": "Two",
+                         "TacticSlot2Valid": True, "TacticSlot3Valid": False, "Tempo": 1311996258,
+                         "TacticalStyleDropdown": {"PropertyValue": 0, "DisplayValue": "Ballbesitz"}})
+
+    answers["/get"] = get
+    tactic = tactics.managed_tactic(bridge)
+    assert (tactic["name"], tactic["other_tactics"], tactic["style"]) == ("Two", ["One"], "Ballbesitz")
+    assert (tactic["formation_in_possession"], tactic["formation_out_of_possession"]) == ("433", "4141")
+    assert tactic["team_instructions"]["tempo"] == "LowerTempo"
+    assert len(tactic["lineup"]) == 11
+    assert tactic["lineup"][0]["role_in_possession"] == "InsideFullBack"
+    assert tactic["lineup"][0]["role_out_of_possession"] == "FullBack"
+
+
+def season(q):
+    """Two friendlies' worth of answers: 0 lost 0:3 away, 1 not played yet."""
+    home = "isHomeTeam:true" in q.get("ctx", [])
+    if q["props"] == ["Team.UniqueId,Team.Name"]:
+        return 200, row({"Team.UniqueId": 916, "Team.Name": "Köln"})
+    if q.get("list") == ["Team.FixtureList"]:
+        shared = {"AwayTeam.UniqueId": 916, "AwayTeam.Name": "Köln", "HomeTeam.UniqueId": 650, "HomeTeam.Name": "Everton"}
+        return 200, {"items": [
+            row(shared | {"HasResult": True, "Competition.IsFriendly": True, "HomeScore": "3", "AwayScore": "0",
+                          "AwayExpectedGoals": 1.43040931224823}),
+            row(shared | {"HasResult": False, "Competition.IsFriendly": False, "HomeScore": "-1", "AwayScore": "-1"})]}
+    if q.get("list") == ["Team.FixtureList[0].PlayerMatchStats"]:
+        return 200, {"items": [row({"Player": {"index": 5}, "Player.UniqueId": 50, "Player.Name": "Home" if home else "Away"})]}
+    if q["props"] == ["Stats"]:
+        return 200, row({"Stats": {"TotalShots": 17 if home else 15, "AverageRating": 667, "AverageRatingFloat": 6.670000076}})
+    if q["props"] == ["PlayerMatchStats"]:
+        return 200, row({"PlayerMatchStats": [
+            {"player": {"index": 5}, "DistanceRan": 11.4291, "TotalRating": 6.630000114, "Goals": 0},
+            {"player": {"index": 6}, "DistanceRan": 0}]})
+    assert q["props"] == ["PastMatchPlayerTacticData"]
+    role = 4503599627370496 if "InPossession:true" in q["ctx"] else 32
+    return 200, row({"PastMatchPlayerTacticData": [{"PlayerIndex": 5, "Position": 4, "PositionRole": role}]})
+
+
+def test_matches_from_the_users_side(fake):
+    bridge, answers, _ = fake
+    answers["/get"] = season
+    result = matches.matches(bridge)
+    played, upcoming = result["played"][0], result["upcoming"][0]
+    assert (played["venue"], played["opponent"], played["goals_for"], played["goals_against"], played["xg_for"]) == (
+        "away", "Everton", 0, 3, 1.43)
+    assert upcoming["match_index"] == 1
+    assert "goals_for" not in upcoming
+    assert matches.matches(bridge, include_friendlies=False)["played"] == []
+
+
+def test_match_in_depth(fake):
+    bridge, answers, _ = fake
+    answers["/get"] = season
+    answers["/enums"] = lambda q: (200, {q["types"][0]: ENUMS[q["types"][0]]})
+    result = matches.match(bridge, 0)
+    assert result["team_stats"] == {"TotalShots": 15, "AverageRatingFloat": 6.67}
+    assert result["opponent_stats"]["TotalShots"] == 17
+    assert len(result["players"]) == 1
+    player = result["players"][0]
+    assert (player["id"], player["name"], player["rating"], player["distance_km"]) == (50, "Away", 6.63, 11.43)
+    assert (player["position_in_possession"], player["role_out_of_possession"]) == ("DR", "FullBack")
+    assert result["opponent_players"][0]["name"] == "Home"
+    assert "position_in_possession" not in result["opponent_players"][0]
+
+
+@pytest.mark.parametrize(("index", "message"), [(1, "hasn't been played"), (2, "no match 2"), (-1, "no match -1")])
+def test_match_that_cant_be_read(fake, index, message):
+    bridge, answers, _ = fake
+    answers["/get"] = season
+    with pytest.raises(BridgeError, match=message):
+        matches.match(bridge, index)

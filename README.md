@@ -16,7 +16,7 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 - `server/`: MCP-Server für Claude. Er kennt weder Betriebssystem noch Spielinterna außer den Namen der Eigenschaften.
 - `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
 
-Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get` (beliebige Eigenschaften lesen) und `fm_find_properties`.
+Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`, `fm_get` (beliebige Eigenschaften lesen) und `fm_find_properties`.
 
 ## Einrichten
 
