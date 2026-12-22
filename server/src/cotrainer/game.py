@@ -18,6 +18,16 @@ SQUAD_FIELDS = {
     "injured": "IsInjured",
     "morale": "MoraleString",
     "average_rating": "AverageRating",
+    "club": "Club.Name",
+    "on_loan": "LoanContract.IsValid",
+}
+
+# Two lists make up the squad screen. Team.Players is the registered squad, players out on loan included. The screen's
+# own list adds players of the club's other teams who are available to the first team, but it may follow the filter
+# set on the screen, so neither is enough alone. The id is the game's "SquadFilter".
+SQUAD_LISTS = {
+    "first_team": ("Team.Players", []),
+    "squad_screen": ("Team.FilteredPlayers", ["FilterListID:1936811628"]),
 }
 
 
@@ -39,20 +49,31 @@ def status(bridge: Bridge) -> dict[str, Any]:
 
 
 def squad(bridge: Bridge) -> dict[str, Any]:
-    answer = bridge.get("/squad", [("props", ",".join(SQUAD_FIELDS.values()))])
-    players, unanswered = [], {}
-    for item in answer["items"]:
-        values = item["values"]
-        player = {field: values.get(path) for field, path in SQUAD_FIELDS.items()}
-        player["condition"] = _or_none(player["condition"], -1)
-        player["average_rating"] = _rating(player["average_rating"])
-        players.append(player)
-        # Say what the game left open instead of passing silence off as "no value".
-        for path in [*item.get("pending", []), *item.get("errors", {})]:
-            unanswered[path] = unanswered.get(path, 0) + 1
-    result: dict[str, Any] = {"count": len(players), "players": players}
+    """Every player of the squad screen, marked with whether they count towards the first-team squad."""
+    players: dict[Any, dict[str, Any]] = {}
+    unanswered: dict[str, set[Any]] = {}
+    for source, (path, contexts) in SQUAD_LISTS.items():
+        params = [("root", "Human"), ("list", path), ("props", ",".join(SQUAD_FIELDS.values())), ("contexts", True)]
+        for item in bridge.get("/get", params + [("ctx", context) for context in contexts])["items"]:
+            values = item["values"]
+            key = values.get("UniqueId", item["source"].get("index"))
+            # Say what the game left open instead of passing silence off as "no value".
+            for name in [*item.get("pending", []), *item.get("errors", {})]:
+                unanswered.setdefault(name, set()).add(key)
+            if key in players:
+                continue
+            player = {field: values.get(name) for field, name in SQUAD_FIELDS.items()}
+            player["condition"] = _or_none(player["condition"], -1)
+            player["average_rating"] = _rating(player["average_rating"])
+            player["first_team_squad"] = source == "first_team"
+            players[key] = player
+    result: dict[str, Any] = {
+        "count": len(players),
+        "first_team_count": sum(player["first_team_squad"] for player in players.values()),
+        "players": list(players.values()),
+    }
     if unanswered:
-        result["unanswered"] = unanswered
+        result["unanswered"] = {name: len(keys) for name, keys in unanswered.items()}
     return result
 
 

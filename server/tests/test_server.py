@@ -45,21 +45,36 @@ def row(values, **extra):
     return {"source": {"$ref": "Person", "index": 1}, "values": values, **extra}
 
 
+def squad_lists(answers, first_team, screen=()):
+    lists = {"Team.Players": first_team, "Team.FilteredPlayers": screen}
+    answers["/get"] = lambda q: (200, {"items": list(lists[q["list"][0]])})
+
+
 def test_squad_maps_paths_to_fields(fake):
     bridge, answers, requests = fake
-    answers["/squad"] = lambda q: (200, {"count": 1, "items": [row({"UniqueId": 7, "Name": "Jörg Ä", "IsInjured": False})]})
+    squad_lists(answers, [row({"UniqueId": 7, "Name": "Jörg Ä", "IsInjured": False})])
     result = game.squad(bridge)
     assert result["count"] == 1
     assert result["players"][0]["id"] == 7
     assert result["players"][0]["name"] == "Jörg Ä"
     assert result["players"][0]["injured"] is False
     assert requests[0][1]["props"][0].split(",") == list(game.SQUAD_FIELDS.values())
+    # Without these contexts the game leaves the ratings open.
+    assert all(query["contexts"] == ["true"] for _, query in requests)
+
+
+def test_squad_joins_both_lists(fake):
+    bridge, answers, _ = fake
+    squad_lists(answers, [row({"UniqueId": 1}), row({"UniqueId": 2})], [row({"UniqueId": 2}), row({"UniqueId": 3})])
+    result = game.squad(bridge)
+    assert (result["count"], result["first_team_count"]) == (3, 2)
+    assert [(p["id"], p["first_team_squad"]) for p in result["players"]] == [(1, True), (2, True), (3, False)]
 
 
 def test_squad_reports_what_the_game_left_open(fake):
     bridge, answers, _ = fake
-    items = [row({"Name": "A"}, pending=["AverageRating"]), row({"Name": "B"}, pending=["AverageRating"], errors={"BestRole": "x"})]
-    answers["/squad"] = lambda q: (200, {"count": 2, "items": items})
+    first = row({"UniqueId": 1}, pending=["AverageRating"])
+    squad_lists(answers, [first, row({"UniqueId": 2}, pending=["AverageRating"], errors={"BestRole": "x"})], [first])
     assert game.squad(bridge)["unanswered"] == {"AverageRating": 2, "BestRole": 1}
 
 
@@ -67,7 +82,7 @@ def test_squad_reports_what_the_game_left_open(fake):
     ("raw", "shown"), [(0, None), (6.570000171661377, 6.57), (7.199999809265137, 7.19), (6.900000095367432, 6.9), (None, None)])
 def test_ratings_read_like_the_games_screen(fake, raw, shown):
     bridge, answers, _ = fake
-    answers["/squad"] = lambda q: (200, {"count": 1, "items": [row({"AverageRating": raw, "Condition": -1})]})
+    squad_lists(answers, [row({"UniqueId": 1, "AverageRating": raw, "Condition": -1})])
     player = game.squad(bridge)["players"][0]
     assert player["average_rating"] == shown
     assert player["condition"] is None
