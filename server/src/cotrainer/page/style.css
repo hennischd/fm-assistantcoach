@@ -137,6 +137,12 @@ main.wide { padding-top: 14px; padding-bottom: 24px; }
 .facts dd { margin: 0; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 .ranked { padding-left: 20px; list-style: decimal; }
 .web { display: block; width: 100%; max-width: 380px; margin: 0 auto; }
+.field { display: block; width: 100%; max-width: 380px; }
+.field .turf { fill: var(--grass); stroke: var(--chalk); }
+.field .marks { fill: none; stroke: var(--chalk); opacity: .6; }
+.field .empty { fill: #0006; }
+.field g rect { fill: var(--field-spot, var(--keeper)); stroke: #fff; }
+.field g text { fill: #fff; font-size: 11px; font-weight: 600; text-anchor: middle; }
 .web .ring { fill: none; stroke: var(--line); }
 .web .worth { fill: var(--accent); fill-opacity: .4; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .web text { fill: var(--ink); font-size: 11px; font-weight: 500; }

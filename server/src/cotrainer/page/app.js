@@ -22,6 +22,13 @@ function el(tag, attributes, ...children) {
   return node;
 }
 
+function svg(tag, attributes, ...children) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+
 const view = document.getElementById("view");
 const connection = document.getElementById("connection");
 const EMPTY = "–";
@@ -343,6 +350,34 @@ function line(name) {
   if (/^(V|FV|D|WB|SW)/.test(key)) return "defence";
   if (/^M/.test(key)) return "midfield";
   return /^(OM|AM)/.test(key) ? "attack" : key === "ST" ? "striker" : "";
+}
+
+// "D/WB (R), AM (RL)" as places on the pitch, from the game's German or English letters.
+const SPOTS = { TW: "GK", GK: "GK", LIB: "SW", SW: "SW", V: "D", D: "D", FV: "WB", WB: "WB", DM: "DM", M: "M", OM: "AM", AM: "AM", ST: "ST" };
+function played(positions) {
+  return [...new Set(String(positions || "").split(", ").flatMap((part) => {
+    const [, names, sides = ""] = /^([A-Z/]+)(?: \(([A-Z]+)\))?$/.exec(part.trim()) || [];
+    return (names || "").split("/").flatMap((name) => {
+      const key = SPOTS[name];
+      return [...(sides || "C")].map((side) => (PLACES[key] ? key : `${key}${side === "Z" ? "C" : side}`));
+    });
+  }))].filter((key) => PLACES[key]);
+}
+
+// A small pitch with every position; those the player plays are named.
+function positionField(player) {
+  const own = played(player.positions);
+  if (!own.length) return null;
+  const names = together(own.map((key) => term("positions", key)));
+  const field = svg("svg", { class: "field", viewBox: "0 0 300 176", role: "img", "aria-label": names },
+    svg("rect", { class: "turf", x: 1, y: 1, width: 298, height: 174, rx: 6 }),
+    svg("path", { class: "marks", d: "M150 1V175M1 46H44V130H1M299 46H256V130H299M1 68H16V108H1M299 68H284V108H299" }), svg("circle", { class: "marks", cx: 150, cy: 88, r: 24 }),
+    ...Object.entries(PLACES).filter(([key]) => key !== "SW" || own.includes(key)).map(([key, [x, y]]) => {
+      const [cx, cy] = [300 - y * 3, x * 1.76];
+      if (!own.includes(key)) return svg("circle", { class: "empty", cx, cy, r: 5 });
+      return svg("g", { class: line(key) }, svg("rect", { x: cx - 17, y: cy - 10, width: 34, height: 20, rx: 6 }), svg("text", { x: cx, y: cy + 4 }, term("positions", key)));
+    }));
+  return el("section", {}, el("h3", {}, t("player.positions")), field);
 }
 
 // Seen from behind our own goal: the far end is narrower and flatter. In percent of the drawing.
@@ -946,6 +981,8 @@ function profileOf(player, { attributes }) {
   const column = (groups) => el("div", {}, groups.map(([group, items]) => el("section", {}, el("h3", {}, term("groups", group)), el("ul", {}, items.map(attribute)))));
   const [side, main] = [["mental", "physical"], Object.entries(attributes).filter(([group]) => !["mental", "physical"].includes(group))];
   const columns = el("div", { class: "attributes" }, column(main), side.filter((group) => attributes[group]).map((group) => column([[group, attributes[group]]])));
+  // Under the shortest list there is room to spare.
+  columns.lastChild.append(...[positionField(player)].filter(Boolean));
   const legend = el("p", { class: "legend soft" }, t("player.arrows"));
   read(`important?id=${player.id}`).then(({ position: spot, in_lineup: plays, key, useful }) => {
     for (const [mark, ids] of [["key", key], ["useful", useful]]) for (const id of ids) columns.querySelector(`[data-skill="${id}"]`)?.classList.add(mark);
@@ -1011,12 +1048,6 @@ function web(items, keeper) {
     return { name: t(`web.${key}`), value: known.length ? known.reduce((sum, value) => sum + value, 0) / known.length : null };
   });
   if (corners.some((corner) => corner.value === null)) return null;
-  const svg = (tag, attributes, ...children) => {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-    node.append(...children);
-    return node;
-  };
   const at = (i, part) => [180 + 88 * part * Math.sin((i * Math.PI) / 4), 118 - 88 * part * Math.cos((i * Math.PI) / 4)];
   const ring = (part) => corners.map((corner, i) => at(i, part(corner)).join()).join(" ");
   const summary = corners.map((corner) => `${corner.name} ${decimal(Math.round(corner.value))}`).join(", ");
