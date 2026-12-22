@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from mcp.server import MCPServer
 
-from . import condition, game, matches, tactics, training
+from . import condition, game, matches, staff, tactics, training
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -68,8 +68,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_player_development(player_id: int) -> dict[str, Any]:
         """How a player of the user's squad develops: the coaches' progress report, visible attributes and own training.
 
-        improvement_level is 1, 0 or -1. 1 seems to mean improving; what -1 means is unconfirmed, so don't call it a
-        decline. training is null for a player out on loan.
+        improvement_level is the arrow on the player's profile: 1 slightly up, -1 slightly down, 0 none. The game may use
+        larger numbers for steeper arrows. training is null for a player out on loan.
         player_id comes from fm_get_managed_squad.
         """
         return condition.player_development(bridge, player_id)
@@ -81,6 +81,14 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         Read negatives first: a serious complaint can stand there while every area says the player is content.
         """
         return condition.player_happiness(bridge, player_id)
+
+    @server.tool()
+    def fm_get_club_staff() -> dict[str, Any]:
+        """The staff of the user's club with job, contract, wage and attributes from 1 to 20, and how many posts per
+        department are taken and allowed. The user is in the list too. To judge someone, weigh the attributes their job
+        needs: "working_with_youngsters" matters for a youth coach, "judging_potential" for a scout.
+        Candidates from other clubs can't be read: the game's search lists are locked."""
+        return staff.club_staff(bridge)
 
     @server.tool()
     def fm_get(

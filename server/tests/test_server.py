@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from mcp import Client
 
-from cotrainer import condition, game, matches, tactics, training, values
+from cotrainer import condition, game, lineup, matches, staff, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
 
@@ -140,7 +140,7 @@ def test_tools_over_mcp(fake):
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
         "fm_find_properties", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
-        "fm_get_player_happiness"}
+        "fm_get_player_happiness", "fm_get_club_staff"}
     assert not result.is_error
     query = requests[-1][1]
     assert query["props"] == ["Name,Age"]
@@ -351,7 +351,7 @@ def test_player_on_loan_shows_no_stand_ins(fake):
     assert "unanswered" not in development
     happiness = condition.player_happiness(bridge, 7)
     assert happiness["playing_time"] is None
-    assert "training" not in happiness["areas"]
+    assert not {"training", "playing_time"} & happiness["areas"].keys()
 
 
 def test_goalkeepers_get_their_own_attributes(fake):
@@ -360,3 +360,62 @@ def test_goalkeepers_get_their_own_attributes(fake):
         {"AttributeTypeInfo": {"Name": "Reflexe"}, "AttributeValues": {"AttributeMinValue": 17, "AttributeMaxValue": 17}}]}
     answers["/get"] = lambda q: (200, row(keeper))
     assert condition.player_development(bridge, 1)["attributes"]["goalkeeping"][0]["value"] == 17
+
+
+@pytest.mark.parametrize("param", [("list", "HumanPersonSearch.PersonList"), ("props", "Name,HumanPersonSearch.PersonListCount")])
+def test_search_lists_are_never_read(fake, param):
+    bridge, _, requests = fake
+    with pytest.raises(BridgeError, match="locked"):
+        bridge.get("/get", [("root", "Human"), param])
+    assert requests == []
+
+
+def test_staff(fake):
+    bridge, answers, _ = fake
+    coach = {"UniqueId": 1, "Name": "Greiber", "CoachingBadges": {"CoachingBadgeString": "Pro-Lizenz"},
+             "FullContract.Wage": {"DisplayValue": "2,9K €/W.", "SortValue": 2471},
+             "GoalkeepingCoachingAttribute": {"Name": "Torhüter", "PropertyValue": 14, "DisplayString": "Gut"},
+             "NegotiatingAttribute": {"PropertyValue": 0}}
+
+    def get(q):
+        if "list" in q:
+            return 200, {"items": [row(coach), row({"UniqueId": 2, "JobString": "Trainer / Spieler"})]}
+        return 200, row({"StaffMedicalSubGroup.Count": 11, "StaffMedicalSubGroup.MaxValue": 12,
+                         "StaffMedicalSubGroup.LongString": "1 unbesetzte Stelle"})
+
+    answers["/get"] = get
+    result = staff.club_staff(bridge)
+    assert result["departments"]["medical"] == {"count": 11, "allowed": 12, "vacancies": "1 unbesetzte Stelle"}
+    assert result["count"] == 2
+    person = result["staff"][0]
+    assert person["attributes"]["negotiating"] is None
+    assert (person["badges"], person["wage"], person["attributes"]["goalkeeping"]) == ("Pro-Lizenz", "2,9K €/W.", 14)
+
+
+def test_suitability(fake):
+    bridge, answers, requests = fake
+    inside_back, full_back = 4503599627370496, 32
+
+    def get(q):
+        in_possession = "InPossession:true" in q.get("ctx", [])
+        if "each" in q:
+            # DC (left): the role table is asked for DC alone.
+            return 200, {"items": [row({"PositionValue": 1048592, "RoleValue": inside_back if in_possession else full_back})] * 11}
+        if q["props"] == ["FormationName"]:
+            return 200, row({"FormationName": "433"})
+        if "PositionalAbilitiesRoleTable" not in q["props"][0]:
+            return 200, {"items": [row({"UniqueId": 1}), row({"UniqueId": 2})]}
+        assert "PositionMask:u:16" in q["ctx"]
+        table = [{"TacticsRoleId": inside_back, "CurrentAbilityStars": {"MinValue": 14, "MaxValue": 16}},
+                 {"TacticsRoleId": full_back, "CurrentAbilityStars": {"MinValue": -1, "MaxValue": -1}}]
+        return 200, {"items": [row({"UniqueId": 1, "PositionalAbilitiesRoleTable": table}),
+                               row({"UniqueId": 2}, pending=["PositionalAbilitiesRoleTable"])]}
+
+    answers["/get"] = get
+    slots = lineup.suitability(bridge)["slots"]
+    assert len(slots) == 11
+    assert slots[0]["players"] == [
+        {"id": 1, "stars_in_possession": [3.5, 4.0], "stars_out_of_possession": None},
+        {"id": 2, "stars_in_possession": None, "stars_out_of_possession": None}]
+    # One position in two phases, from two squad lists each.
+    assert sum("RoleTable" in q["props"][0] for _, q in requests) == 4
