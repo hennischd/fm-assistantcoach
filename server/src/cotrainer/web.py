@@ -66,6 +66,7 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
 _PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {
     "/api/player": lambda bridge, player_id: condition.player_development(bridge, player_id),
     "/api/changes": lambda bridge, player_id: history.player_changes(bridge, player_id),
+    "/api/important": lambda bridge, player_id: profile.important(bridge, player_id),
     "/api/career": lambda bridge, player_id: player.record(bridge, player_id),
 }
 

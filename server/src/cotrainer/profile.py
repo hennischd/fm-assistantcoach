@@ -9,14 +9,21 @@ import math
 from statistics import median
 from typing import Any
 
-from . import condition, history, lineup, tactics
+from . import condition, history, lineup, tactics, values
 from .bridge import Bridge
-from .game import squad_rows
+from .game import squad_player, squad_rows
 
 # {"in_possession": {role: {"key": [numbers], "useful": [numbers]}}, "out_of_possession": {...}}, with the roles named
 # as in managed_tactic() and the game's numbers for the attributes, because their names follow the game's language.
 ROLES_FILE = "role-attributes-ids.json"
 _PHASES = ("in_possession", "out_of_possession")
+# The plain role of each position, the same in both phases, for players without a place in the tactic.
+_PLAIN = {
+    "GK": "Goalkeeper", "SW": "CentreBack", "DC": "CentreBack", "DR": "FullBack", "DL": "FullBack", "WBR": "WingBack", "WBL": "WingBack",
+    "DM": "DefensiveMidfielder", "MC": "CentralMidfielder", "MR": "WideMidfielder", "ML": "WideMidfielder",
+    "AMC": "AttackingMidfielder", "AMR": "Winger", "AML": "Winger", "ST": "CentreForward",
+}
+_TRAINED = "PlayerTraining.TrainingPosition.Position"
 # How many of the user's own players set the level, and how far a merely useful attribute may lie below them.
 _EXAMPLES, _USEFUL_BELOW = 3, 2
 # All floors at once hardly leave anyone, so the search should ask for most of them.
@@ -37,6 +44,22 @@ def search_profiles(bridge: Bridge) -> dict[str, Any]:
         if slot in known:
             result["profiles"].append(_profile(slot, suited["players"], roles, attributes, names))
     return result
+
+
+def important(bridge: Bridge, player_id: int) -> dict[str, Any]:
+    """The attributes that matter for a player: for his place in the tactic, or else for the position he trains."""
+    slot = next((slot for slot in tactics.managed_tactic(bridge)["lineup"] if slot["id"] == player_id), None)
+    if slot:
+        place = {phase: slot[f"position_{phase}"] for phase in _PHASES}
+    else:
+        trained = values.position(squad_player(bridge, player_id, ["UniqueId", _TRAINED])["values"].get(_TRAINED))
+        place = dict.fromkeys(_PHASES, trained)
+    roles, marks = _roles(), {}
+    for phase in _PHASES:
+        plain = _PLAIN.get((place[phase] or "").split(" ")[0])
+        marks[phase] = roles[phase].get(slot and slot[f"role_{phase}"]) or roles[phase].get(plain) or {"key": [], "useful": []}
+    key, useful = ({number for phase in _PHASES for number in marks[phase][kind]} for kind in ("key", "useful"))
+    return {"position": place["in_possession"], "in_lineup": slot is not None, "key": sorted(key), "useful": sorted(useful - key)}
 
 
 def _profile(

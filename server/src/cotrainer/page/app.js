@@ -308,7 +308,7 @@ function skill(item) {
 function attribute(item) {
   const value = parseInt(item.value, 10);
   const change = Math.sign(item.improvement_level || 0);
-  return el("li", {}, skill(item),
+  return el("li", { "data-skill": item.attribute_id }, skill(item),
     change ? el("span", { class: change > 0 ? "up" : "down", role: "img", "aria-label": t(change > 0 ? "development.is_better" : "development.is_worse") }) : null,
     el("b", { class: value >= 15 ? "good" : value >= 10 ? "fair" : value < 7 ? "faint" : "" }, show(item.value)));
 }
@@ -878,54 +878,127 @@ function facts(rows) {
 }
 const bullets = (items) => el("ul", { class: "people" }, items.map((item) => el("li", {}, item)));
 
-// Everything the co-trainer knows about one player, on one page.
-async function playerView(id) {
+// Everything the co-trainer knows about one player: the first tab shows it at a glance, the others in full.
+const PLAYER_TABS = { overview: playerGlance, development: playerGrowth, contract: playerContract, career: playerCareer };
+async function playerView(id, tab) {
   const status = await read("status");
   const player = (await read("squad")).players.find((entry) => entry.id === id);
   if (!player) return [card(null, el("p", {}, t("player.unknown")))];
   const state = (await read("condition")).players.find((entry) => entry.id === id) || {};
-  drawMenu({ menu: "squad" }, player.name);
   const lent = loanedOut(player, status.club);
-  const { injury, bans = [], status: notes = [] } = state;
-  const own = `player?id=${id}`;
-  const badge = lent ? ["fair", t("squad.loaned_out", player)] : injury ? ["low", t("squad.injured")] : bans.length ? ["low", t("common.banned")]
+  const badge = lent ? ["fair", t("squad.loaned_out", player)] : state.injury ? ["low", t("squad.injured")] : state.bans?.length ? ["low", t("common.banned")]
     : player.on_loan ? ["good", t("squad.borrowed", { club: player.contract_club })] : ["good", t("squad.available")];
-  const none = () => card(t("player.contract"), el("p", { class: "soft" }, t("player.not_in_squad")));
+  if (place().player === id) {
+    document.getElementById("submenu").replaceChildren(el("strong", {}, player.name), el("ul", {}, Object.keys(PLAYER_TABS).map((key) =>
+      el("li", {}, el("a", { href: `#player/${id}${key === "overview" ? "" : `/${key}`}`, ...(key === tab ? { "aria-current": "page" } : {}) }, t(`player.tabs.${key}`))))));
+  }
   return [
     el("section", { class: "person" },
       el("div", {}, el("h1", {}, show(player.name)),
         el("p", {}, el("span", { class: `spot ${line(player.positions)}` }, show(player.positions)), ` ${[t("planning.age", { count: player.age }), player.nation, player.best_role].filter(Boolean).join(", ")}`)),
       el("strong", { class: badge[0] }, badge[1]),
       askButton(t("ask.button"), t("development.question", { player: player.name }))),
-    el("div", { class: "grid wide-first" },
-        later(t("player.attributes"), own, (data) => [
-          el("div", { class: "attributes" }, Object.entries(data.attributes).map(([group, items]) => el("section", {}, el("h3", {}, term("groups", group)), el("ul", {}, items.map(attribute))))),
-          el("p", { class: "soft" }, t("player.arrows"))]),
+    PLAYER_TABS[tab](player, state, lent),
+  ];
+}
+const development = (player) => `player?id=${player.id}`;
+const contractCard = (player, build) => (player.first_team_squad
+  ? later(t("player.contract"), "contracts", ({ players }) => build(players.find((entry) => entry.id === player.id)), [development(player)])
+  : card(t("player.contract"), el("p", { class: "soft" }, t("player.not_in_squad"))));
+
+function playerGlance(player, state, lent) {
+  const own = development(player);
+  const { injury, bans = [], status: notes = [] } = state;
+  return [
+    el("div", { class: "grid glance" },
+      el("div", {},
+        later(t("player.attributes"), own, (data) => profileOf(player, data)),
+        el("div", { class: "grid three" },
+          later(t("player.tabs.development"), own, (data) => growth(player, data)),
+          card(t("player.state"), facts([
+            [t("squad.condition"), meter(player.condition)], [t("squad.sharpness"), meter(player.sharpness)], [t("squad.morale"), player.morale],
+            [t("player.average_rating"), player.average_rating], [t("player.load"), state.match_load], [t("player.risk"), state.injury_risk_reason],
+            [t("squad.injured"), injury && [injury.description, injury.expected_absence].filter(Boolean).join(", ")],
+            ...bans.map((ban) => [t("start.ban", ban), t("start.ban_matches", { count: ban.matches_remaining })])]),
+          notes.length ? el("ul", { class: "people" }, notes.map((note) => el("li", {}, el("strong", {}, show(note.title)), el("small", {}, show(note.reason))))) : null),
+          lent ? null : later(t("player.place"), "planning", (depth) => places(depth, player.id), [own]))),
+      el("div", {},
         later(t("player.web"), own, (data) => {
           const drawn = web(Object.values(data.attributes).flat(), line(player.positions) === "keeper");
-          return drawn ? [drawn, el("p", { class: "soft" }, t("player.web_basis"))] : el("p", { class: "soft" }, t("common.nothing"));
-        })),
-    el("div", { class: "grid three" },
-      el("div", {},
-        card(t("player.state"), facts([
-          [t("squad.condition"), meter(player.condition)], [t("squad.sharpness"), meter(player.sharpness)], [t("squad.morale"), player.morale],
-          [t("player.average_rating"), player.average_rating], [t("player.load"), state.match_load], [t("player.risk"), state.injury_risk_reason],
-          [t("squad.injured"), injury && [injury.description, injury.expected_absence].filter(Boolean).join(", ")],
-          ...bans.map((ban) => [t("start.ban", ban), t("start.ban_matches", { count: ban.matches_remaining })])]),
-        notes.length ? el("ul", { class: "people" }, notes.map((note) => el("li", {}, el("strong", {}, show(note.title)), el("small", {}, show(note.reason))))) : null),
-        lent ? null : later(t("player.place"), "planning", (depth) => places(depth, id), [own])),
-      el("div", {},
-        later(t("player.development"), own, (data) => {
-          const past = el("div", {}, el("p", { class: "soft" }, t("development.history_loading")));
-          history(player).then((parts) => past.replaceChildren(...parts), (error) => past.replaceChildren(el("p", { class: "soft" }, t("development.history_unreadable", { error: error.message }))));
-          return [el("p", {}, [data.summary, data.observation].filter(Boolean).join(" ") || t("development.no_trend")), past];
+          return drawn ? [drawn, el("small", { class: "soft" }, t("player.web_basis"))] : el("p", { class: "soft" }, t("common.nothing"));
         }),
-        later(t("nav.training"), own, ({ training }) => (training ? facts([
-          [t("training.rating"), trainingMark(training.training_rating)], [t("training.workload"), training.workload], [t("training.intensity"), training.intensity],
-          [t("common.in_possession"), training.role_in_possession], [t("common.out_of_possession"), training.role_out_of_possession], [t("training.focus"), training.additional_focus]]) : el("p", { class: "soft" }, t("common.nothing"))))),
-      player.first_team_squad ? later(t("player.contract"), "contracts", ({ players }) => contractFacts(players.find((entry) => entry.id === id)), [own, "planning"]) : none()),
-    player.first_team_squad ? later(t("player.form"), `career?id=${id}`, careerView, [own, "planning", "contracts"]) : null,
-  ];
+        later(t("nav.training"), own, (data) => trainingNow(player, data)),
+        contractCard(player, (contract) => (contract ? facts([
+          [t("contracts.until"), contract.contract_until && day(contract.contract_until)], [t("contracts.wage"), contract.wage], [t("contracts.value"), contract.value],
+          [t("contracts.playing_time"), contract.agreed_playing_time], [t("contracts.interested"), contract.interested_clubs]]) : el("p", { class: "soft" }, t("player.not_in_squad"))))))];
+}
+
+function playerContract(player) {
+  return [contractCard(player, contractFacts)];
+}
+function playerCareer(player) {
+  return [player.first_team_squad ? later(t("player.tabs.career"), `career?id=${player.id}`, careerView, [development(player)])
+    : card(t("player.tabs.career"), el("p", { class: "soft" }, t("player.not_in_squad")))];
+}
+
+// The attributes as in the game's profile: what counts for the position is marked by colour.
+function profileOf(player, { attributes }) {
+  const column = (groups) => el("div", {}, groups.map(([group, items]) => el("section", {}, el("h3", {}, term("groups", group)), el("ul", {}, items.map(attribute)))));
+  const [side, main] = [["mental", "physical"], Object.entries(attributes).filter(([group]) => !["mental", "physical"].includes(group))];
+  const columns = el("div", { class: "attributes" }, column(main), side.filter((group) => attributes[group]).map((group) => column([[group, attributes[group]]])));
+  const legend = el("p", { class: "legend soft" }, t("player.arrows"));
+  read(`important?id=${player.id}`).then(({ position: spot, in_lineup: plays, key, useful }) => {
+    for (const [mark, ids] of [["key", key], ["useful", useful]]) for (const id of ids) columns.querySelector(`[data-skill="${id}"]`)?.classList.add(mark);
+    if (key.length) legend.prepend(el("span", { class: "key" }, t("training.key")), el("span", { class: "useful" }, t("training.useful")), `${t(plays ? "training.basis_tactic" : "training.basis_position", { position: position(spot) })} `);
+  }, () => null);
+  return [columns, legend];
+}
+
+function trainingNow(player, { training }) {
+  if (!training) return el("p", { class: "soft" }, t("training.elsewhere"));
+  const mismatch = el("p", { class: "hint", hidden: "" });
+  read(`important?id=${player.id}`).then(({ position: spot, in_lineup: plays }) => {
+    if (!plays || !training.position || !spot || training.position.split(" ")[0] === spot.split(" ")[0]) return;
+    mismatch.textContent = t("training.mismatch", { trained: position(training.position), played: position(spot) });
+    mismatch.hidden = false;
+  }, () => null);
+  return [facts([
+    [t("training.focus"), training.additional_focus || t("training.no_focus")], [t("training.position"), training.position && position(training.position)],
+    [t("common.in_possession"), training.role_in_possession], [t("common.out_of_possession"), training.role_out_of_possession],
+    [t("training.intensity"), training.intensity], [t("training.workload"), training.workload], [t("training.rating"), training.training_rating && trainingMark(training.training_rating)]]), mismatch];
+}
+
+const moving = (items, way) => items.filter((item) => Math.sign(item.improvement_level || 0) === way);
+
+// The short version: what the game says, and how the attributes that count are doing.
+function growth(player, { summary, observation, attributes }) {
+  const items = Object.values(attributes).flat();
+  const balance = el("p", { hidden: "" });
+  read(`important?id=${player.id}`).then(({ key }) => {
+    const keys = items.filter((item) => key.includes(item.attribute_id));
+    balance.textContent = t("training.balance", { count: keys.length, rising: moving(keys, 1).length, falling: moving(keys, -1).length });
+    balance.hidden = !keys.length;
+  }, () => null);
+  return [el("p", {}, [summary, observation].filter(Boolean).join(" ") || t("development.no_trend")), balance];
+}
+
+function playerGrowth(player) {
+  const own = development(player);
+  const list = (way) => ({ attributes }) => {
+    const found = moving(Object.values(attributes).flat(), way);
+    return found.length ? el("ul", { class: "attributes" }, found.map(attribute)) : el("p", {}, t("training.none"));
+  };
+  return [
+    el("div", { class: "grid two" },
+      el("div", {},
+        later(t("training.effect"), own, (data) => [...growth(player, data), el("p", { class: "soft" }, t("training.effect_basis"))]),
+        later(t("nav.training"), own, (data) => trainingNow(player, data))),
+      later(t("development.changes"), own, () => {
+        const past = el("div", {}, el("p", { class: "soft" }, t("development.history_loading")));
+        history(player).then((parts) => past.replaceChildren(...parts), (error) => past.replaceChildren(el("p", { class: "soft" }, t("development.history_unreadable", { error: error.message }))));
+        return past;
+      })),
+    el("div", { class: "grid two" }, later(t("training.rising"), own, list(1)), later(t("training.falling"), own, list(-1)))];
 }
 
 // The corners of the web, as the attributes' numbers in the game.
@@ -1135,15 +1208,15 @@ const screens = (menu, chosen) => el("ul", {}, Object.keys(MENU[menu]).map((scre
   el("li", {}, el("a", { href: address(menu, screen), ...(screen === chosen ? { "aria-current": "page" } : {}) }, t(`nav.${screen}`)))));
 
 function place() {
-  const [menu, screen = "overview"] = location.hash.slice(1).split("/");
-  if (menu === "player" && /^\d+$/.test(screen)) return { menu: "squad", player: Number(screen), view: () => playerView(Number(screen)) };
+  const [menu, screen = "overview", tab = "overview"] = location.hash.slice(1).split("/");
+  if (menu === "player" && /^\d+$/.test(screen)) return { menu: "squad", player: Number(screen), view: () => playerView(Number(screen), PLAYER_TABS[tab] ? tab : "overview") };
   return MENU[menu]?.[screen] ? { menu, screen, view: MENU[menu][screen] } : { menu: "portal", screen: "overview", view: start };
 }
 
-function drawMenu({ menu, screen }, name = t(`nav.${menu}`)) {
+function drawMenu({ menu, screen }) {
   document.getElementById("menu").replaceChildren(el("ul", {}, Object.keys(MENU).map((key) => el("li", {},
     el("a", { href: `#${key}`, ...(key === menu ? { "aria-current": screen === "overview" ? "page" : "true" } : {}) }, t(`nav.${key}`)), screens(key)))));
-  document.getElementById("submenu").replaceChildren(el("strong", {}, name), screens(menu, screen));
+  document.getElementById("submenu").replaceChildren(el("strong", {}, t(`nav.${menu}`)), screens(menu, screen));
 }
 
 let drawing = 0;
