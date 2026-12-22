@@ -1,5 +1,3 @@
-// Copyright (C) 2026 Henning Dillenberger. GNU GPL version 3, see LICENSE.
-// Additional permission under GNU GPL version 3 section 7: see LICENSE-EXCEPTION.md.
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using CoTrainer.Plugin.Data;

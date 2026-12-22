@@ -1,6 +1,4 @@
 // Adapted from MCPFM (MIT, Copyright (c) 2026 Leo Paradowski), see NOTICE.md.
-// Copyright (C) 2026 Henning Dillenberger. GNU GPL version 3, see LICENSE.
-// Additional permission under GNU GPL version 3 section 7: see LICENSE-EXCEPTION.md.
 namespace CoTrainer.Plugin.Data;
 
 // What /get reads: a record (a root node, or BasePath under it), optionally run once for each item of ListPath under
