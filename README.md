@@ -39,6 +39,9 @@ Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm
 `fm_compare_matches`, `fm_get_squad_planning`, `fm_get_penalty_takers`, `fm_get_squad_contracts`, `fm_get_players_out_on_loan`,
 `fm_get_player_record`, `fm_get_club_finances`, `fm_get_transfer_clauses`, `fm_get_board_view`, `fm_get_club_facilities`,
 `fm_get_league_table`, `fm_get_rival_squad`, `fm_get_upcoming`, `fm_get_unread_messages`,
+`fm_get_scouting_results`, `fm_recommend_players`, `fm_get_recruitment_focuses`, `fm_get_opponent_report`, `fm_get_goal_analysis`,
+`fm_get_tactic_effectiveness`, `fm_get_team_sheet`, `fm_get_season_statistics`, `fm_get_rival_player`, `fm_get_rival_matches`,
+`fm_get_league_performance`, `fm_get_cups`, `fm_get_competitions`, `fm_get_other_team`, `fm_get_inbox`,
 `fm_get_managed_training`, `fm_get_squad_condition`, `fm_get_player_development`, `fm_get_player_happiness`, `fm_get_player_changes`,
 `fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`, `fm_find_coaches`,
 `fm_check_workload`, `fm_check_patches`, `fm_get_search_profiles`.
