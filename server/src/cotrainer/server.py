@@ -1,6 +1,6 @@
 """The MCP server: turns the reads in game.py into tools for an assistant."""
 
-from typing import Any, Literal
+from typing import Any
 
 from mcp.server import MCPServer
 
@@ -128,42 +128,6 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         for one area: always say so.
         """
         return coaching.with_new_coach(bridge, attributes, areas, leaving_coach_id)
-
-    @server.tool()
-    def fm_get(
-        props: list[str],
-        root: str = "Human",
-        base: str | None = None,
-        list_path: str | None = None,
-        contexts: list[str] | None = None,
-        skip: int | None = None,
-        take: int | None = None,
-    ) -> dict[str, Any]:
-        """Read any property the game offers its own screens, for what has no tool yet.
-
-        props are paths on a record ("Team.Name"). root is "Human" (the manager) or "game". base moves to a record under
-        the root; list_path reads props on every item of a list ("Team.Players", "Team.FixtureList"); a list item is
-        picked with [3] or [UniqueId=1556]. contexts are extra inputs as Name:value ("InPossession:true").
-        Page long lists with skip and take. Find names with fm_find_properties.
-        """
-        params: list[tuple[str, Any]] = [
-            ("root", root), ("props", ",".join(props)), ("base", base), ("list", list_path),
-            ("skip", skip), ("take", take), ("contexts", True),
-        ]
-        return bridge.get("/get", params + [("ctx", context) for context in contexts or []])
-
-    @server.tool()
-    def fm_find_properties(
-        filter: str, record_type: str | None = None, kind: Literal["property", "reference", "context"] = "property"
-    ) -> dict[str, Any]:
-        """Find the game's names containing a text ("Training"), to use with fm_get.
-
-        With record_type ("person", "team", "club", or a name of kind "reference") it lists that record's properties
-        with their types and the contexts they need. Otherwise it searches all names of the given kind.
-        """
-        if record_type:
-            return bridge.get("/schema", [("type", record_type), ("filter", filter)])
-        return bridge.get("/catalog", [("set", kind), ("filter", filter)])
 
     return server
 

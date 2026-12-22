@@ -14,6 +14,11 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- One list of allowed reads for the plugin and the Python server. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../server/src/cotrainer/reads.json" LogicalName="reads.json" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(UseGameStubs)' == 'true'">
     <ProjectReference Include="../GameStubs/GameStubs.csproj" />
   </ItemGroup>

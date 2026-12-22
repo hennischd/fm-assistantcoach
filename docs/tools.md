@@ -22,9 +22,9 @@ Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_tr
 | `fm_status` | bekannt | Version, Karriere, Verein, Datum |
 | `fm_get_managed_squad` | bekannt | Kader mit Position, Fitness, Moral, Note |
 | `fm_get_save` | teilweise | Manager, Verein, Datum über `fm_status`; Speicherzähler fehlt |
-| `fm_ui_read` | bekannt | als `fm_get`: jede Eigenschaft, die das Spiel seinen Bildschirmen anbietet |
-| `fm_ui_schema` | bekannt | als `fm_find_properties` |
-| `fm_coverage` | teilweise | als `fm_find_properties`: zeigt, ob es einen Wert gibt |
+| `fm_ui_read` | bekannt | bewusst nicht als Tool: nur Lesezugriffe aus `reads.json` sind erlaubt |
+| `fm_ui_schema` | bekannt | über `/schema` und `/catalog` der Brücke |
+| `fm_coverage` | teilweise | über `/catalog` der Brücke: zeigt, ob es einen Wert gibt |
 
 ## Stufe 1: Taktik und Spiele
 

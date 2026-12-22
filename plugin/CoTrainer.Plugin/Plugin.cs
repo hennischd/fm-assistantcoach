@@ -1,5 +1,6 @@
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
+using CoTrainer.Plugin.Data;
 
 namespace CoTrainer.Plugin;
 
@@ -18,9 +19,12 @@ public sealed class Plugin : BasePlugin
     {
         var port = Config.Bind("Bridge", "Port", BridgeServer.DefaultPort, "Localhost port the CoTrainer server talks to the game on.").Value;
 
+        var allowUnchecked = Config.Bind("Bridge", "AllowUncheckedReads", false,
+            "For development on a copy of a save only: also answer reads that may change the game's state.").Value;
+
         AddComponent<MainThreadDispatcher>();
 
-        _server = new BridgeServer(port, Log);
+        _server = new BridgeServer(port, allowUnchecked ? null : CheckedReads.Load(), Log);
         _server.Start();
     }
 
