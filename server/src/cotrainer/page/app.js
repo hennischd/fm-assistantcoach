@@ -166,7 +166,7 @@ async function history(player) {
   await remember();
   const { since, changes } = await read(`changes?id=${player.id}`);
   if (!since) return [el("p", {}, "Für diesen Spieler ist noch kein Stand gespeichert.")];
-  if (!changes.length) return [el("p", {}, `Seit ${day(since)} hat sich kein Wert verändert. Ab diesem Tag merkt sich der Co-Trainer die Werte.`)];
+  if (!changes.length) return [el("p", {}, `Der Co-Trainer merkt sich die Werte seit dem ${day(since)} (Spieldatum). Bisher hat sich nichts verändert. Spiele ein paar Tage weiter und lade die Seite neu, dann stehen Änderungen hier.`)];
   return [
     el("h3", {}, `Verändert seit ${day(since)}`),
     el("ul", { class: "changes" }, changes.map((change) => {
