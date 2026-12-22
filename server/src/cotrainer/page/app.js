@@ -447,6 +447,7 @@ async function staffView() {
       draw();
       return [el("label", {}, "Job", select), result];
     }),
+    later("Wer am besten was trainiert", "best-assignment", assignment),
     later("Was ein neuer Trainer bringt", "training-stars", (training) => newCoach(training, people)),
   ];
 }
@@ -503,6 +504,21 @@ function newCoach(training, people) {
   return [form, result];
 }
 
+const areaNames = (areas) => areas.map((area) => AREAS[area] || area).join(" und ");
+
+function assignment(best) {
+  if (!best.changes.length) return el("p", {}, "Deine Trainer sind schon so eingeteilt, wie es am meisten Sterne bringt.");
+  const total = (field) => best.areas.reduce((sum, area) => sum + (area[field] ?? 0), 0);
+  return [
+    el("p", {}, `Mit ${best.changes.length === 1 ? "dieser Änderung" : "diesen Änderungen"} kämst du auf ${decimal(total("stars"))} statt ${decimal(total("stars_before"))} Sterne über alle Bereiche:`),
+    el("ul", { class: "people" }, best.changes.map((change) => el("li", {},
+      el("strong", {}, change.name),
+      el("small", {}, `${change.to.length ? `Trainiert künftig ${areaNames(change.to)}` : "Trainiert keinen Bereich mehr"}${change.from.length ? `, bisher ${areaNames(change.from)}` : ""}.`)))),
+    coachTable(best.areas),
+    el("p", { class: "soft" }, "Das ist eine Schätzung. Je Bereich zählt der beste Trainer, und mehrere Bereiche kosten einen Trainer Sterne. Ändern musst du die Einteilung selbst im Spiel."),
+  ];
+}
+
 function coachTable(areas) {
   const change = (area) => (area.stars ?? 0) - (area.stars_before ?? 0);
   const compared = areas.some((area) => "stars_before" in area);
@@ -510,7 +526,7 @@ function coachTable(areas) {
     AREAS[area.category] || area.category,
     ...(compared ? [area.stars_before === null ? "nicht besetzt" : stars(area.stars_before)] : []),
     el("span", compared && change(area) ? { class: `tag ${change(area) > 0 ? "good" : "low"}` } : {}, area.stars === null ? "nicht besetzt" : stars(area.stars)),
-    WORKLOADS[area.workload] || EMPTY,
+    `${WORKLOADS[area.workload] || EMPTY}${"workload_before" in area && area.workload_before !== area.workload ? `, bisher ${WORKLOADS[area.workload_before] || "nicht besetzt"}` : ""}`,
     area.coaches.map((coach) => `${coach.id === null ? "Neuer Trainer" : coach.name} (${coach.stars === null ? EMPTY : decimal(coach.stars)})`).join(", ") || EMPTY]));
 }
 

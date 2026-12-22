@@ -40,6 +40,7 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/staff": staff.club_staff,
     "/api/key-attributes": staff.key_attributes,
     "/api/training-stars": coaching.training_stars,
+    "/api/best-assignment": coaching.best_assignment,
     "/api/record": _record,
 }
 _PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {
