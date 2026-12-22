@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
 
-from . import condition, game, matches, planning, staff, tactics, training
+from . import condition, game, history, matches, planning, staff, tactics, training
 from .bridge import Bridge, BridgeError
 
 PORT = 5128
@@ -24,6 +24,11 @@ _FILES = {
     **{f"/{name}": (name, "font/woff2") for name in (
         "text-latin.woff2", "text-latin-ext.woff2", "display-latin.woff2", "display-latin-ext.woff2")},
 }
+def _record(bridge: Bridge) -> dict[str, Any]:
+    history.record(bridge)
+    return {"recorded": True}
+
+
 _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/status": game.status,
     "/api/squad": game.squad,
@@ -34,6 +39,11 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/planning": planning.planning,
     "/api/staff": staff.club_staff,
     "/api/key-attributes": staff.key_attributes,
+    "/api/record": _record,
+}
+_PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {
+    "/api/player": lambda bridge, player_id: condition.player_development(bridge, player_id),
+    "/api/changes": lambda bridge, player_id: history.player_changes(bridge, player_id),
 }
 
 
@@ -60,11 +70,11 @@ class _Handler(BaseHTTPRequestHandler):
         if url.path in _FILES:
             name, kind = _FILES[url.path]
             return self._send(200, kind, (resources.files(__package__) / "page" / name).read_bytes())
-        if url.path == "/api/player":
+        if url.path in _PLAYER_READS:
             player_id = urllib.parse.parse_qs(url.query).get("id", [""])[0]
             if not player_id.isdecimal():
                 return self._json(400, {"error": "id is missing"})
-            return self._read(lambda bridge: condition.player_development(bridge, int(player_id)))
+            return self._read(lambda bridge: _PLAYER_READS[url.path](bridge, int(player_id)))
         if url.path in _READS:
             return self._read(_READS[url.path])
         return self._json(404, {"error": "Not found"})

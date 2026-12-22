@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from mcp import Client
 
-from cotrainer import condition, game, lineup, matches, staff, tactics, training, values
+from cotrainer import condition, game, history, lineup, matches, staff, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
 
@@ -140,7 +140,7 @@ def test_tools_over_mcp(fake):
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
         "fm_find_properties", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
-        "fm_get_player_happiness", "fm_get_club_staff", "fm_get_staff_key_attributes"}
+        "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes"}
     assert not result.is_error
     query = requests[-1][1]
     assert query["props"] == ["Name,Age"]
@@ -440,3 +440,32 @@ def test_key_attributes(fake):
     assert result["source"] == "game"
     assert jobs["Torwarttrainer"] == ["goalkeeping"]
     assert jobs["Scout"] == []
+
+
+def test_history_compares_game_dates(fake, tmp_path, monkeypatch):
+    monkeypatch.setenv("COTRAINER_DATA", str(tmp_path / "data"))
+    bridge, answers, _ = fake
+    now = {"date": "2026-08-22", "finishing": 8}
+
+    def get(q):
+        if q["root"] == ["game"]:
+            return 200, row({"CurrentGameDate": now["date"]})
+        if "list" not in q:
+            return 200, row({"Name": "H D", "Club.Name": "1. FC Köln", "Team.Name": "1. FC Köln"})
+        values = {"AttributeMinValue": now["finishing"], "AttributeMaxValue": now["finishing"]}
+        return 200, {"items": [row({"UniqueId": 7, "AttributesTechnical": [
+            {"AttributeTypeInfo": {"Name": "Abschluss"}, "AttributeValues": values}]})]}
+
+    answers["/status"] = lambda q: (200, {})
+    answers["/get"] = get
+    assert history.player_changes(bridge, 7) == {"since": None, "changes": []}
+    history.record(bridge)
+    history.record(bridge)
+    assert history.player_changes(bridge, 7) == {"since": "2026-08-22", "changes": []}
+    now.update(date="2026-09-20", finishing=9)
+    history.record(bridge)
+    assert history.player_changes(bridge, 7)["changes"] == [
+        {"attribute": "Abschluss", "group": "technical", "from": 8, "to": 9, "date": "2026-09-20"}]
+    # Back in the older save, the change lies in the future.
+    now.update(date="2026-08-22", finishing=8)
+    assert history.player_changes(bridge, 7)["changes"] == []
