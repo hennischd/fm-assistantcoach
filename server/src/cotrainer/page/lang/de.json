@@ -379,7 +379,9 @@
       "one": "Ein Trainer brächte dich auf mindestens {stars}, wenn er nur diesen Bereich übernimmt.",
       "other": "{count} Trainer brächten dich auf mindestens {stars}, wenn sie nur diesen Bereich übernehmen."
     },
-    "goal_none": "Auf {stars} bringt dich in deiner Liga niemand. Das sind die besten:"
+    "goal_none": "Auf {stars} bringt dich in deiner Liga niemand. Das sind die besten:",
+    "goal_top": "Mehr geht nicht. Ein weiterer Trainer senkt dort nur die Arbeitsbelastung.",
+    "goal_needs": "Darauf kommt es nach unserer Schätzung an, das Wichtigste zuerst: {attributes}."
   },
   "areas": {
     "attacking_tactical": "Offensive taktisch",

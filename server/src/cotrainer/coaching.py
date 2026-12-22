@@ -120,6 +120,10 @@ def _needed(area: str) -> list[str]:
     return list(dict.fromkeys([main, "determination", "authority", "motivating", second]))
 
 
+def needed_attributes() -> dict[str, list[str]]:
+    return {area: _needed(area) for area in AREAS}
+
+
 def _known(area: str) -> None:
     if area not in AREAS:
         raise BridgeError(f"Unknown area {area}. There are: {', '.join(AREAS)}.")

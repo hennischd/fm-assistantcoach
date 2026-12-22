@@ -33,7 +33,7 @@ def _rivals(bridge: Bridge) -> dict[str, Any]:
     """The coaches one could sign from the other clubs in the division, with the stars we'd expect in each area."""
     found = [person | {"stars": coaching.expected_stars(person["attributes"])}
              for person in staff.division_staff(bridge)["staff"] if person["job_type"] != staff.MANAGER]
-    return {"staff": [person for person in found if person["stars"]]}
+    return {"staff": [person for person in found if person["stars"]], "needed": coaching.needed_attributes()}
 
 
 def _record(bridge: Bridge) -> dict[str, Any]:

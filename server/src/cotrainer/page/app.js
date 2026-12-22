@@ -606,7 +606,7 @@ function newCoach(training, people) {
 // Reading all the other clubs takes the game about ten seconds, so only on request.
 function otherClubs(training, loaded, choose) {
   const now = new Map(training.areas.map((area) => [area.category, area.stars]));
-  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "rivals", ({ staff }) => {
+  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "rivals", ({ staff, needed }) => {
     loaded(staff);
     const list = el("div", {});
     const draw = () => {
@@ -615,20 +615,26 @@ function otherClubs(training, loaded, choose) {
       const ranked = [...staff].sort((a, b) => b.stars[wanted] - a.stars[wanted] || a.name.localeCompare(b.name, texts.locale));
       const fitting = ranked.filter((person) => person.stars[wanted] >= least);
       const best = (fitting.length ? fitting : ranked).slice(0, 10);
-      const outcome = present !== null && present >= least ? t("coaching.goal_reached")
+      const outcome = present >= 5 ? t("coaching.goal_top")
+        : present !== null && present >= least ? t("coaching.goal_reached")
         : fitting.length ? t("coaching.goal_found", { count: fitting.length, stars: stars(least) }) : t("coaching.goal_none", { stars: stars(least) });
       list.replaceChildren(
         el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) }), " ", least ? outcome : null),
-        table(["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), best.map((person) => [
+        el("p", {}, t("coaching.goal_needs", { attributes: together(needed[wanted].map((key) => term("attributes", key))) })),
+        table([...["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), ...needed[wanted].map((key) => term("attributes", key))], best.map((person) => [
           el("button", { type: "button", class: "plain", onclick: () => choose(person) }, person.name),
           el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted])),
-          show(person.job), show(person.club), day(person.contract_ends)])),
+          show(person.job), show(person.club), day(person.contract_ends),
+          ...needed[wanted].map((key) => rating(person.levels[key], person.attributes[key]))])),
         el("p", { class: "soft" }, t("coaching.rivals_basis", { total: staff.length })));
     };
     // The weakest area first: that's where a new coach helps most.
     const weakest = [...training.areas].sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0))[0].category;
-    const select = el("select", { onchange: draw }, Object.entries(texts.areas).map(([key, name]) => el("option", { value: key, ...(key === weakest ? { selected: "" } : {}) }, name)));
-    const goal = el("select", { onchange: draw }, el("option", { value: 0 }, t("coaching.goal_any")), [5, 4.5, 4, 3.5, 3].map((value) => el("option", { value }, stars(value))));
+    const select = el("select", { onchange: () => { aim(); draw(); } }, Object.entries(texts.areas).map(([key, name]) => el("option", { value: key, ...(key === weakest ? { selected: "" } : {}) }, name)));
+    const goal = el("select", { onchange: draw }, el("option", { value: 0 }, t("coaching.goal_any")), [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map((value) => el("option", { value }, stars(value))));
+    // Half a star more than now is the next step up.
+    const aim = () => { goal.value = Math.min((now.get(select.value) ?? 0) + 0.5, 5); };
+    aim();
     draw();
     return [el("div", { class: "choices" }, el("label", {}, t("coaching.rivals_area"), select), el("label", {}, t("coaching.goal"), goal)), list];
   }));
