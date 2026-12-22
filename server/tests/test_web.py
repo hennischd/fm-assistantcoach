@@ -51,6 +51,8 @@ def _texts(language):
     def flat(part, path=""):
         if isinstance(part, str):
             return {path: part}
+        if isinstance(part, list):
+            part = dict(enumerate(part))
         return {key: text for name, inner in part.items() for key, text in flat(inner, f"{path}.{name}".strip(".")).items()}
 
     folder = resources.files("cotrainer") / "page"

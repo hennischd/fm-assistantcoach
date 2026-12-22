@@ -32,12 +32,14 @@
     "floodlight": "Flutlicht",
     "light": "FM hell",
     "dark": "FM dunkel",
-    "language": "Sprache"
+    "language": "Sprache",
+    "ai": "KI für den Chat",
+    "setup": "Was stelle ich wo ein?"
   },
   "ask": {
     "title": "Frag deinen Co-Trainer",
     "example": "Wen soll ich im nächsten Spiel im Sturm bringen?",
-    "button": "Claude fragen",
+    "button": "{ai} fragen",
     "opening": "Beantworte meine Frage nur mit den Werkzeugen von fm-cotrainer, die meine laufende FM27-Karriere lesen. Such nichts im Web. Fehlen dir die Werkzeuge oder diese Daten, sag mir das, statt zu raten. {question}"
   },
   "common": {
@@ -86,7 +88,7 @@
     "tomorrow": "Morgen",
     "in_days": "In {days} Tagen",
     "eleven": "Deine Startelf",
-    "ask_eleven": "Claude nach der Aufstellung fragen",
+    "ask_eleven": "{ai} nach der Aufstellung fragen",
     "question_eleven": "Welche Startelf empfiehlst du für mein nächstes Spiel und warum?",
     "recent": "Letzte Spiele",
     "better": "Besser aufstellen",
@@ -163,7 +165,7 @@
     "summary": { "one": "{count} Spiel, {points} Punkte. Erwartete Tore (xG): {xg_for} für dich, {xg_against} für den Gegner.", "other": "{count} Spiele, {points} Punkte pro Spiel. Erwartete Tore (xG) pro Spiel: {xg_for} für dich, {xg_against} für den Gegner." },
     "few": "Bei so wenigen Spielen ist das nur eine Tendenz.",
     "none_competitive": "In dieser Saison noch kein Pflichtspiel. Testspiele sagen wenig über deine Taktik.",
-    "ask": "Claude fragen, was du ändern kannst",
+    "ask": "{ai} fragen, was du ändern kannst",
     "question": "Wie effektiv ist meine Taktik bisher und was sollte ich ändern?",
     "patches": "Was die Patches für deine Taktik bedeuten",
     "all": "Alle Ergebnisse",
@@ -185,7 +187,7 @@
     "match": "Spiel",
     "match_against": "Spiel gegen {opponent}",
     "players": "Spieler, schwächste Trainingsnote zuerst",
-    "ask": "Claude fragen, wo du nachsteuern solltest",
+    "ask": "{ai} fragen, wo du nachsteuern solltest",
     "question": "Wie gut ist mein Training und wo muss ich nachsteuern?",
     "rating": "Note",
     "workload": "Belastung",
@@ -316,7 +318,7 @@
     "age": { "one": "{count} Jahr", "other": "{count} Jahre" },
     "borrowed": "nur geliehen",
     "basis": "Gewünscht sind zwei Spieler pro Platz in deiner Taktik. Gezählt wird, wer höchstens einen halben Stern hinter den Besten auf der Position liegt. Jeder Spieler zählt nur einmal, auch wenn er mehrere Positionen kann.",
-    "ask": "Claude fragen, wo du verstärken solltest",
+    "ask": "{ai} fragen, wo du verstärken solltest",
     "question": "Auf welchen Positionen ist mein Kader zu dünn besetzt und worauf sollte ich bei Verstärkungen achten?",
     "search": "Wonach du suchen solltest",
     "search_intro": "Der Co-Trainer nennt dir die Werte für die Spielersuche im Spiel, passend zu deiner Taktik. Einstellen und suchen musst du dort selbst.",
@@ -347,7 +349,7 @@
     "mean": "Schnitt",
     "no_values": "Für diese Attribute zeigt das Spiel bei deinen Mitarbeitern keine Werte.",
     "basis": "Die Schlüsselattribute markiert das Spiel selbst im Mitarbeiterprofil. Oben stehen in Grün die Mitarbeiter, die den Job schon haben. Danach folgen die anderen, sortiert nach ihrem schwächsten Wert.",
-    "ask": "Claude fragen, wen du brauchst",
+    "ask": "{ai} fragen, wen du brauchst",
     "question": "Wie gut bin ich beim Job {job} aufgestellt und welche Werte sollte ein neuer Mitarbeiter dort mitbringen?"
   },
   "coaching": {
@@ -530,22 +532,60 @@
     "46": "Grundfitness"
   },
   "chat": {
-    "title": "Gespräch mit Claude",
+    "title": "Gespräch mit {ai}",
     "send": "Senden",
     "new": "Neues Gespräch",
     "retry": "Noch einmal versuchen",
-    "basis": "Claude antwortet nur aus deinem laufenden Spiel. Jede Frage zählt auf das Limit deines Claude-Abos. Das Gespräch bleibt auf diesem Rechner gespeichert, bis du ein neues beginnst.",
-    "thinking": "Claude denkt nach …",
-    "reading": "Claude liest in deinem Spiel nach …",
-    "missing": "Dafür fehlt auf diesem Rechner Claude Code. Installiere es von claude.com/claude-code oder frag in der Claude-App.",
-    "signed_out": "Melde dich einmal mit deinem Claude-Konto an. Danach antwortet Claude direkt hier.",
+    "basis": "{ai} antwortet nur aus deinem laufenden Spiel. Jede Frage zählt auf das Limit deines {plan}-Abos. Das Gespräch bleibt auf diesem Rechner gespeichert, bis du ein neues beginnst.",
+    "thinking": "{ai} denkt nach …",
+    "reading": "{ai} liest in deinem Spiel nach …",
+    "missing": {"claude": "Dafür fehlt auf diesem Rechner Claude Code. Installiere es von claude.com/claude-code oder frag in der Claude-App.", "codex": "Dafür fehlt auf diesem Rechner Codex. Wie du es installierst, steht auf learn.chatgpt.com/docs/codex/cli."},
+    "signed_out": "Melde dich einmal mit deinem {plan}-Konto an. Danach antwortet {ai} direkt hier.",
     "sign_in": "Anmelden",
     "signing_in": "Die Anmeldung öffnet sich im Browser. Wenn du fertig bist, versuch es hier noch einmal.",
-    "limit": "Das Limit deines Claude-Abos ist gerade aufgebraucht. Versuch es später noch einmal.",
-    "tools": "Claude erreicht den Co-Trainer nicht. Starte die Seite neu und versuch es noch einmal.",
-    "busy": "Claude beantwortet noch eine andere Frage. Warte kurz und versuch es noch einmal.",
-    "failed": "Claude konnte nicht antworten.",
-    "app": "In der Claude-App fragen"
+    "limit": "Das Limit deines {plan}-Abos ist gerade aufgebraucht. Versuch es später noch einmal.",
+    "tools": "{ai} erreicht den Co-Trainer nicht. Starte die Seite neu und versuch es noch einmal.",
+    "busy": "{ai} beantwortet noch eine andere Frage. Warte kurz und versuch es noch einmal.",
+    "failed": "{ai} konnte nicht antworten.",
+    "app": "In der Claude-App fragen",
+    "no_plan": "Codex ist hier nicht mit deinem ChatGPT-Konto angemeldet, sondern zum Beispiel mit einem API-Schlüssel. Dann würde jede Frage extra kosten. Melde dich in Codex mit deinem ChatGPT-Konto an und versuch es noch einmal.",
+    "version": "Diese Version von {ai} passt nicht zum Co-Trainer. Aktualisiere {ai} und den Co-Trainer und versuch es noch einmal.",
+    "strayed": "{ai} wollte etwas anderes tun, als in deinem Spiel nachzulesen. Der Co-Trainer hat die Antwort deshalb abgebrochen."
+  },
+  "setup": {
+    "title": "Was stelle ich wo ein?",
+    "basis": "Du brauchst nur eine dieser Möglichkeiten. Am einfachsten ist der Chat hier auf der Seite. Das Spiel muss immer laufen und deine Karriere geladen sein.",
+    "found": "{program} ist auf diesem Rechner installiert.",
+    "not_found": "{program} habe ich auf diesem Rechner nicht gefunden.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "page_claude": "Chat auf dieser Seite mit Claude",
+    "page_claude_steps": [
+      "Claude Code installieren: claude.com/claude-code. Du brauchst ein Claude-Abo.",
+      "Hier auf der Seite: Zahnrad, dann „KI für den Chat“, dann Claude.",
+      "Eine Frage stellen. Beim ersten Mal erscheint „Anmelden“, dort meldest du dich mit deinem Claude-Konto an."
+    ],
+    "page_codex": "Chat auf dieser Seite mit Codex",
+    "page_codex_steps": [
+      "Codex installieren: learn.chatgpt.com/docs/codex/cli. Du brauchst ein ChatGPT-Abo, in dem Codex enthalten ist.",
+      "Hier auf der Seite: Zahnrad, dann „KI für den Chat“, dann Codex.",
+      "Eine Frage stellen. Beim ersten Mal erscheint „Anmelden“, dort meldest du dich mit deinem ChatGPT-Konto an, nicht mit einem API-Schlüssel."
+    ],
+    "claude_app": "In der Claude-App",
+    "claude_app_steps": [
+      "In der Claude-App: Einstellungen, dann Developer, dann Edit Config.",
+      "Den Text unten in die Datei eintragen. Steht dort schon „mcpServers“, nur den Teil „fm-cotrainer“ ergänzen.",
+      "Claude-App ganz beenden und neu öffnen."
+    ],
+    "chatgpt_app": "In der ChatGPT-App mit Codex",
+    "chatgpt_app_steps": [
+      "In der ChatGPT-App auf dem Rechner: Einstellungen, dann MCP servers, dann Add server.",
+      "Name: fm-cotrainer. Befehl: {command}",
+      "Als Argumente die Zeilen unten eintragen, jede einzeln."
+    ],
+    "terminal": "Im Terminal",
+    "terminal_text": "Der erste Befehl trägt den Co-Trainer in Claude Code ein, der zweite in Codex. Der Eintrag für Codex gilt auch in der ChatGPT-App.",
+    "web": "Nur der Chat auf dieser Seite ist auf dein Spiel beschränkt. In den Apps und im Terminal gelten deren eigene Einstellungen, dort kann die KI auch im Web suchen."
   },
   "player": {
     "tabs": { "overview": "Überblick", "development": "Entwicklung", "contract": "Vertrag", "career": "Form und Karriere" },

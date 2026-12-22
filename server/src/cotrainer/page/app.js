@@ -2,7 +2,11 @@
 
 // Every text of the page comes from lang/<language>.json. A new language needs its file and a choice in index.html.
 let texts = {};
-function t(key, values = {}) {
+// Who answers in the chat, as chosen behind the gear, and whose plan pays for it.
+const AIS = { claude: { ai: "Claude", plan: "Claude" }, codex: { ai: "Codex", plan: "ChatGPT" } };
+let ai = "claude";
+function t(key, given = {}) {
+  const values = { ...AIS[ai], ...given };
   let text = key.split(".").reduce((part, name) => part && part[name], texts);
   if (text && text.other) text = text[new Intl.PluralRules(texts.locale).select(values.count)] || text.other;
   return typeof text === "string" ? text.replace(/\{(\w+)\}/g, (_, name) => (typeof values[name] === "number" ? decimal(values[name]) : show(values[name]))) : key;
@@ -124,7 +128,7 @@ function formatted(text) {
 
 const send = (path, body = {}) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-// The conversation with Claude, over the page. It goes on where it was left until a new one is started.
+// The conversation with the chosen AI, over the page. It goes on where it was left until a new one is started.
 let talking = null;
 async function openChat(first) {
   if (talking) return talking.focus(first);
@@ -145,14 +149,15 @@ async function openChat(first) {
     return bubble;
   };
   const trouble = (code, detail, text) => {
-    const known = ["missing", "signed_out", "limit", "tools", "busy"].includes(code);
+    const known = ["missing", "signed_out", "no_plan", "version", "limit", "tools", "strayed", "busy"].includes(code);
     const retry = () => { note.remove(); ask(text, true); };
-    const signIn = async () => { const answer = await send("/api/chat/sign-in"); if (answer.ok) note.prepend(el("p", {}, t("chat.signing_in"))); };
-    const note = el("div", { class: "trouble" }, el("p", {}, t(`chat.${known ? code : "failed"}`)),
+    const signIn = async () => { const answer = await send("/api/chat/sign-in", { ai }); if (answer.ok) note.prepend(el("p", {}, t("chat.signing_in"))); };
+    const note = el("div", { class: "trouble" }, el("p", {}, t(code === "missing" ? `chat.missing.${ai}` : `chat.${known ? code : "failed"}`)),
       !known && detail ? el("p", { class: "soft" }, t("common.technical", { error: detail })) : null,
       el("p", {}, code === "signed_out" ? el("button", { type: "button", class: "strong", onclick: signIn }, t("chat.sign_in")) : null, " ",
         el("button", { type: "button", onclick: retry }, t("chat.retry")), " ",
-        code === "missing" ? el("button", { type: "button", onclick: () => { window.location.href = `claude://claude.ai/new?q=${encodeURIComponent(t("ask.opening", { question: text }))}`; } }, t("chat.app")) : null));
+        code === "missing" ? el("button", { type: "button", onclick: openSetup }, t("settings.setup")) : null, " ",
+        code === "missing" && ai === "claude" ? el("button", { type: "button", onclick: () => { window.location.href = `claude://claude.ai/new?q=${encodeURIComponent(t("ask.opening", { question: text }))}`; } }, t("chat.app")) : null));
     said.append(note);
     note.scrollIntoView({ block: "nearest" });
   };
@@ -160,7 +165,7 @@ async function openChat(first) {
     if (busy) return;
     waiting(true);
     if (!repeated) say("user", text);
-    const bubble = say("claude", "");
+    const bubble = say(ai, "");
     const state = el("p", { class: "soft" }, t("chat.thinking"));
     bubble.append(state);
     let answer = "";
@@ -173,7 +178,7 @@ async function openChat(first) {
       bubble.scrollIntoView({ block: "end" });
     };
     try {
-      const reader = (await send("/api/chat", { question: text })).body.pipeThrough(new TextDecoderStream()).getReader();
+      const reader = (await send("/api/chat", { ai, question: text })).body.pipeThrough(new TextDecoderStream()).getReader();
       let rest = "";
       for (let part = await reader.read(); !part.done; part = await reader.read()) {
         const lines = (rest + part.value).split("\n");
@@ -197,7 +202,7 @@ async function openChat(first) {
     input.value = "";
     ask(text);
   });
-  again.addEventListener("click", async () => { if ((await send("/api/chat/new")).ok) said.replaceChildren(); });
+  again.addEventListener("click", async () => { if ((await send("/api/chat/new", { ai })).ok) said.replaceChildren(); });
   panel.addEventListener("click", (event) => { if (event.target === panel) panel.close(); });
   document.body.append(panel);
   // Closing only hides it, so an answer on its way still arrives.
@@ -205,11 +210,38 @@ async function openChat(first) {
     forget: () => { panel.remove(); talking = null; } };
   waiting(true);
   panel.showModal();
-  const earlier = await fetch("/api/chat").then((response) => response.json()).catch(() => ({ messages: [] }));
+  const earlier = await fetch(`/api/chat?ai=${ai}`).then((response) => response.json()).catch(() => ({ messages: [] }));
   for (const message of earlier.messages) say(message.from, message.text);
   waiting(false);
   input.focus();
   if (first) ask(first);
+}
+
+// What has to be set where, for each AI, with this computer's own paths to copy.
+async function openSetup() {
+  document.getElementById("settings").hidePopover();
+  const { found, command, args } = await fetch("/api/setup").then((response) => response.json());
+  const line = [command, ...args].map((part) => (/^[\w./:\\-]+$/.test(part) ? part : `"${part}"`)).join(" ");
+  const steps = (key, values) => el("ol", {}, texts.setup[key].map((_, i) => el("li", {}, t(`setup.${key}.${i}`, values))));
+  const copied = (text) => {
+    const button = el("button", { type: "button", onclick: async () => { await navigator.clipboard.writeText(text); button.textContent = t("setup.copied"); } }, t("setup.copy"));
+    return el("div", { class: "code" }, el("pre", {}, text), button);
+  };
+  const here = (name) => el("p", { class: "soft" }, t(found[name] ? "setup.found" : "setup.not_found", { program: name === "claude" ? "Claude Code" : "Codex" }));
+  const panel = el("dialog", { class: "panel setup", "aria-label": t("setup.title") },
+    el("div", { class: "top" }, el("h2", {}, t("setup.title")), el("button", { type: "button", onclick: () => panel.close() }, t("common.close"))),
+    el("p", {}, t("setup.basis")),
+    el("h3", {}, t("setup.page_claude")), here("claude"), steps("page_claude_steps"),
+    el("h3", {}, t("setup.page_codex")), here("codex"), steps("page_codex_steps"),
+    el("h3", {}, t("setup.claude_app")), steps("claude_app_steps"), copied(JSON.stringify({ mcpServers: { "fm-cotrainer": { command, args } } }, null, 2)),
+    el("h3", {}, t("setup.chatgpt_app")), steps("chatgpt_app_steps", { command }), copied(args.join("\n")),
+    el("h3", {}, t("setup.terminal")), el("p", {}, t("setup.terminal_text")),
+    copied(`claude mcp add fm-cotrainer -- ${line}`), copied(`codex mcp add fm-cotrainer -- ${line}`),
+    el("p", { class: "soft" }, t("setup.web")));
+  panel.addEventListener("click", (event) => { if (event.target === panel) panel.close(); });
+  panel.addEventListener("close", () => panel.remove());
+  document.body.append(panel);
+  panel.showModal();
 }
 const openQuestion = (text) => openChat(text);
 const askButton = (label, text) => el("p", {}, el("button", { type: "button", onclick: () => openQuestion(text) }, label));
@@ -1390,6 +1422,7 @@ async function draw() {
 }
 
 document.getElementById("chat").addEventListener("click", () => openChat());
+document.getElementById("setup").addEventListener("click", openSetup);
 document.getElementById("refresh").addEventListener("click", () => { answers = new Map(); draw(); });
 // Back from a player's page, a list stands where it was left.
 let kept = null;
@@ -1467,6 +1500,7 @@ function choice(name, preferred, apply) {
   pick([kept, ...preferred].find(known));
 }
 
+const label = () => { for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t); };
 let wanted;
 async function speak(language) {
   wanted = language;
@@ -1475,7 +1509,7 @@ async function speak(language) {
   texts = loaded;
   talking?.forget(); // it is still in the old language; the next one loads the conversation again
   document.documentElement.lang = language;
-  for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+  label();
   for (const node of document.querySelectorAll("[data-t-label]")) node.setAttribute("aria-label", t(node.dataset.tLabel));
   connect([t("connection.connecting")]);
   find.placeholder = t("nav.find");
@@ -1483,4 +1517,11 @@ async function speak(language) {
 }
 
 choice("look", ["flutlicht"], (look) => { document.documentElement.dataset.look = look; });
+choice("ai", ["claude"], (chosen) => {
+  ai = chosen;
+  if (!texts.locale) return; // the language is still to come and writes everything
+  talking?.forget(); // each AI has a conversation of its own
+  label();
+  draw();
+});
 choice("language", [...navigator.languages.map((language) => language.slice(0, 2)), "en"], speak);
