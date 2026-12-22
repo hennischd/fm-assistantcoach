@@ -327,10 +327,10 @@
   "coaching": {
     "calculating": "Rechne …",
     "failed": "Das ließ sich nicht berechnen: {error}",
-    "choose": "Bitte wählen",
+    "choose": "Trainer suchen",
     "own": "Aus deinem Verein",
     "typed": "Anderer Trainer: Werte selbst angeben",
-    "intro": "Wähl einen Trainer aus oder such unten einen neuen. Die Werte holt der Co-Trainer aus dem Spiel. Findest du jemanden dort nicht, gibst du die Stufen aus dem Profil selbst an, dann ist die Schätzung etwas ungenauer.",
+    "intro": "Tipp einen Namen ein oder such unten nach Bereich und Sternen. Die Werte holt der Co-Trainer aus dem Spiel. Findest du jemanden dort nicht, gibst du die Stufen aus dem Profil selbst an, dann ist die Schätzung etwas ungenauer.",
     "newcomer": "Neuer Trainer",
     "leaving": "Dafür geht",
     "nobody": "Niemand",
@@ -387,7 +387,9 @@
     "only_free": "Nur Vereinslose",
     "by_name": "Name",
     "nobody_found": "Dazu gibt es niemanden.",
-    "search_failed": "Das hat nicht geklappt. Öffne einmal die Mitarbeitersuche im Spiel, warte kurz und such dann hier erneut."
+    "search_failed": "Das hat nicht geklappt. Öffne einmal die Mitarbeitersuche im Spiel, warte kurz und such dann hier erneut.",
+    "search_all": "Im ganzen Spiel suchen",
+    "search_all_time": "Dauert etwa eine Minute"
   },
   "areas": {
     "attacking_tactical": "Offensive taktisch",

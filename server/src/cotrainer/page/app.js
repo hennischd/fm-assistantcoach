@@ -32,10 +32,41 @@ const day = (value) => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLoc
 const weekday = (value, length = "long") => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString(texts.locale, { weekday: length }) : EMPTY);
 const card = (title, ...children) => el("section", { class: "card" }, title ? el("h2", {}, title) : null, children);
 
+// Every table sorts by a click on a column: once, the other way round, back to the page's own order.
+// Cells sort by what they say, or by the value given here, when that reads differently than it sorts.
+const by = (value, content) => ({ value, content });
+const sortings = new Map(); // kept while a table is drawn again
 function table(heads, rows) {
-  return el("div", { class: "scroll" }, el("table", {},
-    el("thead", {}, el("tr", {}, heads.map((head) => el("th", { scope: "col" }, head)))),
-    el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((cell, i) => el(i ? "td" : "th", i ? {} : { scope: "row" }, cell)))))));
+  const name = heads.join();
+  const lines = rows.map((cells) => {
+    const parts = cells.map((cell) => (cell !== null && typeof cell === "object" && "content" in cell && !(cell instanceof Node) ? cell : { content: cell }));
+    const node = el("tr", {}, parts.map(({ content }, i) => el(i ? "td" : "th", i ? {} : { scope: "row" }, content)));
+    const values = parts.map((part, i) => ("value" in part ? part.value : [EMPTY, ""].includes(node.children[i].textContent) ? null : node.children[i].textContent));
+    return { node, values };
+  });
+  const body = el("tbody", {});
+  const compare = new Intl.Collator(texts.locale, { numeric: true }).compare;
+  const draw = () => {
+    const { column, down } = sortings.get(name) || {};
+    const missing = (line) => line.values[column] === null || line.values[column] === undefined;
+    body.append(...(column === undefined ? lines : [...lines].sort((a, b) => {
+      if (missing(a) || missing(b)) return missing(a) - missing(b);
+      const [one, other] = [a.values[column], b.values[column]];
+      return (down ? -1 : 1) * (typeof one === "number" && typeof other === "number" ? one - other : compare(one, other));
+    })).map((line) => line.node));
+    columns.forEach((head, i) => (i === column ? head.setAttribute("aria-sort", down ? "descending" : "ascending") : head.removeAttribute("aria-sort")));
+  };
+  const columns = heads.map((head, column) => el("th", { scope: "col" }, el("button", { type: "button", class: "sort", onclick: () => {
+    // Of numbers one wants the highest first.
+    const first = lines.some((line) => typeof line.values[column] === "number");
+    const now = sortings.get(name);
+    if (!now || now.column !== column) sortings.set(name, { column, down: first });
+    else if (now.down === first) sortings.set(name, { column, down: !first });
+    else sortings.delete(name);
+    draw();
+  } }, head)));
+  draw();
+  return el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, columns)), body));
 }
 
 // Answers live only in this page, and only while its section is open: every section shows the game as it is now.
@@ -250,8 +281,8 @@ async function squadView() {
       [t("common.player"), ...["position", "age", "status", "condition", "sharpness", "morale", "rating"].map((name) => t(`squad.${name}`))],
       found.map((player) => [
         nameButton(player),
-        el("span", { class: `spot ${line(player.positions)}` }, show(player.positions)), show(player.age), state(player), meter(player.condition), meter(player.sharpness),
-        show(player.morale), decimal(player.average_rating)])) : el("p", {}, t("squad.nothing")));
+        el("span", { class: `spot ${line(player.positions)}` }, show(player.positions)), by(player.age, show(player.age)), state(player), by(player.condition, meter(player.condition)), by(player.sharpness, meter(player.sharpness)),
+        show(player.morale), by(player.average_rating, decimal(player.average_rating))])) : el("p", {}, t("squad.nothing")));
   };
   draw();
   return [
@@ -414,8 +445,8 @@ async function matchesView() {
     later(t("matches.patches"), "patches", patchView),
     card(t("matches.all"), matches.played.length ? table([t("matches.opponent"), t("matches.date"), t("matches.competition"), t("matches.result"), "xG", t("matches.shots")],
       [...matches.played].reverse().map((match) => [
-        t(match.venue === "home" ? "matches.home" : "matches.away", match), day(match.date), match.friendly ? t("common.friendly") : show(match.competition),
-        score(match), `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`, `${show(match.shots_for)} : ${show(match.shots_against)}`])) : el("p", {}, t("matches.none"))),
+        t(match.venue === "home" ? "matches.home" : "matches.away", match), by(match.date && Date.parse(match.date.slice(0, 10)), day(match.date)), match.friendly ? t("common.friendly") : show(match.competition),
+        by(match.goals_for - match.goals_against, score(match)), by(match.xg_for, `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`), by(match.shots_for, `${show(match.shots_for)} : ${show(match.shots_against)}`)])) : el("p", {}, t("matches.none"))),
   ];
 }
 
@@ -483,7 +514,7 @@ async function trainingView() {
     card(t("training.players"),
       askButton(t("training.ask"), t("training.question")),
       table([t("common.player"), ...["rating", "workload", "intensity", "role", "focus"].map((name) => t(`training.${name}`))], rated.map((player) => [
-        nameButton(player), typeof player.training_rating === "number" ? el("b", { class: `mark ${level(player.training_rating, 7, 6.5)}` }, player.training_rating.toLocaleString(texts.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : EMPTY, show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
+        nameButton(player), by(player.training_rating, typeof player.training_rating === "number" ? el("b", { class: `mark ${level(player.training_rating, 7, 6.5)}` }, player.training_rating.toLocaleString(texts.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : EMPTY), show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
   ];
 }
 
@@ -608,7 +639,7 @@ async function planningView() {
     card(gaps.length ? t("planning.thin", { positions: gaps.join(", ") }) : t("planning.covered"),
       table([t("planning.position"), t("planning.cover"), t("common.player"), t("planning.elsewhere")], rows.map((entry) => [
         el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)),
-        el("span", { class: `tag ${entry.players.length < entry.places ? "low" : thin(entry) ? "fair" : "good"}` }, t("planning.count", { have: entry.players.length, wanted: entry.wanted })),
+        by(entry.players.length / entry.wanted, el("span", { class: `tag ${entry.players.length < entry.places ? "low" : thin(entry) ? "fair" : "good"}` }, t("planning.count", { have: entry.players.length, wanted: entry.wanted }))),
         el("ul", { class: "cover" }, entry.players.map((player) => el("li", {}, nameButton(player),
           el("small", {}, [stars(player.stars), t("planning.age", { count: player.age }), player.injured ? t("common.injured") : null, player.borrowed ? t("planning.borrowed") : null].filter(Boolean).join(", "))))),
         entry.elsewhere.length ? el("small", { class: "soft" }, entry.elsewhere.map((player) => player.name).join(", ")) : ""])),
@@ -658,15 +689,14 @@ function newCoach(training, people) {
   const option = (value, text) => el("option", { value }, text);
   const areas = () => Object.entries(texts.areas).map(([key, name]) => option(key, name));
   const numbers = Object.fromEntries(COACHING.map((key) => [key, el("select", { required: "" }, option("", EMPTY), Object.entries(RATINGS).map(([name, [low, high]]) => option(Math.round((low + high) / 2), low === high ? rating(name, low) : t("coaching.level_range", { level: term("ratings", name), low, high }))))]));
-  const candidates = new Map();
   const known = people.filter((person) => !coaches.has(person.id) && COACHING.every((key) => typeof person.attributes[key] === "number"))
     .sort((a, b) => a.name.localeCompare(b.name, texts.locale));
   const typed = el("div", { class: "numbers", hidden: "" }, COACHING.map((key) => el("label", {}, term("attributes", key), numbers[key])));
   let asked = 0;
   const compare = async () => {
     const mine = ++asked;
-    if (!newcomer.value || (newcomer.value === "typed" && !COACHING.every((key) => numbers[key].value))) return result.replaceChildren(coachTable(training.areas));
-    const person = candidates.get(newcomer.value);
+    if (!chosen || (chosen === "typed" && !COACHING.every((key) => numbers[key].value))) return result.replaceChildren(coachTable(training.areas));
+    const person = chosen === "typed" ? null : chosen;
     const values = COACHING.map((key) => [key, person ? person.attributes[key] : numbers[key].value]);
     const query = new URLSearchParams([...values, ...[...new FormData(form)].filter(([, value]) => value)]);
     result.replaceChildren(el("p", { class: "soft" }, t("coaching.calculating")));
@@ -682,23 +712,55 @@ function newCoach(training, people) {
     // A later choice may have overtaken this answer.
     if (mine === asked) result.replaceChildren(...content);
   };
-  const offer = (label, group) => el("optgroup", { label }, group.map((person) => {
-    candidates.set(String(person.id), person);
-    return option(person.id, `${person.name}, ${show(person.job)}`);
-  }));
-  const typing = option("typed", t("coaching.typed"));
-  const newcomer = el("select", { onchange: () => { typed.hidden = newcomer.value !== "typed"; } }, option("", t("coaching.choose")), offer(t("coaching.own"), known), typing);
-  const choose = (person) => {
-    if (!candidates.has(String(person.id))) typing.before(offer(person.club || t("coaching.free"), [person]));
-    newcomer.value = person.id;
-    typed.hidden = true;
+  // Finds people at the club at once, and everyone else once the game's own search has been read.
+  let chosen = null;
+  let everyone = [];
+  const pick = (choice, name) => {
+    chosen = choice;
+    newcomer.value = name;
+    typed.hidden = choice !== "typed";
+    picks.hidden = true;
     compare();
+  };
+  const row = (text, detail, onclick) => el("li", {}, el("button", { type: "button", onclick }, text, detail ? el("small", {}, detail) : null));
+  const suggest = () => {
+    const name = chosen ? "" : newcomer.value.trim().toLocaleLowerCase(texts.locale);
+    const own = new Set(known.map((person) => person.id));
+    const others = name ? everyone.filter((person) => !own.has(person.id) && !coaches.has(person.id)) : [];
+    const found = [...known, ...others].filter((person) => show(person.name).toLocaleLowerCase(texts.locale).includes(name))
+      .slice(0, !name ? known.length : everyone.length ? 20 : 4); // a few, so that the wider search below them is in sight
+    picks.replaceChildren(
+      ...found.map((person) => row(person.name, [person.job, own.has(person.id) ? t("coaching.own") : person.free ? t("coaching.free") : person.club].filter(Boolean).join(", "), () => pick(person, person.name))),
+      ...(found.length ? [] : [el("li", { class: "soft" }, t("coaching.nobody_found"))]),
+      ...(everyone.length ? [] : [row(t("coaching.search_all"), t("coaching.search_all_time"), searchAll)]),
+      row(t("coaching.typed"), null, () => pick("typed", t("coaching.typed"))));
+    picks.hidden = false;
+  };
+  const searchAll = async () => {
+    picks.replaceChildren(el("li", { class: "soft" }, t("coaching.rivals_loading")));
+    try {
+      everyone = (await read("market")).staff;
+      if (!chosen) suggest();
+    } catch {
+      picks.replaceChildren(el("li", {}, t("coaching.search_failed")), row(t("common.again"), null, searchAll));
+    }
+  };
+  const newcomer = el("input", { type: "search", autocomplete: "off", placeholder: t("coaching.choose"), onfocus: () => { newcomer.select(); suggest(); }, oninput: () => { chosen = null; typed.hidden = true; suggest(); },
+    onkeydown: (event) => {
+      if (event.key === "Escape") picks.hidden = true;
+      if (event.key === "Enter") picks.querySelector("button")?.click();
+    } });
+  // Pressing the mouse keeps the focus in the field; otherwise the list would be gone before the click arrives.
+  const picks = el("ul", { class: "picks", hidden: "", onmousedown: (event) => event.preventDefault() });
+  const finder = el("div", { class: "finder", onfocusout: (event) => { if (!finder.contains(event.relatedTarget)) picks.hidden = true; } }, el("label", {}, t("coaching.newcomer"), newcomer), picks);
+  const choose = (person) => {
+    pick(person, person.name);
     form.scrollIntoView({ behavior: "smooth" });
   };
   const form = el("form", { class: "newcoach", onchange: compare, onsubmit: (event) => event.preventDefault() },
     el("p", {}, t("coaching.intro")),
     el("div", { class: "choices" },
-      el("label", {}, t("coaching.newcomer"), newcomer),
+      finder,
       el("label", {}, t("coaching.leaving"), el("select", { name: "leaving" }, option("", t("coaching.nobody")), [...coaches].map(([id, name]) => option(id, name)))),
       el("label", {}, t("coaching.area"), el("select", { name: "area" }, option("", t("coaching.best_area")), areas())),
       el("label", {}, t("coaching.second_area"), el("select", { name: "area" }, option("", t("coaching.no_area")), areas()))),
@@ -730,9 +792,9 @@ function market(training, choose) {
         el("p", {}, t("coaching.goal_needs", { attributes: together(needed[wanted].map((key) => term("attributes", key))) })),
         table([...["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), ...needed[wanted].map((key) => term("attributes", key))], best.map((person) => [
           el("button", { type: "button", class: "plain", onclick: () => choose(person) }, person.name),
-          el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted])),
-          show(person.job), show(person.club), person.free ? el("span", { class: "tag good" }, t("coaching.free")) : day(person.contract_ends),
-          ...needed[wanted].map((key) => rating(person.levels[key], person.attributes[key]))])),
+          by(person.ranks[wanted], el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted]))),
+          show(person.job), show(person.club), by(person.free ? Infinity : person.contract_ends ? Date.parse(person.contract_ends.slice(0, 10)) : null, person.free ? el("span", { class: "tag good" }, t("coaching.free")) : day(person.contract_ends)),
+          ...needed[wanted].map((key) => by(person.attributes[key], rating(person.levels[key], person.attributes[key])))])),
         el("p", { class: "soft" }, t("coaching.rivals_basis", { total: staff.length })));
     };
     // The weakest area first: that's where a new coach helps most.
@@ -771,8 +833,8 @@ function coachTable(areas, newcomer) {
   const compared = areas.some((area) => "stars_before" in area);
   return table(["area", "now", ...(compared ? ["after"] : []), "workload", "coaches"].map((name) => t(`coaching.column_${name}`)), areas.map((area) => [
     areaName(area.category),
-    ...(compared ? [rating(area.stars_before)] : []),
-    el("span", compared && change(area) ? { class: `tag ${change(area) > 0 ? "good" : "low"}` } : {}, rating(area.stars)),
+    ...(compared ? [by(area.stars_before, rating(area.stars_before))] : []),
+    by(area.stars, el("span", compared && change(area) ? { class: `tag ${change(area) > 0 ? "good" : "low"}` } : {}, rating(area.stars))),
     "workload_before" in area && area.workload_before !== area.workload ? t("coaching.workload_before", { now: workload(area.workload), before: area.workload_before ? workload(area.workload_before) : t("coaching.vacant") }) : workload(area.workload),
     area.coaches.map((coach) => `${coach.id === null ? newcomer : coach.name} (${coach.stars === null ? EMPTY : decimal(coach.stars)})`).join(", ") || EMPTY]));
 }
@@ -804,8 +866,8 @@ function jobView(job, people) {
     el("h3", {}, t("staff.ranking")),
     listed.length ? table([t("staff.person"), t("staff.job"), t("staff.mean"), ...names], listed.map(({ person, holds, mean }) => [
       show(person.name), holds ? el("span", { class: "tag good" }, show(person.job)) : show(person.job),
-      el("strong", {}, mean === null ? EMPTY : mean.toLocaleString(texts.locale, { maximumFractionDigits: 1 })),
-      ...job.attributes.map((key) => (typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, rating(person.levels[key], person.attributes[key])) : EMPTY))])) : el("p", {}, t("staff.no_values")),
+      by(mean, el("strong", {}, mean === null ? EMPTY : mean.toLocaleString(texts.locale, { maximumFractionDigits: 1 }))),
+      ...job.attributes.map((key) => by(person.attributes[key], typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, rating(person.levels[key], person.attributes[key])) : EMPTY))])) : el("p", {}, t("staff.no_values")),
     el("p", { class: "soft" }, t("staff.basis")),
     askButton(t("staff.ask"), t("staff.question", { job: jobName(job) })),
   ];
