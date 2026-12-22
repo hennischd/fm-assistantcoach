@@ -157,6 +157,22 @@ function attribute(item) {
     el("b", { class: value >= 15 ? "good" : value >= 10 ? "fair" : value < 7 ? "faint" : "" }, show(item.value)));
 }
 
+// Keeps today's attributes once per loading of the page; without a snapshot there is only no history.
+const remember = () => read("record").catch(() => null);
+
+async function history(player) {
+  await remember();
+  const { since, changes } = await read(`changes?id=${player.id}`);
+  if (!since) return [el("p", {}, "Für diesen Spieler ist noch kein Stand gespeichert.")];
+  if (!changes.length) return [el("p", {}, `Seit ${day(since)} hat sich kein Wert verändert. Ab diesem Tag merkt sich der Co-Trainer die Werte.`)];
+  return [
+    el("h3", {}, `Verändert seit ${day(since)}`),
+    el("ul", { class: "changes" }, changes.map((change) => {
+      const step = change.to - change.from;
+      return el("li", {}, el("b", { class: step > 0 ? "good" : "low" }, `${step > 0 ? "+" : "−"}${Math.abs(step)}`), el("strong", {}, change.attribute), el("span", {}, `von ${change.from} auf ${change.to}`), el("small", {}, `bemerkt am ${day(change.date)}`));
+    }))];
+}
+
 const nameButton = (player) => el("button", { type: "button", class: "plain", onclick: () => develop(player) }, show(player.name));
 
 // Opens over the page, so the list behind keeps its place.
@@ -172,11 +188,14 @@ async function develop(player) {
     const data = await read(`player?id=${player.id}`);
     const all = Object.values(data.attributes).flat();
     const trend = (title, kind, items) => (items.length ? el("section", { class: `trend ${kind}` }, el("h3", {}, title), el("ul", {}, items.map(attribute))) : null);
+    const past = el("section", { class: "past" }, el("p", { class: "soft" }, "Lade den Verlauf …"));
+    history(player).then((parts) => past.replaceChildren(...parts), (error) => past.replaceChildren(el("p", { class: "soft" }, `Der Verlauf ließ sich nicht lesen: ${error.message}`)));
     const better = all.filter((item) => item.improvement_level > 0);
     const worse = all.filter((item) => item.improvement_level < 0);
     body.replaceChildren(...[
       el("p", {}, show(data.summary)),
       data.observation ? el("p", {}, data.observation) : null,
+      past,
       better.length || worse.length
         ? el("div", { class: "trends" }, trend("Wird besser", "good", better), trend("Lässt nach", "low", worse))
         : el("p", {}, "Das Spiel zeigt gerade bei keinem Attribut eine Veränderung."),
@@ -339,6 +358,7 @@ async function draw() {
   view.replaceChildren(...content.flat().filter(Boolean));
   const hero = view.querySelector(".hero");
   if (hero) hero.append(ask);
+  if (answers.has("squad")) remember();
 }
 
 ask.addEventListener("submit", (event) => {

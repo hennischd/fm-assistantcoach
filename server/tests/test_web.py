@@ -9,7 +9,7 @@ from importlib import resources
 
 import pytest
 
-from cotrainer import condition, web
+from cotrainer import condition, history, web
 from cotrainer.bridge import Bridge, BridgeError
 
 
@@ -77,6 +77,17 @@ def test_player_needs_a_number(page, monkeypatch):
     monkeypatch.setattr(condition, "player_development", development)
     assert page("/api/player")[0] == page("/api/player?id=x")[0] == 400
     assert "No player 7" in page("/api/player?id=7")[1]
+
+
+def test_keeps_a_snapshot_and_shows_what_changed(page, monkeypatch):
+    kept = []
+    monkeypatch.setattr(history, "record", kept.append)
+    monkeypatch.setattr(history, "player_changes", lambda bridge, player_id: {"since": "2026-08-22", "changes": [], "id": player_id})
+    assert page("/api/changes")[0] == 400
+    assert json.loads(page("/api/changes?id=7")[1])["id"] == 7
+    assert not kept  # looking at a player must not write
+    assert page("/api/record")[0] == 200
+    assert len(kept) == 1
 
 
 def test_refuses_other_names_and_paths(page):

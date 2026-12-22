@@ -150,6 +150,11 @@ tbody tr:nth-child(even) { background: var(--row); }
 .panel::backdrop { background: #000000a6; }
 .panel h2 { font-size: 44px; }
 .close { float: right; }
+.past { margin: 20px 0; }
+.past h3 { color: var(--ink); font-size: 18px; font-weight: 700; }
+.changes li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.changes b { min-width: 42px; font: 800 28px/1 Display; }
+.changes small { margin-left: auto; }
 .trends { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; margin: 20px 0 26px; }
 .trend { padding: 14px 16px; border: 1.5px solid; border-radius: 10px; }
 .trend h3 { color: inherit; font-size: 18px; font-weight: 700; }
