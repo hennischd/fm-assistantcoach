@@ -61,11 +61,13 @@ nav a[aria-current] { background: var(--chosen); color: var(--on-chosen); }
 .gear { display: grid; place-items: center; width: 44px; padding: 0; border: 0; border-radius: 50%; color: inherit; }
 .gear svg { width: 25px; fill: currentColor; }
 /* An open popover is laid out against the page, so it lines up with the head's right edge by hand. */
-#looks { position: absolute; inset: 68px max(28px, 50% - 632px) auto auto; min-width: 210px; margin: 0; padding: 14px 10px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 40px #0006; }
-#looks legend { float: left; width: 100%; padding: 0 10px 6px; color: var(--soft); }
-#looks label { clear: both; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-radius: 8px; font-weight: 650; cursor: pointer; }
-#looks label:hover { background: var(--row); }
-#looks input { width: 19px; height: 19px; margin: 0; accent-color: var(--accent); }
+#settings { position: absolute; inset: 68px max(28px, 50% - 632px) auto auto; min-width: 210px; margin: 0; padding: 14px 10px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 40px #0006; }
+#settings fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+#settings fieldset + fieldset { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--edge); }
+#settings legend { float: left; width: 100%; padding: 0 10px 6px; color: var(--soft); }
+#settings label { clear: both; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-radius: 8px; font-weight: 650; cursor: pointer; }
+#settings label:hover { background: var(--row); }
+#settings input { width: 19px; height: 19px; margin: 0; accent-color: var(--accent); }
 
 button { min-height: 44px; padding: 0 18px; border: 1.5px solid currentColor; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
 button:hover { background: var(--row); }
@@ -220,7 +222,7 @@ footer.bar { justify-content: space-between; padding-top: 12px; padding-bottom: 
   nav a { padding: 0 11px; }
   #connection { margin-left: auto; font-size: 15px; }
   header .bar { column-gap: 10px; }
-  #looks { top: 62px; right: 16px; }
+  #settings { top: 62px; right: 16px; }
   #ask .field { flex-direction: column; }
   .pitch { margin-inline: -8px; height: 460px; }
   .pitch li { width: 72px; margin-left: -36px; }
