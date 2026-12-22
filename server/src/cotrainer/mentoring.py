@@ -32,6 +32,9 @@ _ALONE = 3
 # How strongly someone of a standing pulls a player below them, on the game's scale from 0 to 3: read off the arrows of three
 # groups on 2026-12-22. Sharing a social group only showed with team leaders.
 _PULL = {9000: 2, 7500: 2, 6000: 1}
+# A highly influential goalkeeper who hardly ever plays pulled only as much as an influential player. That first-team matches count is
+# known; where the line runs is a guess.
+_FEW_APPEARANCES = 50
 # MentoringEffect: compared with one mentoring screen, whose legend knows the same four steps.
 _EFFECT = {0: "none", 1: "minor", 2: "average", 3: "significant"}
 # The game has no age limit, but the younger a player, the more they take on.
@@ -83,12 +86,12 @@ def groups(bridge: Bridge, max_groups: int = 4, include_borrowed: bool = True) -
 def _players(bridge: Bridge) -> list[dict[str, Any]]:
     rows = bridge.get("/get", [("root", "Human"), ("list", "Team.Players"), ("ref", "team:Team"), ("contexts", True), ("props", ",".join([
         "UniqueId", "Name", "Age", "Personality", "HierarchyInfluenceCategory", "SocialGroupCategory", "CanViewSocialGroup", "MentoringEffect",
-        "LoanContract.IsValid"]))])["items"]
+        "LoanContract.IsValid", "TotalCareerAppearances"]))])["items"]
     players = []
     for raw in (row["values"] for row in rows):
         personality, standing = values.text(raw.get("Personality")), raw.get("HierarchyInfluenceCategory")
         players.append({
-            "id": raw.get("UniqueId"), "name": raw.get("Name"), "age": raw.get("Age"), "personality": personality,
+            "id": raw.get("UniqueId"), "name": raw.get("Name"), "age": raw.get("Age"), "appearances": raw.get("TotalCareerAppearances"), "personality": personality,
             "example": _EXAMPLE.get((personality or "").casefold()),
             "standing_value": standing if standing is not None else -1, "social_value": raw.get("SocialGroupCategory"),
             # Players out on loan have no place in the squad's groups.
@@ -117,6 +120,8 @@ def _gain(mentor: dict[str, Any], young: dict[str, Any]) -> float:
         return 0
     same = mentor["social_value"] == young["social_value"] != _ALONE
     pull = _PULL.get(mentor["standing_value"], 0) + (same and mentor["standing_value"] == 9000)
+    if mentor["appearances"] is not None and mentor["appearances"] < _FEW_APPEARANCES:
+        pull = min(pull, 1)
     return (mentor["example"] - young["example"]) * pull / 3
 
 
