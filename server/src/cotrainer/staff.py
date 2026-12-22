@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from . import values
-from .bridge import Bridge
+from .bridge import Bridge, BridgeError
 from .game import open_properties
 
 ATTRIBUTES = {
@@ -94,9 +94,36 @@ def _job_names(jobs: Iterable[dict[str, Any]]) -> dict[int, str]:
     return names
 
 
-def people(bridge: Bridge) -> dict[str, Any]:
+def division_staff(bridge: Bridge) -> dict[str, Any]:
+    """The staff of the other clubs in the user's division, as in club_staff, with the club each works for."""
+    answers = [people(bridge, path) for path in _rivals(bridge)]
+    result: dict[str, Any] = {"staff": [person for answer in answers for person in answer["staff"]]}
+    unanswered = sum((Counter(answer.get("unanswered")) for answer in answers), Counter())
+    return {"count": len(result["staff"])} | result | ({"unanswered": dict(unanswered)} if unanswered else {})
+
+
+def person(bridge: Bridge, number: int) -> dict[str, Any]:
+    """Someone of the user's club or another one in the division. Asks club by club, the user's first."""
+    for path in ("Team.StaffAllList", *_rivals(bridge)):
+        for one in people(bridge, path)["staff"]:
+            if one["id"] == number:
+                return one
+    raise BridgeError(f"Nobody with the id {number} works for a club of this division.")
+
+
+def _rivals(bridge: Bridge) -> list[str]:
+    own = bridge.get("/get", [("root", "Human"), ("props", "Team.UniqueId")])["values"].get("Team.UniqueId")
+    teams = bridge.get("/get", [
+        ("root", "Human"), ("list", "Team.Division.TeamList"), ("contexts", True), ("props", "UniqueId,Name,CanViewStaffList")])
+    # Only what the game shows the manager on its own staff screens.
+    return [
+        f"Team.Division.TeamList[{index}].StaffAllList" for index, team in enumerate(teams["items"])
+        if team["values"].get("UniqueId") != own and team["values"].get("CanViewStaffList")]
+
+
+def people(bridge: Bridge, path: str = "Team.StaffAllList") -> dict[str, Any]:
     wanted = [*_FIELDS.values(), *(f"{name}Attribute" for name in ATTRIBUTES.values())]
-    params = [("root", "Human"), ("list", "Team.StaffAllList"), ("contexts", True), ("props", ",".join(wanted))]
+    params = [("root", "Human"), ("list", path), ("contexts", True), ("props", ",".join(wanted))]
     items = bridge.get("/get", params)["items"]
     result: dict[str, Any] = {"count": len(items), "staff": [_person(item["values"]) for item in items]}
     unanswered = Counter(name for item in items for name in open_properties(item))

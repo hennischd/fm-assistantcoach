@@ -143,7 +143,7 @@ def test_tools_over_mcp(fake):
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match",
         "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
         "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes",
-        "fm_get_training_stars", "fm_estimate_new_coach", "fm_suggest_coach_assignments",
+        "fm_get_training_stars", "fm_estimate_new_coach", "fm_find_coaches", "fm_suggest_coach_assignments",
         "fm_check_workload", "fm_check_patches", "fm_get_search_profiles"}
     assert not result.is_error
 
@@ -532,6 +532,33 @@ def test_new_coach(fake):
         coaching.with_new_coach(bridge, NEW_COACH, ["finishing"])
     with pytest.raises(BridgeError, match="Nobody with the id 9"):
         coaching.with_new_coach(bridge, NEW_COACH, leaving=9)
+
+
+def test_coaches_of_other_clubs(fake):
+    bridge, answers, _ = fake
+    strong = {f"{staff.ATTRIBUTES[name]}Attribute": {"PropertyValue": value} for name, value in NEW_COACH.items()}
+    clubs = {0: [row({"UniqueId": 1, "Name": "Own"})], 1: [row({"UniqueId": 8, "Name": "Good", **strong}), row({"UniqueId": 9, "Name": "President"})]}
+
+    def get(q):
+        place = q.get("list", [""])[0]
+        if q["props"] == ["Team.UniqueId"]:
+            return 200, row({"Team.UniqueId": 100})
+        if place == "Team.Division.TeamList":
+            return 200, {"items": [row({"UniqueId": number, "CanViewStaffList": number != 102}) for number in (100, 101, 102)]}
+        if place == "Team.StaffAllList":
+            return 200, {"items": clubs[0]}
+        if place.startswith("Team.Division"):
+            return 200, {"items": clubs[int(place.split("[")[1][0])]}
+        return coaches(q)
+
+    answers["/get"] = get
+    assert [person["id"] for person in staff.division_staff(bridge)["staff"]] == [8, 9]
+    result = coaching.candidates(bridge, "attacking_tactical")
+    assert result["stars_now"] == 4.0
+    assert [(one["id"], one["stars"]) for one in result["candidates"]] == [(8, 4.5)]
+    assert staff.person(bridge, 1)["name"] == "Own"
+    with pytest.raises(BridgeError, match="Nobody with the id 7"):
+        staff.person(bridge, 7)
 
 
 def test_best_assignment(fake):
