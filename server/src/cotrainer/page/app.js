@@ -26,6 +26,13 @@ function el(tag, attributes, ...children) {
   return node;
 }
 
+function svg(tag, attributes, ...children) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+
 const view = document.getElementById("view");
 const connection = document.getElementById("connection");
 const EMPTY = "–";
@@ -377,6 +384,36 @@ function line(name) {
   return /^(OM|AM)/.test(key) ? "attack" : key === "ST" ? "striker" : "";
 }
 
+// "D/WB (R), AM (RL)" as places on the pitch, from the game's German or English letters.
+const SPOTS = { TW: "GK", GK: "GK", LIB: "SW", SW: "SW", V: "D", D: "D", FV: "WB", WB: "WB", DM: "DM", M: "M", OM: "AM", AM: "AM", ST: "ST" };
+function played(positions) {
+  return [...new Set(String(positions || "").split(", ").flatMap((part) => {
+    const [, names, sides = ""] = /^([A-Z/]+)(?: \(([A-Z]+)\))?$/.exec(part.trim()) || [];
+    return (names || "").split("/").flatMap((name) => {
+      const key = SPOTS[name];
+      return [...(sides || "C")].map((side) => (PLACES[key] ? key : `${key}${side === "Z" ? "C" : side}`));
+    });
+  }))].filter((key) => PLACES[key]);
+}
+
+// A small pitch with every position; those the player plays are named. The game may say how well he knows each, from 1 to 6.
+function positionField(player, known) {
+  const levels = new Map(known?.length ? known.flatMap(({ name, level: step }) => played(name).map((key) => [key, step || 1])) : played(player.positions).map((key) => [key, 6]));
+  if (!levels.size) return null;
+  const own = [...levels].filter(([, step]) => step >= 4).map(([key]) => key);
+  const field = svg("svg", { class: "field", viewBox: "0 0 300 176", role: "img", "aria-label": together(own.map((key) => term("positions", key))) },
+    svg("rect", { class: "turf", x: 1, y: 1, width: 298, height: 174, rx: 6 }),
+    svg("path", { class: "marks", d: "M150 1V175M1 46H44V130H1M299 46H256V130H299M1 68H16V108H1M299 68H284V108H299" }), svg("circle", { class: "marks", cx: 150, cy: 88, r: 24 }),
+    ...Object.entries(PLACES).filter(([key]) => key !== "SW" || own.includes(key)).map(([key, [x, y]]) => {
+      const [cx, cy, step] = [300 - y * 3, x * 1.76, levels.get(key) || 1];
+      if (!own.includes(key)) return svg("circle", { class: `step-${step}`, cx, cy, r: 6 });
+      return svg("g", { class: `step-${step}` }, svg("rect", { x: cx - 17, y: cy - 10, width: 34, height: 20, rx: 6 }), svg("text", { x: cx, y: cy + 4 }, term("positions", key)));
+    }));
+  const steps = known?.length ? [6, 5, 4, 3, 2].filter((step) => [...levels.values()].includes(step)) : [];
+  return el("section", {}, el("h3", {}, t("player.positions")), field,
+    steps.length ? el("p", { class: "steps" }, steps.map((step) => el("span", { class: `step-${step}` }, t(`player.steps.${step}`)))) : null);
+}
+
 // Seen from behind our own goal: the far end is narrower and flatter. In percent of the drawing.
 function project(x, y) {
   const depth = 1 / (1 + (100 - y) * 0.0062);
@@ -658,6 +695,56 @@ async function searchView() {
   return [card(t("planning.search"), el("p", {}, t("planning.search_intro")), onDemand(t("planning.search_load"), t("planning.search_loading"), "profiles", (found) => searchProfiles(found, depth.positions.filter(thin))))];
 }
 
+const starCell = (value) => by(value, typeof value === "number" ? starRow([value, value]) : EMPTY);
+const candidate = (player) => el("span", { class: "who" }, show(player.name), el("small", {}, [show(player.positions), player.age ? t("planning.age", { count: player.age }) : null].filter(Boolean).join(", ")));
+
+// For each place of the tactic, whom the scouts or the league offer who'd be no worse.
+function recommended({ places, missing_roles: missing }) {
+  const better = places.filter((place) => place.from_scouts.length || place.from_league.length);
+  const none = places.filter((place) => !better.includes(place)).map((place) => position(place.position_in_possession));
+  const line = (player, scouted) => [candidate(player), show(player.club), t(scouted ? "scouting.scouts" : "scouting.league"),
+    starCell(scouted ? player.stars_here : player.stars),
+    player.key_attributes_met === null ? EMPTY : by(player.key_attributes_met / player.key_attributes, el("span", { class: "who" }, t("planning.count", { have: player.key_attributes_met, wanted: player.key_attributes }),
+      player.below.length ? el("small", {}, t("scouting.below", { names: together(player.below) })) : null)),
+    by(show(player.value), el("span", { class: "who" }, show(player.value), player.within_transfer_budget === false ? el("small", {}, t("scouting.over_budget")) : null))];
+  return [
+    ...better.flatMap((place) => [
+      el("h3", { class: "place" }, position(place.position_in_possession), " ", el("small", {}, `${t("planning.search_now", { player: show(place.holder) })}, ${stars(place.holder_stars)}`)),
+      table([t("common.player"), t("player.club"), t("scouting.source"), t("scouting.stars"), t("scouting.keys"), t("contracts.value")],
+        [...place.from_scouts.map((player) => line(player, true)), ...place.from_league.map((player) => line(player, false))])]),
+    none.length ? el("p", {}, t(better.length ? "scouting.none_for" : "scouting.none", { positions: together([...new Set(none)]) })) : null,
+    Object.keys(missing).length ? el("p", {}, t("planning.search_missing")) : null,
+    el("p", { class: "soft" }, t("scouting.basis")),
+  ].filter(Boolean);
+}
+
+function scoutedPlayers({ players, scouted_players: count }) {
+  if (!players.length) return el("p", {}, t("common.nothing"));
+  const verdict = ({ pros, cons }) => (pros.length || cons.length ? el("details", {}, el("summary", {}, t("scouting.pros_cons", { pros: pros.length, cons: cons.length })),
+    el("ul", { class: "verdict" }, pros.map((text) => el("li", { class: "good" }, show(text))), cons.map((text) => el("li", { class: "low" }, show(text))))) : null);
+  return [
+    count ? el("p", {}, t("scouting.count", { count: players.length, all: count })) : null,
+    table([t("common.player"), t("player.club"), t("player.ability"), t("player.potential"), t("contracts.value"), t("scouting.wage"), t("scouting.interest"), t("scouting.verdict")],
+      [...players].sort((a, b) => (b.stars || 0) - (a.stars || 0)).map((player) => [candidate(player), show(player.club), starCell(player.stars), starCell(player.potential_stars), show(player.value),
+        show([...new Set(player.wage_demand.filter(Boolean))].join(" – ")), show(player.interest.in_a_transfer), by(show(player.recommendation), el("div", { class: "verdict" }, show(player.recommendation), verdict(player.report)))])),
+    el("p", { class: "soft" }, t("scouting.stars_basis")),
+  ].filter(Boolean);
+}
+
+function assignments({ focuses }) {
+  if (!focuses.length) return el("p", {}, t("scouting.no_focuses"));
+  return table([t("scouting.focus"), t("scouting.area"), t("scouting.who"), t("scouting.recommended"), t("scouting.advice")], focuses.map((focus) => [
+    show(focus.name), show(focus.areas), show(focus.scouts), focus.recommended.length ? by(focus.recommended.length, together(focus.recommended.map((player) => show(player.name)))) : EMPTY, show(focus.advice)]));
+}
+
+async function scoutingView() {
+  return [
+    card(t("scouting.helpful"), el("p", {}, t("scouting.intro")), onDemand(t("scouting.load"), t("scouting.loading"), "recommendations", recommended)),
+    later(t("scouting.found"), "scouting", scoutedPlayers),
+    later(t("scouting.focuses"), "recruitment-focuses", assignments, ["scouting"]),
+  ];
+}
+
 async function planningView() {
   const depth = await read("planning");
   const rows = [...depth.positions].sort((a, b) => a.players.length / a.wanted - b.players.length / b.wanted);
@@ -928,15 +1015,48 @@ async function playerView(id, tab) {
     el("section", { class: "person" },
       el("div", {}, el("h1", {}, show(player.name)),
         el("p", {}, el("span", { class: `spot ${line(player.positions)}` }, show(player.positions)), ` ${[t("planning.age", { count: player.age }), player.nation, player.best_role].filter(Boolean).join(", ")}`)),
+      abilities(player),
       el("strong", { class: badge[0] }, badge[1]),
       askButton(t("ask.button"), t("development.question", { player: player.name }))),
     PLAYER_TABS[tab](player, state, lent),
   ];
 }
+// Stars as the game's coaches see them. Between the sure and the possible ones the last stay pale.
+function starRow([least, most]) {
+  const part = (kind, count) => styled(el("i", { class: kind }, "★★★★★"), { width: `${count * 20}%` });
+  const label = least === most ? t("lineup.stars", { count: least }) : t("player.star_range", { least: decimal(least), most: decimal(most) });
+  return el("span", { class: "stars", role: "img", "aria-label": label }, "★★★★★", part("possible", most), part("sure", least));
+}
+
+function abilities(player) {
+  const row = el("dl", { class: "abilities" });
+  read(development(player)).then(({ ability_stars: now, potential_stars: later }) => {
+    for (const [name, range] of [["ability", now], ["potential", later]]) if (range) row.append(el("div", {}, el("dt", {}, t(`player.${name}`)), el("dd", {}, starRow(range))));
+  }, () => null);
+  return row;
+}
+
+function feetAndTraits({ feet, traits }) {
+  const foot = (side) => feet?.[side]?.level && el("div", { class: "foot" }, el("span", {}, t(`player.${side}_foot`)), el("b", {}, show(feet[side].text)),
+    el("span", { class: `steps-bar ${level(feet[side].level, 5, 3)}`, "aria-hidden": "true" }, [1, 2, 3, 4, 5, 6].map((step) => el("i", { class: step <= feet[side].level ? "on" : "" }))));
+  return [el("div", { class: "feet" }, foot("left"), foot("right")), el("h3", {}, t("player.traits")),
+    traits?.length ? el("ul", { class: "traits" }, traits.map((name) => el("li", {}, name))) : el("p", { class: "soft" }, t("player.no_traits"))];
+}
 const development = (player) => `player?id=${player.id}`;
 const contractCard = (player, build) => (player.first_team_squad
   ? later(t("player.contract"), "contracts", ({ players }) => build(players.find((entry) => entry.id === player.id)), [development(player)])
   : card(t("player.contract"), el("p", { class: "soft" }, t("player.not_in_squad"))));
+
+// Players outside the first team come without feet, so the card only shows up once there are any.
+function feetCard(player) {
+  const shell = el("section", { class: "card", hidden: "" });
+  read(development(player)).then((data) => {
+    if (!data.feet) return;
+    shell.append(el("h2", {}, t("player.feet")), ...feetAndTraits(data));
+    shell.hidden = false;
+  }, () => null);
+  return shell;
+}
 
 function playerGlance(player, state, lent) {
   const own = development(player);
@@ -953,7 +1073,8 @@ function playerGlance(player, state, lent) {
             [t("squad.injured"), injury && [injury.description, injury.expected_absence].filter(Boolean).join(", ")],
             ...bans.map((ban) => [t("start.ban", ban), t("start.ban_matches", { count: ban.matches_remaining })])]),
           notes.length ? el("ul", { class: "people" }, notes.map((note) => el("li", {}, el("strong", {}, show(note.title)), el("small", {}, show(note.reason))))) : null),
-          lent ? null : later(t("player.place"), "planning", (depth) => places(depth, player.id), [own]))),
+          el("div", {},
+            feetCard(player), lent ? null : later(t("player.place"), "planning", (depth) => places(depth, player.id), [own])))),
       el("div", {},
         later(t("player.web"), own, (data) => {
           const drawn = web(Object.values(data.attributes).flat(), line(player.positions) === "keeper");
@@ -974,14 +1095,23 @@ function playerCareer(player) {
 }
 
 // The attributes as in the game's profile: what counts for the position is marked by colour.
-function profileOf(player, { attributes }) {
+function profileOf(player, { attributes, positions, focus = [] }) {
   const column = (groups) => el("div", {}, groups.map(([group, items]) => el("section", {}, el("h3", {}, term("groups", group)), el("ul", {}, items.map(attribute)))));
   const [side, main] = [["mental", "physical"], Object.entries(attributes).filter(([group]) => !["mental", "physical"].includes(group))];
   const columns = el("div", { class: "attributes" }, column(main), side.filter((group) => attributes[group]).map((group) => column([[group, attributes[group]]])));
+  // Under the shortest list there is room to spare.
+  columns.lastChild.append(...[positionField(player, positions)].filter(Boolean));
   const legend = el("p", { class: "legend soft" }, t("player.arrows"));
+  const mark = (name, ids) => { for (const id of ids) columns.querySelector(`[data-skill="${id}"]`)?.classList.add(name); };
+  mark("focus", focus);
+  const chips = el("b", {}, focus.length ? el("span", { class: "focus" }, t("training.focused")) : null);
+  legend.prepend(chips);
   read(`important?id=${player.id}`).then(({ position: spot, in_lineup: plays, key, useful }) => {
-    for (const [mark, ids] of [["key", key], ["useful", useful]]) for (const id of ids) columns.querySelector(`[data-skill="${id}"]`)?.classList.add(mark);
-    if (key.length) legend.prepend(el("span", { class: "key" }, t("training.key")), el("span", { class: "useful" }, t("training.useful")), `${t(plays ? "training.basis_tactic" : "training.basis_position", { position: position(spot) })} `);
+    mark("key", key);
+    mark("useful", useful);
+    if (!key.length) return;
+    chips.prepend(el("span", { class: "key" }, t("training.key")), el("span", { class: "useful" }, t("training.useful")));
+    chips.after(`${t(plays ? "training.basis_tactic" : "training.basis_position", { position: position(spot) })} `);
   }, () => null);
   return [columns, legend];
 }
@@ -1003,7 +1133,8 @@ function trainingNow(player, { training }) {
 const moving = (items, way) => items.filter((item) => Math.sign(item.improvement_level || 0) === way);
 
 // The short version: what the game says, and how the attributes that count are doing.
-function growth(player, { summary, observation, attributes }) {
+function growth(player, data) {
+  const { summary, observation, attributes } = data;
   const items = Object.values(attributes).flat();
   const balance = el("p", { hidden: "" });
   read(`important?id=${player.id}`).then(({ key }) => {
@@ -1011,7 +1142,63 @@ function growth(player, { summary, observation, attributes }) {
     balance.textContent = t("training.balance", { count: keys.length, rising: moving(keys, 1).length, falling: moving(keys, -1).length });
     balance.hidden = !keys.length;
   }, () => null);
-  return [el("p", {}, [summary, observation].filter(Boolean).join(" ") || t("development.no_trend")), balance];
+  return [el("p", {}, [summary, observation].filter(Boolean).join(" ") || t("development.no_trend")), balance, remedies(player, data)];
+}
+
+// How much a focus would help: attributes that count and are declining first, then the weak ones among them.
+const WEAK = 10;
+function rateFocus(option, items, { key, useful }) {
+  const helped = items.filter((item) => option.attributes.includes(item.attribute_id)).map((item) => {
+    const [counts, falls, weak] = [key.includes(item.attribute_id), item.improvement_level < 0, parseInt(item.value, 10) < WEAK];
+    return { item, falls, weight: counts ? (falls ? 3 : 0) + (weak ? 1 : 0) : useful.includes(item.attribute_id) && falls ? 1 : 0 };
+  }).filter(({ weight }) => weight).sort((a, b) => b.weight - a.weight);
+  return { ...option, helped, score: helped.reduce((sum, { weight }) => sum + weight, 0) };
+}
+const names = (items) => together(items.map(skill));
+
+// What to change in training, worked out from the arrows, the position's attributes and the load.
+function remedies(player, { attributes, training, focus_options: options = [] }) {
+  const box = el("div", {});
+  if (!training) return box;
+  const items = Object.values(attributes).flat();
+  Promise.all([read(`important?id=${player.id}`), read("workload").catch(() => null)]).then(([marks, load]) => {
+    const advice = [];
+    const tip = (title, text) => advice.push(el("li", {}, el("strong", {}, title), el("small", {}, text)));
+    const strain = load?.players.find((entry) => entry.id === player.id);
+    if (strain) tip(t(`levels.${strain.level}`), `${strain.reasons.map((reason) => t(`workload.reasons.${reason.code}`, reason)).join(". ")}. ${t(`workload.advice.${strain.half_intensity ? "half_intensity" : strain.level}`)}`);
+    if (marks.in_lineup && training.position && marks.position && training.position.split(" ")[0] !== marks.position.split(" ")[0]) {
+      tip(t("remedy.position", { position: position(marks.position) }), t("training.mismatch", { trained: position(training.position), played: position(marks.position) }));
+    }
+    const falling = moving(items.filter((item) => marks.key.includes(item.attribute_id)), -1);
+    const rated = options.map((option) => rateFocus(option, items, marks)).sort((a, b) => b.score - a.score);
+    const [best, now] = [rated[0], rated.find((option) => option.name === training.additional_focus)];
+    if (best?.score && best.score > (now?.score || 0)) {
+      const [losing, weak] = [best.helped.filter(({ falls }) => falls), best.helped.filter(({ falls }) => !falls)].map((list) => list.map(({ item }) => item));
+      tip(t("remedy.focus", { focus: best.name }), [losing.length ? t("remedy.helps_falling", { names: names(losing) }) : "", weak.length ? t("remedy.helps_weak", { names: names(weak) }) : ""].filter(Boolean).join(" "));
+    } else if (now?.score) tip(t("remedy.keep", { focus: now.name }), t("remedy.keep_why"));
+    else if (!options.length && falling.length) tip(t("remedy.choose"), names(falling));
+    const game = options.filter((option) => option.recommended && option.name !== best?.name).map((option) => option.name);
+    if (game.length) tip(t("remedy.game"), together(game));
+    if (!advice.length && marks.key.length) advice.push(el("li", {}, t("remedy.nothing")));
+    if (advice.length) box.append(el("h3", {}, t("remedy.title")), el("ul", { class: "people" }, advice));
+  }, () => null);
+  return box;
+}
+
+// All the focuses the game offers him, the most helpful first.
+function focusCard(player) {
+  const shell = el("section", { class: "card", hidden: "" });
+  Promise.all([read(development(player)), read(`important?id=${player.id}`)]).then(([{ attributes, training, focus_options: options = [] }, marks]) => {
+    if (!options.length || !training) return;
+    const items = Object.values(attributes).flat();
+    const rated = options.map((option) => rateFocus(option, items, marks)).sort((a, b) => b.score - a.score);
+    shell.append(el("h2", {}, t("remedy.compare")), table([t("training.focus"), t("remedy.helps"), t("remedy.trains"), t("remedy.from_game")], rated.map((option) => [
+      option.name === training.additional_focus ? el("span", {}, option.name, " ", el("span", { class: "tag good" }, t("remedy.current"))) : option.name,
+      by(option.score, option.helped.length ? names(option.helped.map(({ item }) => item)) : EMPTY),
+      names(items.filter((item) => option.attributes.includes(item.attribute_id))), option.recommended ? t("remedy.recommended") : EMPTY])), el("p", { class: "soft" }, t("remedy.basis")));
+    shell.hidden = false;
+  }, () => null);
+  return shell;
 }
 
 function playerGrowth(player) {
@@ -1030,7 +1217,8 @@ function playerGrowth(player) {
         history(player).then((parts) => past.replaceChildren(...parts), (error) => past.replaceChildren(el("p", { class: "soft" }, t("development.history_unreadable", { error: error.message }))));
         return past;
       })),
-    el("div", { class: "grid two" }, later(t("training.rising"), own, list(1)), later(t("training.falling"), own, list(-1)))];
+    el("div", { class: "grid two" }, later(t("training.rising"), own, list(1)), later(t("training.falling"), own, list(-1))),
+    focusCard(player)];
 }
 
 // The corners of the web, as the attributes' numbers in the game.
@@ -1043,12 +1231,6 @@ function web(items, keeper) {
     return { name: t(`web.${key}`), value: known.length ? known.reduce((sum, value) => sum + value, 0) / known.length : null };
   });
   if (corners.some((corner) => corner.value === null)) return null;
-  const svg = (tag, attributes, ...children) => {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-    node.append(...children);
-    return node;
-  };
   const at = (i, part) => [180 + 88 * part * Math.sin((i * Math.PI) / 4), 118 - 88 * part * Math.cos((i * Math.PI) / 4)];
   const ring = (part) => corners.map((corner, i) => at(i, part(corner)).join()).join(" ");
   const summary = corners.map((corner) => `${corner.name} ${decimal(Math.round(corner.value))}`).join(", ");
@@ -1226,13 +1408,45 @@ function problem(error) {
   ];
 }
 
+const example = (player) => (player.example === null ? show(player.personality) : el("span", { class: `tag ${level(player.example, 4, 2)}` }, show(player.personality)));
+
+// Who pulls whom up or down, one line for each young player.
+function mentoringGroup({ name, players, influences, score }, i) {
+  const said = [...new Set(influences.map(({ to }) => to))].flatMap((to) => ["better", "worse"].map((effect) => {
+    const from = players.filter((player) => influences.some((influence) => influence.from === player.name && influence.to === to && influence.effect === effect));
+    return from.length ? el("li", { class: effect === "better" ? "good" : "low" }, t(`mentoring.${effect}`, { from: together(from.map((player) => player.name)), to, count: from.length })) : null;
+  }).filter(Boolean));
+  return card(name || t("mentoring.group", { number: i + 1 }),
+    el("ul", { class: "people" }, players.map((player) => el("li", {}, nameLink(player), example(player),
+      el("small", {}, [t("planning.age", { count: player.age }), player.standing ? t(`mentoring.standing.${player.standing}`) : null, player.social_group ? t(`mentoring.social.${player.social_group}`) : null, player.borrowed ? t("planning.borrowed") : null].filter(Boolean).join(", "))))),
+    said.length ? el("ul", { class: "verdict" }, said) : el("p", {}, t("mentoring.no_effect")),
+    el("p", { class: "soft" }, t("mentoring.score", { score: decimal(score) })));
+}
+
+async function mentoringView() {
+  const found = await read("mentoring");
+  const note = (key, names) => (names.length ? el("p", {}, t(`mentoring.${key}`, { players: together(names) })) : null);
+  const here = found.players.filter((player) => player.standing);
+  return [
+    card(t("mentoring.title"), el("p", {}, t(found.suggested.length ? "mentoring.compare" : "mentoring.none", { suggested: decimal(found.score_suggested), present: decimal(found.score_present) })),
+      ...[note("without", found.young_without_group), note("already", found.good_example_already), note("unknown", found.unknown_personalities)].filter(Boolean), el("p", { class: "soft" }, t("mentoring.basis"))),
+    el("div", { class: "grid two" }, found.suggested.map(mentoringGroup)),
+    el("h2", { class: "between" }, t("mentoring.present")),
+    found.present.length ? el("div", { class: "grid two" }, found.present.map(mentoringGroup)) : card(null, el("p", {}, t("mentoring.no_present"))),
+    card(t("mentoring.everyone"), table([t("common.player"), t("squad.age"), t("mentoring.personality"), t("mentoring.example"), t("mentoring.hierarchy"), t("mentoring.social_group"), t("mentoring.effect_now")],
+      here.map((player) => [nameLink(player), player.age, example(player), by(player.example, player.example === null ? EMPTY : t("mentoring.of_five", { value: player.example })),
+        by(["other", "influential", "highly influential", "team leader"].indexOf(player.standing), t(`mentoring.standing.${player.standing}`)), t(`mentoring.social.${player.social_group}`),
+        by(["none", "minor", "average", "significant"].indexOf(player.effect_now), player.effect_now ? t(`mentoring.effects.${player.effect_now}`) : EMPTY)]))),
+  ];
+}
+
 // The game's own menu, with the screens the co-trainer has something for.
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, contracts: contractsView, loans: loansView },
   tactics: { overview: tacticView, matches: matchesView, patches: patchesView },
-  recruitment: { overview: planningView, search: searchView, hiring: hiringView },
-  training: { overview: trainingView, individual: individualView, coaches: coachesView },
+  recruitment: { overview: planningView, scouting: scoutingView, search: searchView, hiring: hiringView },
+  training: { overview: trainingView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, staff: staffView },
 };
 const address = (menu, screen) => (screen === "overview" ? `#${menu}` : `#${menu}/${screen}`);
