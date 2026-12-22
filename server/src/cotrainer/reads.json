@@ -488,6 +488,15 @@
       "Player.Name",
       "Player.UniqueId"
     ],
+    "Human/Team.MentoringGroups": [
+      "Count",
+      "IsValid",
+      "Name"
+    ],
+    "Human/Team.MentoringGroups[].Players": [
+      "Name",
+      "UniqueId"
+    ],
     "Human/Team.Next5FixturesData": [
       "Fixture.AwayTeam.Name",
       "Fixture.Competition.Name",
@@ -534,6 +543,7 @@
       "CallUpExpectations",
       "CanViewPlayerTraits",
       "CanViewPositionalAbilities",
+      "CanViewSocialGroup",
       "Club.Name",
       "CoachCurrentAbilityStarRange",
       "CoachPotentialAbilityStarRange",
@@ -560,6 +570,7 @@
       "FullContract.YearlyWageIncrease",
       "GoalkeepingRating",
       "Goals",
+      "HierarchyInfluenceCategory",
       "HomeGrownStatusText",
       "InjuryRiskFactorReason",
       "IsInjured",
@@ -570,11 +581,13 @@
       "LoanContract.LoanOptions.List",
       "LoanContract.LoanPlayingMonthlyFee",
       "MatchLoadDescription",
+      "MentoringEffect",
       "Minutes",
       "Morale",
       "MoraleString",
       "Name",
       "Nation.Name",
+      "Personality",
       "PlayerNationalTeamAppearances",
       "PlayerStatusFlagsForTeam",
       "PlayerTraining.AdditionalFocus.IndividualTrainingType",
@@ -588,6 +601,7 @@
       "SeasonStatsCombinedRow.YellowCards",
       "Sharpness",
       "SharpnessStatusDescription",
+      "SocialGroupCategory",
       "TotalCareerAppearances",
       "TotalCareerGoals",
       "TransferStatusDetails",

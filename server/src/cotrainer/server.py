@@ -5,7 +5,7 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, matches, opponent, patches, planning, player, profile, scouting, staff, tactics,
+    club, coaching, condition, game, history, league, matches, mentoring, opponent, patches, planning, player, profile, scouting, staff, tactics,
     training, workload)
 from .bridge import Bridge
 
@@ -210,6 +210,18 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         there from_league stays empty.
         """
         return scouting.recommendations(bridge, position, include_league, limit)
+
+    @server.tool()
+    def fm_suggest_mentoring_groups(max_groups: int = 4, include_borrowed: bool = True) -> dict[str, Any]:
+        """Mentoring groups of three for the user's players up to 23, beside the present ones, from the personalities, the standing in
+        the squad and the social groups the game shows. The user sets the groups up in the game.
+
+        example rates a personality from 0 (bad) to 5 (professional and determined). influences lists who should pull whom up or
+        down. The ratings, scores and the choice are our own rule of thumb: say so, and that the game decides the real effect.
+        effect_now is the game's present effect on each player; its four words are read off one mentoring screen. Borrowed players
+        count half, as they develop for another club. good_example_already: young players with nothing more to learn here.
+        """
+        return mentoring.groups(bridge, max_groups, include_borrowed)
 
     @server.tool()
     def fm_get_opponent_report() -> dict[str, Any]:

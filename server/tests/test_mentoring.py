@@ -1,0 +1,59 @@
+"""Mentoring groups on a made-up squad, in the shape the game gave on 2026-12-22."""
+
+import pytest
+
+from cotrainer import mentoring
+
+# name: age, personality, standing, social group, at the club, borrowed
+SQUAD = {
+    "Leader": (30, "Professionell", 9000, 0, True, False), "Balanced": (28, "Ausgewogen", 9000, 1, True, False),
+    "Perfect": (25, "Perfectionist", 7500, 1, True, False), "Lazy": (27, "Lässig", 7500, 0, True, False),
+    "Young": (19, "Ehrgeizig", 0, 0, True, False), "Other": (20, "Ausgewogen", 0, 1, True, False),
+    "Lent": (18, "Ausgewogen", 0, 0, True, True), "Ready": (22, "Resolute", 0, 1, True, False),
+    "Away": (20, "Ausgewogen", -1, None, False, True), "Odd": (21, "Etwas Neues", 0, 0, True, False)}
+IDS = {name: number for number, name in enumerate(SQUAD, 1)}
+
+
+@pytest.fixture
+def squad(fake):
+    bridge, answers, _ = fake
+    present = [[IDS["Balanced"], IDS["Lazy"], IDS["Young"]]]
+
+    def get(q):
+        path = q["list"][0]
+        if path == "Team.Players":
+            found = [{
+                "UniqueId": IDS[name], "Name": name, "Age": age, "Personality": personality, "HierarchyInfluenceCategory": standing,
+                "SocialGroupCategory": social, "CanViewSocialGroup": here, "LoanContract.IsValid": loan, "MentoringEffect": 2,
+            } for name, (age, personality, standing, social, here, loan) in SQUAD.items()]
+        elif path == "Team.MentoringGroups":
+            found = [{"Name": "1", "IsValid": True}]
+        else:
+            found = [{"UniqueId": number} for number in present[int(path[path.index("[") + 1])]]
+        return 200, {"items": [{"source": {}, "values": values} for values in found]}
+
+    answers["/get"] = get
+    return bridge
+
+
+def names(group):
+    return {player["name"] for player in group["players"]}
+
+
+def test_groups(squad):
+    result = mentoring.groups(squad)
+    assert {"Leader", "Young"} <= names(result["suggested"][0]) or {"Leader", "Young"} <= names(result["suggested"][1])
+    everyone = [name for group in result["suggested"] for name in names(group)]
+    assert len(everyone) == len(set(everyone))
+    # A bad example never mentors, and someone away or without a known personality isn't placed.
+    assert not {"Lazy", "Away", "Odd"} & set(everyone)
+    assert result["score_suggested"] > 0 > result["score_present"]
+    assert {"from": "Lazy", "to": "Young", "effect": "worse", "same_social_group": True} in result["present"][0]["influences"]
+    assert (result["good_example_already"], result["unknown_personalities"]) == (["Ready"], ["Etwas Neues"])
+    assert next(player for player in result["players"] if player["name"] == "Away")["standing"] is None
+
+
+def test_limits(squad):
+    assert mentoring.groups(squad, max_groups=0)["suggested"] == []
+    only_own = mentoring.groups(squad, include_borrowed=False)["suggested"]
+    assert all("Lent" not in names(group) for group in only_own)
