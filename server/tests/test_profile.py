@@ -9,8 +9,11 @@ from cotrainer import lineup, profile, tactics
 SLOT = {"id": 1, "name": "A", "position_in_possession": "AML", "role_in_possession": "Winger",
         "position_out_of_possession": "ML", "role_out_of_possession": "WideMidfielder"}
 OTHER = SLOT | {"name": "B", "role_in_possession": "InsideForward"}
-ROLES = {"in_possession": {"Winger": {"key": ["Tempo", "Dribbling"], "useful": ["Ausdauer"]}},
-         "out_of_possession": {"WideMidfielder": {"key": ["Ausdauer", "Tempo"], "useful": ["Mut"]}}}
+ROLES = {"in_possession": {"Winger": {"key": [1, 2], "useful": [3]}},
+         "out_of_possession": {"WideMidfielder": {"key": [3, 1], "useful": [4]}}}
+
+# The game's numbers for attributes; the names follow its language.
+NAMES = {1: "Tempo", 2: "Dribbling", 3: "Ausdauer", 4: "Mut"}
 
 
 @pytest.fixture
@@ -25,7 +28,7 @@ def profiles(monkeypatch, tmp_path):
     monkeypatch.setattr(tactics, "managed_tactic", lambda bridge: {"lineup": [SLOT, OTHER]})
     monkeypatch.setattr(lineup, "suitability", lambda bridge: {"slots": [{"players": players}] * 2})
     monkeypatch.setattr(profile, "_attributes", lambda bridge: {
-        number: {"name": f"P{number}", "values": {"Tempo": tempo, "Dribbling": 12, "Ausdauer": 11, "Mut": mut}}
+        number: {"name": f"P{number}", "names": NAMES, "values": {1: tempo, 2: 12, 3: 11, 4: mut}}
         for number, tempo, mut in [(1, 16, 9), (2, 14, "8-12"), (3, 13, 10), (4, 1, 1), (5, 20, 20)]})
     return profile.search_profiles(None)
 
@@ -37,6 +40,14 @@ def test_floors_follow_the_own_best_players(profiles):
     assert [(item["name"], item["floor"], item["importance"]) for item in found["attributes"]] == [
         ("Ausdauer", 11, "key"), ("Tempo", 14, "key"), ("Dribbling", 12, "key"), ("Mut", 7, "useful")]
     assert found["match_at_least"] == 3
+
+
+@pytest.mark.parametrize("name", ["Abschluss", "Finishing"])
+def test_attributes_are_told_apart_by_number_in_every_language(monkeypatch, name):
+    raw = {"UniqueId": 1, "Name": "A", "AttributesTechnical": [
+        {"AttributeTypeInfo": {"ID": 13, "Name": name}, "AttributeValues": {"AttributeMinValue": 14, "AttributeMaxValue": 14}}]}
+    monkeypatch.setattr(profile, "squad_rows", lambda *args: ([(None, raw)], []))
+    assert profile._attributes(None) == {1: {"name": "A", "names": {13: name}, "values": {13: 14}}}
 
 
 def test_says_which_roles_are_missing(profiles):
