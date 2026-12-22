@@ -59,6 +59,50 @@ def match(bridge: Bridge, index: int) -> dict[str, Any]:
     }
 
 
+def compare(
+    bridge: Bridge, matches_a: list[int] | None = None, matches_b: list[int] | None = None, last: int = 5,
+    include_friendlies: bool = False,
+) -> dict[str, Any]:
+    """Two groups of played matches side by side. Without indexes: the last few against all before them."""
+    played = {one["match_index"]: one for one in matches(bridge, True)["played"]}
+    if matches_a is None and matches_b is None:
+        if last < 1:
+            raise BridgeError("last has to be 1 or more.")
+        order = [index for index, one in played.items() if include_friendlies or not one["friendly"]]
+        matches_a, matches_b = order[:-last], order[-last:]
+    elif matches_a is None or matches_b is None:
+        raise BridgeError("Give both groups of matches, or neither.")
+    unknown = [index for index in [*matches_a, *matches_b] if index not in played]
+    if unknown:
+        raise BridgeError(f"No played match with the index {unknown[0]}; fm_get_matches lists them.")
+    a, b = (_summary([played[index] for index in dict.fromkeys(group)]) for group in (matches_a, matches_b))
+    shared = [field for field, value in a["per_match"].items() if value is not None and b["per_match"].get(field) is not None]
+    return {"a": a, "b": b, "change": {field: round(b["per_match"][field] - a["per_match"][field], 2) for field in shared}}
+
+
+def _summary(group: list[dict[str, Any]]) -> dict[str, Any]:
+    margins = [one["goals_for"] - one["goals_against"] for one in group]
+    wins, draws = sum(margin > 0 for margin in margins), margins.count(0)
+    per_match: dict[str, Any] = {"points": _mean([3 if margin > 0 else int(margin == 0) for margin in margins])}
+    for side in ("for", "against"):
+        for field in _SIDED:
+            per_match[f"{field}_{side}"] = _mean([one[f"{field}_{side}"] for one in group])
+        rated = [one for one in group if one[f"xg_{side}"] is not None and one[f"shots_{side}"] is not None]
+        shots, xg = (sum(one[f"{field}_{side}"] for one in rated) for field in ("shots", "xg"))
+        per_match[f"xg_per_shot_{side}"] = round(xg / shots, 3) if shots else None
+        # Above 0: more goals than the chances were worth.
+        per_match[f"goals_minus_xg_{side}"] = _mean([one[f"goals_{side}"] - one[f"xg_{side}"] for one in rated])
+    return {
+        "matches": [{field: one[field] for field in ("match_index", "date", "opponent", "competition")} for one in group],
+        "count": len(group), "wins": wins, "draws": draws, "losses": len(group) - wins - draws, "per_match": per_match,
+    }
+
+
+def _mean(numbers: list[Any]) -> float | None:
+    known = [number for number in numbers if number is not None]
+    return round(sum(known) / len(known), 2) if known else None
+
+
 def _fixtures(bridge: Bridge) -> tuple[str | None, list[dict[str, Any]]]:
     team = bridge.get("/get", [("root", "Human"), ("props", "Team.UniqueId,Team.Name")])["values"]
     answer = bridge.get("/get", [("root", "Human"), ("list", _LIST), ("contexts", True), *_WINDOW, ("props", ",".join(_FIXTURE))])

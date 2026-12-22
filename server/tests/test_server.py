@@ -1,10 +1,6 @@
 """Runs the tools against a stand-in for the bridge that answers in the plugin's JSON format. The game isn't involved."""
 
 import asyncio
-import json
-import threading
-import urllib.parse
-from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 from mcp import Client
@@ -12,40 +8,7 @@ from mcp import Client
 from cotrainer import coaching, condition, game, history, lineup, matches, staff, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
-
-
-@pytest.fixture
-def fake():
-    """answers: path -> function(query) -> (status, body)."""
-    answers, requests = {}, []
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            url = urllib.parse.urlsplit(self.path)
-            query = urllib.parse.parse_qs(url.query)
-            if query.get("props") == ["Club.Name,Team.Name"]:
-                status, body = 200, row(answers.get("own", {}))
-            else:
-                requests.append((url.path, query))
-                status, body = answers[url.path](query)
-            data = (body if isinstance(body, str) else json.dumps(body)).encode()
-            self.send_response(status)
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-
-        def log_message(self, *args):
-            pass
-
-    server = HTTPServer(("localhost", 0), Handler)
-    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
-    yield Bridge(f"http://localhost:{server.server_port}", timeout=5), answers, requests
-    server.shutdown()
-    server.server_close()
-
-
-def row(values, **extra):
-    return {"source": {"$ref": "Person", "index": 1}, "values": values, **extra}
+from conftest import row
 
 
 def squad_lists(answers, first_team, screen=()):
@@ -141,6 +104,9 @@ def test_tools_over_mcp(fake):
     tools, result = asyncio.run(run())
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match",
+        "fm_compare_matches", "fm_get_squad_planning", "fm_get_penalty_takers", "fm_get_squad_contracts",
+        "fm_get_players_out_on_loan", "fm_get_player_record", "fm_get_club_finances", "fm_get_transfer_clauses", "fm_get_board_view",
+        "fm_get_club_facilities", "fm_get_league_table", "fm_get_rival_squad", "fm_get_upcoming", "fm_get_unread_messages",
         "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
         "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes",
         "fm_get_training_stars", "fm_estimate_new_coach", "fm_find_coaches", "fm_suggest_coach_assignments",
@@ -256,6 +222,28 @@ def test_match_that_cant_be_read(fake, index, message):
     answers["/get"] = season
     with pytest.raises(BridgeError, match=message):
         matches.match(bridge, index)
+
+
+def test_two_groups_of_matches_compared(monkeypatch):
+    def one(index, goals_for, goals_against, xg_for, shots_for, friendly=False):
+        sides = {f"{field}_{side}": 10 for field in ("possession", "shots", "shots_on_target") for side in ("for", "against")}
+        return sides | {"match_index": index, "date": None, "opponent": "X", "competition": "Y", "friendly": friendly, "goals_for": goals_for,
+                        "goals_against": goals_against, "xg_for": xg_for, "xg_against": None, "shots_for": shots_for}
+
+    played = [one(0, 9, 0, 5.0, 20, friendly=True), one(1, 0, 1, 1.0, 10), one(2, 1, 1, 1.0, 10), one(4, 3, 0, 2.0, 5)]
+    monkeypatch.setattr(matches, "matches", lambda bridge, include_friendlies: {"played": played})
+    result = matches.compare(None, last=1)
+    assert [match["match_index"] for match in result["a"]["matches"]] == [1, 2]
+    assert (result["a"]["wins"], result["a"]["draws"], result["a"]["losses"], result["a"]["per_match"]["points"]) == (0, 1, 1, 0.5)
+    assert (result["b"]["per_match"]["xg_per_shot_for"], result["b"]["per_match"]["goals_minus_xg_for"]) == (0.4, 1.0)
+    assert result["change"]["goals_for"] == 2.5
+    assert "xg_against" not in result["change"]
+    assert matches.compare(None, [0], [4])["change"]["goals_for"] == -6
+    # Too few matches for one group leaves it empty instead of failing.
+    assert matches.compare(None, last=3)["a"]["count"] == 0
+    for groups, message in ((([1], None), "both groups"), (([1], [3]), "index 3")):
+        with pytest.raises(BridgeError, match=message):
+            matches.compare(None, *groups)
 
 
 @pytest.mark.parametrize(("raw", "clean"), [

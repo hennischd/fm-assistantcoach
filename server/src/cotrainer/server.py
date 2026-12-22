@@ -4,7 +4,8 @@ from typing import Any
 
 from mcp.server import MCPServer
 
-from . import coaching, condition, game, history, matches, patches, profile, staff, tactics, training, workload
+from . import (
+    club, coaching, condition, game, history, league, matches, patches, planning, player, profile, staff, tactics, training, workload)
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -52,6 +53,105 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """One played match in depth: both teams' statistics and every player who took part with rating, numbers and, for
         the user's starters, position and role in both phases (started is false for substitutes). match_index comes from fm_get_matches."""
         return matches.match(bridge, match_index)
+
+    @server.tool()
+    def fm_compare_matches(
+        matches_a: list[int] | None = None, matches_b: list[int] | None = None, last: int = 5, include_friendlies: bool = False,
+    ) -> dict[str, Any]:
+        """Two groups of the user's played matches side by side, such as before and after a change of tactic: results and
+        averages per match with possession, shots, xG and chance quality. Give match_index lists from fm_get_matches, or
+        neither: then b is the last few matches and a all before them. last and include_friendlies count only then.
+
+        change is b minus a. xg_per_shot is how good the average chance was, over all shots of the group. Say how many
+        matches stand behind it: with a handful, chance and the opponents' strength explain most differences.
+        """
+        return matches.compare(bridge, matches_a, matches_b, last, include_friendlies)
+
+    @server.tool()
+    def fm_get_squad_planning() -> dict[str, Any]:
+        """Who should play and where the squad is thin, worked out by the co-trainer from the game's stars and today's shape.
+
+        places: each place of the current tactic with its holder, who is better and who is on par. current_available is
+        false if the holder is injured, banned or loaned out. score is the stars corrected for condition, sharpness, form and
+        morale: our own rule of thumb, say so.
+        positions: cover for each position, two players wanted per place. Each player counts for one position only, so
+        players covers all positions at the same time; elsewhere lists who could play here too but is counted elsewhere.
+        staying leaves out borrowed players.
+        """
+        return planning.planning(bridge)
+
+    @server.tool()
+    def fm_get_penalty_takers() -> dict[str, Any]:
+        """Who takes the user's penalties, in order, and which staff member chose them."""
+        return tactics.penalty_takers(bridge)
+
+    @server.tool()
+    def fm_get_squad_contracts() -> dict[str, Any]:
+        """The first team's contracts: length, wage, bonuses, clauses, agreed playing time, value, transfer status, how many clubs
+        are interested, how many offers there are, loan terms, home-grown status and whether they expect an international
+        call-up. Texts and amounts are as the game writes them, in its display language. For renewals look at
+        contract_until, for wage risks at wage_changes (each_year, after_promotion, after_relegation)."""
+        return player.contracts(bridge)
+
+    @server.tool()
+    def fm_get_players_out_on_loan() -> dict[str, Any]:
+        """The club's players out on loan: where, until when, who pays, appearances and average rating there."""
+        return player.out_on_loan(bridge)
+
+    @server.tool()
+    def fm_get_player_record(player_id: int) -> dict[str, Any]:
+        """One first-team player's form match by match this season, career season by season and per club, and which clubs are
+        interested. player_id comes from fm_get_managed_squad."""
+        return player.record(bridge, player_id)
+
+    @server.tool()
+    def fm_get_club_finances() -> dict[str, Any]:
+        """The club's money: balance, transfer and wage budget, income and expenditure of the season by kind, wages by squad
+        status with the advised maximum, projections for the next seasons, and debts. Amounts as numbers are in currency,
+        wages per week. To check whether a signing fits, compare the fee with transfer_budget and the wage with
+        wage_budget_left_per_week. The projections are the game's."""
+        return club.finances(bridge)
+
+    @server.tool()
+    def fm_get_transfer_clauses() -> dict[str, Any]:
+        """Clauses and instalments from past transfers and loans: options to buy, sell-on shares, bonuses, payments still due.
+        user_is_buyer says which side the user's club is on. details, in the game's display language, tell who pays."""
+        return club.transfer_clauses(bridge)
+
+    @server.tool()
+    def fm_get_board_view() -> dict[str, Any]:
+        """What the board and the supporters think of the user's work, the goals the board has set, what the club stands for, and
+        promises made to the board."""
+        return club.board(bridge)
+
+    @server.tool()
+    def fm_get_club_facilities() -> dict[str, Any]:
+        """Training, youth and corporate facilities, stadium with planned works, and the club's teams."""
+        return club.facilities(bridge)
+
+    @server.tool()
+    def fm_get_league_table() -> dict[str, Any]:
+        """The table of the user's league. Before the first matchday everybody has 0 points and the order means nothing."""
+        return league.table(bridge)
+
+    @server.tool()
+    def fm_get_rival_squad(team: str) -> dict[str, Any]:
+        """The squad of another club in the user's league, by name or a clear part of it: age, positions, average rating, value and how
+        well the scouts know each player."""
+        return league.rival_squad(bridge, team)
+
+    @server.tool()
+    def fm_get_upcoming() -> dict[str, Any]:
+        """This week's calendar, the next five matches, the rules of the next one (substitutes, who may play), the league's rules
+        for the squad, and who expects an international call-up. Whether the squad meets its rules isn't known: don't
+        claim it."""
+        return league.upcoming(bridge)
+
+    @server.tool()
+    def fm_get_unread_messages() -> dict[str, Any]:
+        """The unread messages of the inbox with date, title and sender. The messages stay unread. Nothing else of the inbox
+        is read."""
+        return league.unread_messages(bridge)
 
     @server.tool()
     def fm_get_managed_training() -> dict[str, Any]:
@@ -129,7 +229,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
 
         reaching counts who meets the target. If it's 0, the candidates are the best there are: say so and with how many
         stars. Stars are our own estimate for coaching this area alone, usually within half a star: say that too.
-        Say of each whether they're free (free) or until when they have a contract. Whether they would come is unknown.
+        Say of each whether they're free (free) or until when they have a contract. Whether they would come is unknown;
+        can_be_offered_contract only says whether the game lets the user make an offer (null: not known).
         looked_at counts the people read. Always read live, which takes about a minute, longer right after loading a save."""
         return coaching.candidates(bridge, area, target_stars, limit)
 

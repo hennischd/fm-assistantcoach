@@ -49,6 +49,8 @@ _ATTRIBUTE_GROUPS = [
 _KEY = 2
 # The staff search on the game's screen, and how many people one read of it takes.
 _SEARCH, _PAGE = "HumanPersonSearch.PersonList", 200
+# Whether the user may offer them a contract. It doesn't say whether they'd want to come.
+_CAN_SIGN = "CanBeOfferedContract"
 # After loading a save the list holds 100 people until the game has filled it, 13 seconds later at the latest when seen.
 _UNFILLED, _WAIT, _TRIES = 100, 3, 12
 
@@ -167,7 +169,7 @@ def _rivals(bridge: Bridge) -> list[str]:
 def people(
     bridge: Bridge, path: str = "Team.StaffAllList", extra: list[tuple[str, Any]] | None = None
 ) -> dict[str, Any]:
-    wanted = [*_FIELDS.values(), "ContextJob", *(f"{name}Attribute" for name in ATTRIBUTES.values())]
+    wanted = [*_FIELDS.values(), "ContextJob", *([_CAN_SIGN] if path == _SEARCH else []), *(f"{name}Attribute" for name in ATTRIBUTES.values())]
     params = [("root", "Human"), ("list", path), ("contexts", True), ("props", ",".join(wanted))]
     answer = bridge.get("/get", params + (extra or []))
     items = answer["items"]
@@ -188,6 +190,8 @@ def _person(raw: dict[str, Any]) -> dict[str, Any]:
     person["free"] = str((job.get("Team") or {}).get("$type", "")).endswith("NullReference") if "Team" in job else None
     if str(person["contract_ends"]).startswith("1900"):  # the game's "no date"
         person["contract_ends"] = None
+    if _CAN_SIGN in raw:
+        person["can_be_offered_contract"] = raw[_CAN_SIGN]
     person["badges"] = _shown(person["badges"], "BadgeString")
     person["wage"] = _shown(person["wage"], "DisplayValue")
     person = {field: values.text(value) if isinstance(value, str) else value for field, value in person.items()}

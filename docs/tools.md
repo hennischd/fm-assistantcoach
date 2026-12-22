@@ -5,82 +5,81 @@ wird die Funktion, kein Code (siehe [NOTICE](../NOTICE.md)).
 
 | Stand | Bedeutung | Anzahl |
 |---|---|---|
-| bekannt | MCPFM liest dieselben Daten schon so, oder wir berechnen sie aus solchen | 52 |
-| teilweise | geht, aber mit weniger Umfang als bei FMCP 27 | 20 |
-| zu prüfen | das Spiel zeigt es an, den Namen der Eigenschaft müssen wir noch finden | 19 |
+| gebaut | es gibt ein Tool dafür | 44 |
+| teilweise | gebaut, aber mit weniger Umfang als bei FMCP 27 | 25 |
+| offen | noch nicht gebaut oder noch nicht im Spiel zu prüfen | 16 |
+| gesperrt | Lesen würde im Spiel etwas verstellen oder eine Eingabe brauchen | 3 |
+| bewusst nicht | passt nicht zur Sperre für ungeprüfte Abfragen | 3 |
 
-Alle Einstufungen beruhen auf dem Lesen des Codes von MCPFM und FMCP 27. Im Spiel bestätigt (FM 27.2.1, Mac) sind bisher `fm_status`,
-`fm_get_managed_squad`, `fm_get_managed_tactics` (samt Positionen und Rollen), `fm_find_fixtures` (als `fm_get_matches`, eigene
-Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_training`, `fm_get_player_status`,
-`fm_get_player_injury_status`, `fm_get_player_morale`, `fm_get_squad_happiness`, `fm_get_player_playing_time`,
-`fm_get_player_bans`, `fm_get_club_staff`, `fm_get_staff` und `fm_find_staff`.
+Alle Abfragen hinter den gebauten Tools sind im Spiel geprüft (FM 27.2.1, Mac, 22.12.2026): Verein, Team und Aufstellung
+blieben unverändert.
 
 ## Stufe 0: Prototyp
 
 | Tool bei FMCP 27 | Stand | Umfang bei uns |
 |---|---|---|
-| `fm_status` | bekannt | Version, Karriere, Verein, Datum |
-| `fm_get_managed_squad` | bekannt | Kader mit Position, Fitness, Moral, Note |
+| `fm_status` | gebaut | Version, Karriere, Verein, Datum |
+| `fm_get_managed_squad` | gebaut | Kader mit Position, Fitness, Moral, Note |
 | `fm_get_save` | teilweise | Manager, Verein, Datum über `fm_status`; Speicherzähler fehlt |
-| `fm_ui_read` | bekannt | bewusst nicht als Tool: nur Lesezugriffe aus `reads.json` sind erlaubt |
-| `fm_ui_schema` | bekannt | über `/schema` und `/catalog` der Brücke |
-| `fm_coverage` | teilweise | über `/catalog` der Brücke: zeigt, ob es einen Wert gibt |
+| `fm_ui_read` | bewusst nicht | freie Abfragen sind gesperrt, nur Lesezugriffe aus `reads.json` sind erlaubt |
+| `fm_ui_schema` | bewusst nicht | freie Abfragen sind gesperrt, nur Lesezugriffe aus `reads.json` sind erlaubt |
+| `fm_coverage` | bewusst nicht | freie Abfragen sind gesperrt, nur Lesezugriffe aus `reads.json` sind erlaubt |
 
 ## Stufe 1: Taktik und Spiele
 
 | Tool bei FMCP 27 | Stand | Umfang bei uns |
 |---|---|---|
-| `fm_get_managed_tactics` | bekannt | Mentalität, Stil, Formation, Teamanweisungen, drei Taktikplätze |
-| `fm_get_managed_in_possession_positions` | bekannt |  |
-| `fm_get_managed_tactical_assignments` | bekannt | Positionen und Rollen in beiden Phasen |
-| `fm_get_managed_player_instructions` | bekannt |  |
-| `fm_get_managed_team_sheet` | bekannt | Startelf und Bank |
-| `fm_find_fixtures` | teilweise | eigene Mannschaft und Ligateams, nicht der ganze Weltkalender |
-| `fm_get_fixture` | bekannt |  |
-| `fm_get_match` | bekannt | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen |
-| `fm_compare_live_match_windows` | bekannt | von uns berechnet: zwei Zeiträume aus den Spielwerten |
-| `fm_report_retained_shot_quality` | teilweise | von uns berechnet: Schüsse und xG je Spiel, keine einzelnen Schüsse |
-| `fm_compare_team_league_performance` | teilweise | von uns berechnet aus den Saisonwerten |
-| `fm_get_current_match` | bekannt | laufendes Spiel: Stand, Zeit, Taktik |
-| `fm_get_current_match_player_physical` | bekannt | Kondition im laufenden Spiel |
-| `fm_get_next_match_squad` | bekannt | nächstes Spiel und Kader |
+| `fm_get_managed_tactics` | gebaut | Mentalität, Stil, Formation, Teamanweisungen, drei Taktikplätze |
+| `fm_get_managed_in_possession_positions` | gebaut |  |
+| `fm_get_managed_tactical_assignments` | gebaut | Positionen und Rollen in beiden Phasen |
+| `fm_get_managed_player_instructions` | offen |  |
+| `fm_get_managed_team_sheet` | offen | Startelf und Bank |
+| `fm_find_fixtures` | teilweise | eigene Spiele, `fm_get_matches` |
+| `fm_get_fixture` | gebaut |  |
+| `fm_get_match` | gebaut | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen |
+| `fm_compare_live_match_windows` | gebaut | `fm_compare_matches`: zwei Gruppen von Spielen nebeneinander |
+| `fm_report_retained_shot_quality` | teilweise | in `fm_compare_matches`: xG je Schuss und Tore gegenüber xG, keine einzelnen Schüsse |
+| `fm_compare_team_league_performance` | teilweise | Tabelle und eigene Spiele; Saisonwerte der anderen Vereine fehlen |
+| `fm_get_current_match` | offen | laufendes Spiel: Stand, Zeit, Taktik |
+| `fm_get_current_match_player_physical` | offen | Kondition im laufenden Spiel |
+| `fm_get_next_match_squad` | offen | nächstes Spiel und Kader |
 
 ## Stufe 2: Training und Zustand
 
 | Tool bei FMCP 27 | Stand | Umfang bei uns |
 |---|---|---|
-| `fm_get_managed_training` | bekannt | Plan dieser und der nächsten Woche |
-| `fm_get_player_individual_training` | bekannt | Fokus, Intensität, Note, Belastung |
-| `fm_get_player_status` | bekannt | Statussymbole des Spielers |
-| `fm_get_player_injury_status` | bekannt | Verletzung und Risiko |
+| `fm_get_managed_training` | gebaut | Plan dieser und der nächsten Woche |
+| `fm_get_player_individual_training` | gebaut | Fokus, Intensität, Note, Belastung |
+| `fm_get_player_status` | gebaut | Statussymbole des Spielers |
+| `fm_get_player_injury_status` | gebaut | Verletzung und Risiko |
 | `fm_get_player_injury_return_estimates` | teilweise | kürzeste erwartete Ausfallzeit; ob ab Verletzung oder ab heute, ist offen |
-| `fm_get_player_morale` | bekannt |  |
-| `fm_get_squad_happiness` | bekannt | je Spieler über `fm_get_player_happiness` |
-| `fm_get_player_concern_history` | zu prüfen |  |
-| `fm_get_player_playing_time` | bekannt | Erwartung und Vergleich mit der Zusage, in `fm_get_player_happiness` |
-| `fm_get_player_bans` | bekannt | Sperren |
-| `fm_get_player_international_duty` | zu prüfen |  |
+| `fm_get_player_morale` | gebaut |  |
+| `fm_get_squad_happiness` | gebaut | je Spieler über `fm_get_player_happiness` |
+| `fm_get_player_concern_history` | teilweise | nur aktuelle Sorgen in `fm_get_player_happiness` |
+| `fm_get_player_playing_time` | gebaut | Erwartung und Vergleich mit der Zusage, in `fm_get_player_happiness` |
+| `fm_get_player_bans` | gebaut | Sperren |
+| `fm_get_player_international_duty` | teilweise | wer mit einer Berufung rechnet; wer gerade weg ist, war beim Prüfen nicht zu sehen |
 
 ## Stufe 3: Spieler und Suche
 
 | Tool bei FMCP 27 | Stand | Umfang bei uns |
 |---|---|---|
-| `fm_get_player` | bekannt | Profil, so weit die Scouts es kennen |
-| `fm_get_manager_visible_attributes` | bekannt | Attribute mit Scouting-Nebel, genau so gewünscht |
-| `fm_get_current_player_statistics` | bekannt | Saisonwerte |
-| `fm_get_player_statistics_history` | zu prüfen | frühere Saisons |
-| `fm_get_player_match_form` | zu prüfen |  |
-| `fm_get_contract_terms` | bekannt | Laufzeit, Gehalt; Details nur für eigene Spieler |
-| `fm_get_contract_wage_steps` | zu prüfen |  |
-| `fm_get_loan_contract` | teilweise | Leihverein und Ende |
-| `fm_get_managed_player_contract_expiry` | bekannt |  |
-| `fm_get_managed_shortlists` | bekannt | zurzeit gesperrt, liegt in der Spielersuche |
-| `fm_get_player_assessments` | bekannt | Scoutberichte und Sterne |
-| `fm_query_save_players` | teilweise | über die Spielersuche, zurzeit gesperrt (siehe „Mitarbeiter vergleichen“) |
-| `fm_find_save_players` | teilweise | eigener Kader und Ligateams; Listen zurzeit gesperrt, weltweit nur über das Suchfeld |
-| `fm_find_players` | teilweise | wie oben |
-| `fm_query_transfer_offers` | zu prüfen |  |
-| `fm_report_simultaneous_bench_cover` | bekannt | von uns berechnet aus Aufstellung und Positionen |
+| `fm_get_player` | teilweise | eigener Kader, `fm_get_player_development` |
+| `fm_get_manager_visible_attributes` | teilweise | eigener Kader, `fm_get_player_development` |
+| `fm_get_current_player_statistics` | teilweise | Einsätze, Tore, Vorlagen in `fm_get_player_record` |
+| `fm_get_player_statistics_history` | gebaut | `fm_get_player_record`: je Saison und je Verein |
+| `fm_get_player_match_form` | gebaut | `fm_get_player_record`: Note je Spiel |
+| `fm_get_contract_terms` | gebaut | `fm_get_squad_contracts`, nur eigene Spieler |
+| `fm_get_contract_wage_steps` | gebaut | jährliche Erhöhung, Aufstieg und Abstieg in `fm_get_squad_contracts` |
+| `fm_get_loan_contract` | gebaut | `fm_get_squad_contracts` und `fm_get_players_out_on_loan` |
+| `fm_get_managed_player_contract_expiry` | gebaut | `fm_get_squad_contracts` |
+| `fm_get_managed_shortlists` | gesperrt | liegt in der Spielersuche, deren Lesen im Spiel etwas verstellen kann |
+| `fm_get_player_assessments` | offen | Scoutberichte und Sterne |
+| `fm_query_save_players` | gesperrt | liegt in der Spielersuche, deren Lesen im Spiel etwas verstellen kann |
+| `fm_find_save_players` | teilweise | eigener Kader und Vereine der eigenen Liga |
+| `fm_find_players` | teilweise | eigener Kader und Vereine der eigenen Liga |
+| `fm_query_transfer_offers` | teilweise | interessierte Vereine und Zahl der Angebote; Aufbau eines Angebots noch nicht gesehen |
+| `fm_report_simultaneous_bench_cover` | gebaut | `fm_get_squad_planning`: Ersatz für alle Positionen gleichzeitig |
 
 ## Danach: Mitarbeiter vergleichen
 
@@ -97,55 +96,55 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
 
 | Tool bei FMCP 27 | Stand | Umfang bei uns |
 |---|---|---|
-| `fm_get_league_table` | bekannt |  |
-| `fm_get_standings` | bekannt |  |
-| `fm_get_competition` | teilweise | spielbare Ligen und eigene Wettbewerbe |
-| `fm_find_competitions` | teilweise | wie oben |
-| `fm_get_competition_stages` | bekannt |  |
-| `fm_get_competition_teams` | bekannt |  |
-| `fm_get_competition_registrations` | bekannt | eigene Meldeliste |
-| `fm_get_league_scorers` | bekannt |  |
-| `fm_rank_league_players` | teilweise | je Statistik die besten 100 |
-| `fm_get_league_player_statistics` | teilweise | wie oben |
-| `fm_get_team_squad` | bekannt | auch Gegner, mit Scouting-Nebel |
-| `fm_query_team_players` | bekannt | von uns gefiltert |
-| `fm_get_club_squads` | zu prüfen | weitere Mannschaften des Vereins |
-| `fm_get_fixture_rules` | zu prüfen |  |
-| `fm_get_fixture_player_checks` | zu prüfen |  |
-| `fm_get_player_ucl_registration` | teilweise | über die Meldeliste |
+| `fm_get_league_table` | gebaut | Tabelle der eigenen Liga |
+| `fm_get_standings` | gebaut | `fm_get_league_table` |
+| `fm_get_competition` | offen | spielbare Ligen und eigene Wettbewerbe |
+| `fm_find_competitions` | offen | wie oben |
+| `fm_get_competition_stages` | offen |  |
+| `fm_get_competition_teams` | offen |  |
+| `fm_get_competition_registrations` | offen | eigene Meldeliste |
+| `fm_get_league_scorers` | offen | war beim Prüfen leer, weil noch kein Ligaspiel gespielt war |
+| `fm_rank_league_players` | offen | war beim Prüfen leer, weil noch kein Ligaspiel gespielt war |
+| `fm_get_league_player_statistics` | offen | war beim Prüfen leer, weil noch kein Ligaspiel gespielt war |
+| `fm_get_team_squad` | gebaut | `fm_get_rival_squad` für die eigene Liga, mit Marktwert |
+| `fm_query_team_players` | gebaut | wie oben |
+| `fm_get_club_squads` | teilweise | Namen der Mannschaften in `fm_get_club_facilities` |
+| `fm_get_fixture_rules` | gebaut | nächstes Spiel, in `fm_get_upcoming` |
+| `fm_get_fixture_player_checks` | teilweise | Regeln ja; ob der Kader sie erfüllt, lässt das Spiel offen |
+| `fm_get_player_ucl_registration` | offen | über die Meldeliste |
 
 ## Stufe 5: Verein
 
 | Tool bei FMCP 27 | Stand | Umfang bei uns |
 |---|---|---|
-| `fm_get_club_finances` | bekannt |  |
-| `fm_check_transfer_budget` | bekannt | von uns berechnet |
-| `fm_check_wage_budget` | bekannt | von uns berechnet |
-| `fm_get_club_committed_wage_spending` | bekannt |  |
-| `fm_get_club_debt_obligations` | bekannt |  |
-| `fm_get_club_transfer_debt_obligations` | teilweise | Summe, nicht jede Rate |
-| `fm_get_club_transfer_payment_schedule` | zu prüfen |  |
-| `fm_get_club_contingent_transfer_clauses` | bekannt | Transferklauseln |
-| `fm_get_club_sell_on_transfer_clauses` | bekannt |  |
-| `fm_get_wage_contributions` | zu prüfen |  |
-| `fm_get_club_staff` | bekannt |  |
-| `fm_get_staff` | bekannt |  |
-| `fm_query_club_staff` | bekannt | von uns gefiltert |
-| `fm_query_club_staff_contracts` | bekannt | Vertragsende je Mitarbeiter, in `fm_get_club_staff` |
-| `fm_query_club_staff_wages` | bekannt | Gehalt je Mitarbeiter, in `fm_get_club_staff` |
-| `fm_get_club_staff_responsibilities` | zu prüfen |  |
-| `fm_get_club_current_staff_responsibilities` | zu prüfen |  |
+| `fm_get_club_finances` | gebaut | Kontostand, Budgets, Einnahmen, Ausgaben, Prognose, Schulden |
+| `fm_check_transfer_budget` | gebaut | in `fm_get_club_finances` |
+| `fm_check_wage_budget` | gebaut | in `fm_get_club_finances` |
+| `fm_get_club_committed_wage_spending` | gebaut | in `fm_get_club_finances` |
+| `fm_get_club_debt_obligations` | gebaut | in `fm_get_club_finances` |
+| `fm_get_club_transfer_debt_obligations` | teilweise | offene Raten in `fm_get_transfer_clauses` |
+| `fm_get_club_transfer_payment_schedule` | teilweise | Raten mit Restzahl und Monaten in `fm_get_transfer_clauses`, kein eigener Plan |
+| `fm_get_club_contingent_transfer_clauses` | gebaut | `fm_get_transfer_clauses` |
+| `fm_get_club_sell_on_transfer_clauses` | gebaut | `fm_get_transfer_clauses` |
+| `fm_get_wage_contributions` | gebaut | bei Leihen, in `fm_get_players_out_on_loan` und `fm_get_squad_contracts` |
+| `fm_get_club_staff` | gebaut |  |
+| `fm_get_staff` | gebaut |  |
+| `fm_query_club_staff` | gebaut | von uns gefiltert |
+| `fm_query_club_staff_contracts` | gebaut | Vertragsende je Mitarbeiter, in `fm_get_club_staff` |
+| `fm_query_club_staff_wages` | gebaut | Gehalt je Mitarbeiter, in `fm_get_club_staff` |
+| `fm_get_club_staff_responsibilities` | teilweise | nur einzelne: Nachwuchs und Elfmeter; die ganze Liste gibt es nur als Debug-Eigenschaft |
+| `fm_get_club_current_staff_responsibilities` | teilweise | wie oben |
 | `fm_find_staff` | teilweise | eigener Verein, eigene Liga und die Mitarbeitersuche, so wie sie im Spiel gefiltert ist |
-| `fm_find_clubs` | teilweise | Ligateams; weltweit nur über das Suchfeld |
-| `fm_find_national_teams` | teilweise | nur über das Suchfeld |
-| `fm_get_club_facilities` | zu prüfen |  |
-| `fm_get_club_vision` | zu prüfen |  |
-| `fm_get_club_vision_progress` | zu prüfen |  |
-| `fm_get_board_confidence` | zu prüfen |  |
-| `fm_get_inbox` | bekannt |  |
-| `fm_get_calendar` | zu prüfen |  |
-| `fm_get_managed_penalty_takers` | zu prüfen |  |
-| `fm_get_ui_screen` | teilweise | einzelne Bildschirme als eigene Abfragen: Data Hub, Medizin, Gegnerbericht |
+| `fm_find_clubs` | teilweise | Vereine der eigenen Liga |
+| `fm_find_national_teams` | gesperrt | nur über das Suchfeld, dafür müsste man im Spiel etwas eintragen |
+| `fm_get_club_facilities` | gebaut | Training, Nachwuchs, Stadion, Mannschaften |
+| `fm_get_club_vision` | teilweise | `fm_get_board_view`: Ziel dieser und der letzten Saison, die ganze Liste antwortet nicht |
+| `fm_get_club_vision_progress` | teilweise | Einschätzung des Vorstands als Text, die Zahlen sind ungeklärte Codes |
+| `fm_get_board_confidence` | gebaut | `fm_get_board_view` |
+| `fm_get_inbox` | teilweise | `fm_get_unread_messages`: ungelesene Nachrichten; beim Prüfen war keine da |
+| `fm_get_calendar` | teilweise | `fm_get_upcoming`: diese Woche und die nächsten fünf Spiele |
+| `fm_get_managed_penalty_takers` | gebaut | `fm_get_penalty_takers` |
+| `fm_get_ui_screen` | offen | einzelne Bildschirme als eigene Abfragen: Data Hub, Medizin, Gegnerbericht |
 
 ## Was wegfällt
 
