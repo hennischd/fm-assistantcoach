@@ -35,17 +35,17 @@ class Change:
 
 def _places(phase: str, *positions: str) -> Callable[[Tactic], list[str]]:
     """The players on these positions, left or right of the centre alike."""
-    def touches(tactic: Tactic) -> list[str]:
-        return [
-            f"{slot['name'] or 'Unbesetzt'} ({slot[f'position_{phase}']})" for slot in tactic["lineup"]
-            if (slot[f"position_{phase}"] or "").split(" ")[0] in positions]
-    return touches
+    return lambda tactic: [
+        _player(slot, phase) for slot in tactic["lineup"] if (slot[f"position_{phase}"] or "").split(" ")[0] in positions]
 
 
 def _roles(phase: str, *names: str) -> Callable[[Tactic], list[str]]:
-    def touches(tactic: Tactic) -> list[str]:
-        return [f"{slot['name'] or 'Unbesetzt'} ({slot[f'role_{phase}']})" for slot in tactic["lineup"] if slot[f"role_{phase}"] in names]
-    return touches
+    return lambda tactic: [_player(slot, phase) for slot in tactic["lineup"] if slot[f"role_{phase}"] in names]
+
+
+def _player(slot: dict[str, Any], phase: str) -> str:
+    # With the position only: roles are the game's English keys, and the change's text names the role already.
+    return f"{slot['name'] or 'Unbesetzt'} ({slot[f'position_{phase}']})"
 
 
 def _instructed(label: str, field: str, *words: str) -> Callable[[Tactic], list[str]]:
