@@ -43,7 +43,7 @@ def finances(bridge: Bridge) -> dict[str, Any]:
     result["wages_by_squad_status"] = [
         {"status": group.get("Name"), "players": group["Quantity"], "average": group.get("AverageBasicWage"),
          "highest": group.get("HighestBasicWage"), "advised_maximum": group.get("AdvisedMaxBasicWage"), "too_high": group.get("IsOverWages")}
-        for group in wages.get("PlayerTypeWageData") or [] if group.get("Quantity")]
+        for group in wages.get("PlayerTypeWageData") or [] if group.get("Quantity") and group.get("TotalBasicWageValue") != 0]
     result["projections"] = {field: {
         point["ThisSeason"]: money(point.get("PropertyValue"))
         for season in _SEASONS if (point := (raw.get(path) or {}).get(season))
@@ -71,6 +71,8 @@ def transfer_clauses(bridge: Bridge) -> dict[str, Any]:
          "payments_left": clause.get("ClauseNumberPaymentsLeft") or None, "months_left": clause.get("ClauseNumberMonthsLeft") or None,
          "expires": date(clause.get("ExpiryDate"))}
         for item in answer["items"] for clause in item["values"].get("TransferPersonClauses") or []]
+    # The game holds some of them twice.
+    clauses = [clause for index, clause in enumerate(clauses) if clause not in clauses[:index]]
     unanswered = sorted({name for item in answer["items"] for name in open_properties(item)})
     return {"count": len(clauses), "clauses": clauses} | ({"unanswered": unanswered} if unanswered else {})
 
@@ -79,7 +81,7 @@ def board(bridge: Bridge) -> dict[str, Any]:
     """What the board and the supporters think, and what the club wants to reach."""
     team = [("root", "Human"), ("base", "Team"), ("contexts", True)]
     opinions, open_opinions = _read(bridge, team, [f"TeamConfidence.{path}" for path in _BOARD.values()])
-    goals, open_goals = _read(bridge, _CLUB, [
+    goals, open_goals = _read(bridge, [*_CLUB, ("ctx", "VisionIsUsingPerformanceData:false")], [
         "CanViewClubVision", "BoardCulture", *(f"{path}.VisionObjectiveName" for path in _GOALS.values())])
     promises = bridge.get("/get", [
         ("root", "Human"), ("list", "HumanBoardPromises"), ("contexts", True),

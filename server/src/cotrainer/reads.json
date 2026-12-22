@@ -15,6 +15,7 @@
     "SubStageIndex",
     "SubSubStageIndex",
     "Type:2",
+    "VisionIsUsingPerformanceData:false",
     "Year",
     "YearIndex",
     "isHomeTeam"
@@ -113,7 +114,6 @@
       "AttributesScouting",
       "AuthorityAttribute",
       "BestTrainingCoachingCategoryName",
-      "CanBeOfferedContract",
       "Club.Name",
       "CoachingBadges",
       "CoachingFitnessAttribute",

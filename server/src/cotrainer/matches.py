@@ -69,6 +69,8 @@ def compare(
         if last < 1:
             raise BridgeError("last has to be 1 or more.")
         order = [index for index, one in played.items() if include_friendlies or not one["friendly"]]
+        if not order:
+            raise BridgeError("No competitive match has been played yet. With include_friendlies the friendlies count too.")
         matches_a, matches_b = order[:-last], order[-last:]
     elif matches_a is None or matches_b is None:
         raise BridgeError("Give both groups of matches, or neither.")

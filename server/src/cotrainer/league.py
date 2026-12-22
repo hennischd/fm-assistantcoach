@@ -77,7 +77,7 @@ def upcoming(bridge: Bridge) -> dict[str, Any]:
     return {
         "week": [{
             "date": day.get("Date"), "today": day.get("IsCurrentDay"),
-            "events": [text(event.get("Title")) for event in day.get("Events") or []]} for day in (item["values"] for item in days)],
+            "events": [title for event in day.get("Events") or [] if (title := text(event.get("Title")))]} for day in (item["values"] for item in days)],
         "next_matches": [{
             "date": one.get("Fixture.FixtureDate"), "competition": one.get("Fixture.Competition.Name"),
             "home": one.get("Fixture.HomeTeam.Name"), "away": one.get("Fixture.AwayTeam.Name")} for one in (item["values"] for item in fixtures)],

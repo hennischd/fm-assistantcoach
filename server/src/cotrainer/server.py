@@ -229,8 +229,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
 
         reaching counts who meets the target. If it's 0, the candidates are the best there are: say so and with how many
         stars. Stars are our own estimate for coaching this area alone, usually within half a star: say that too.
-        Say of each whether they're free (free) or until when they have a contract. Whether they would come is unknown;
-        can_be_offered_contract only says whether the game lets the user make an offer (null: not known).
+        Say of each whether they're free (free) or until when they have a contract. Whether they would come is unknown.
         looked_at counts the people read. Always read live, which takes about a minute, longer right after loading a save."""
         return coaching.candidates(bridge, area, target_stars, limit)
 
