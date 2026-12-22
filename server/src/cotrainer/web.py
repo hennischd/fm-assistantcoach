@@ -20,6 +20,9 @@ _FILES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
+    "/stadium.webp": ("stadium.webp", "image/webp"),
+    **{f"/{name}": (name, "font/woff2") for name in (
+        "text-latin.woff2", "text-latin-ext.woff2", "display-latin.woff2", "display-latin-ext.woff2")},
 }
 _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/status": game.status,
@@ -79,13 +82,14 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _send(self, status: int, kind: str, body: bytes) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", f"{kind}; charset=utf-8")
+        self.send_header("Content-Type", f"{kind}; charset=utf-8" if kind.startswith(("text/", "application/")) else kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; "
+            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; "
+            "form-action 'none'; "
             "frame-ancestors 'none'; base-uri 'none'")
         self.end_headers()
         self.wfile.write(body)
