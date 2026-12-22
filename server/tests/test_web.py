@@ -9,7 +9,7 @@ from importlib import resources
 
 import pytest
 
-from cotrainer import condition, history, web
+from cotrainer import condition, history, web, workload
 from cotrainer.bridge import Bridge, BridgeError
 
 
@@ -45,6 +45,50 @@ def test_serves_every_file_the_page_names():
     named = set(re.findall(r"url\((/[^)]+)\)", (folder / "style.css").read_text(encoding="utf-8")))
     assert named and named <= web._FILES.keys()
     assert all((folder / name).is_file() for name, _ in web._FILES.values())
+
+
+def _texts(language):
+    def flat(part, path=""):
+        if isinstance(part, str):
+            return {path: part}
+        return {key: text for name, inner in part.items() for key, text in flat(inner, f"{path}.{name}".strip(".")).items()}
+
+    folder = resources.files("cotrainer") / "page"
+    return flat(json.loads((folder / f"lang/{language}.json").read_text(encoding="utf-8")))
+
+
+LANGUAGES = sorted(path.removeprefix("/lang/").removesuffix(".json") for path in web._FILES if path.startswith("/lang/"))
+
+
+def test_offers_every_language_it_has(page):
+    offered = re.findall(r'name="language" value="(\w+)"', page("/")[1])
+    assert sorted(offered) == LANGUAGES
+    assert {"de", "en"} <= set(LANGUAGES)
+    assert json.loads(page("/lang/de.json")[1])["squad"]["title"] == "Kader"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_languages_say_the_same(language):
+    german, other = _texts("de"), _texts(language)
+    assert other.keys() == german.keys()
+    assert all(other.values())
+    for key, text in german.items():
+        assert set(re.findall(r"{\w+}", other[key])) == set(re.findall(r"{\w+}", text)), key
+
+
+def test_every_text_the_page_uses_exists():
+    folder = resources.files("cotrainer") / "page"
+    # Plurals are named without their form.
+    known = {re.sub(r"\.(one|other)$", "", key) for key in _texts("de")}
+    script, markup = ((folder / name).read_text(encoding="utf-8") for name in ("app.js", "index.html"))
+    used = set(re.findall(r'data-t(?:-label)?="([^"]+)"', markup)) | set(re.findall(r'"([a-z]+\.[a-z_]+)"', script))
+    assert len(used) > 100 and used <= known
+
+
+def test_the_page_knows_every_code_of_the_checks():
+    texts = _texts("de")
+    for level in workload._LEVELS:
+        assert f"levels.{level}" in texts and f"workload.advice.{level}" in texts
 
 
 def test_sends_pictures_and_fonts_as_they_are(page):
