@@ -562,8 +562,14 @@ def test_coaches_of_other_clubs(fake):
     answers["/get"] = get
     assert [person["id"] for person in staff.division_staff(bridge)["staff"]] == [8, 9, 10]
     result = coaching.candidates(bridge, "attacking_tactical")
-    assert result["stars_now"] == 4.0
+    assert (result["stars_now"], result["target"], result["reaching"]) == (4.0, 4.5, 1)
+    assert result["needed"][:2] == ["attacking", "determination"]
+    assert set(result["candidates"][0]["levels"]) == set(result["needed"])
     assert [(one["id"], one["stars"]) for one in result["candidates"]] == [(8, 4.5)]
+    assert coaching.candidates(bridge, "attacking_tactical", 4.5)["reaching"] == 1
+    # Nobody gets there: the best there are, said plainly.
+    missed = coaching.candidates(bridge, "attacking_tactical", 5)
+    assert (missed["reaching"], [one["id"] for one in missed["candidates"]]) == (0, [8])
     assert staff.person(bridge, 1)["name"] == "Own"
     with pytest.raises(BridgeError, match="Nobody with the id 7"):
         staff.person(bridge, 7)
