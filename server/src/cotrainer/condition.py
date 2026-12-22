@@ -19,7 +19,7 @@ _CONDITION = {
 }
 _INJURY = {
     "description": "InjuryDescription", "since": "InjuryDate", "expected_absence": "InjuryDurationShort",
-    "earliest_return_days": "InjuryReturnDays", "cause": "InjuryCauseString",
+    "shortest_absence_days": "InjuryReturnDays", "cause": "InjuryCauseString",
 }
 _HAPPINESS = {
     "club": "HappinessClub", "management": "HappinessManagement", "playing_time": "HappinessPlayingTime",
