@@ -54,7 +54,8 @@ def individual(raw: dict[str, Any]) -> dict[str, Any]:
             value = value.get("DisplayValue")
         player[field] = values.text(value) if isinstance(value, str) else value
     player["position"] = values.position(player["position"])
-    player["training_rating"] = values.rating(player["training_rating"])
+    # One decimal in the game, stored as 7.0999999; 0 means no rating.
+    player["training_rating"] = round(player["training_rating"], 1) if player["training_rating"] else None
     return player
 
 

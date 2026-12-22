@@ -25,7 +25,14 @@ _HAPPINESS = {
     "club": "HappinessClub", "management": "HappinessManagement", "playing_time": "HappinessPlayingTime",
     "training": "HappinessTraining", "treatment": "HappinessTreatment",
 }
-_ATTRIBUTES = {"technical": "AttributesTechnical", "mental": "AttributesMental", "physical": "AttributesPhysical"}
+_ATTRIBUTES = {
+    "technical": "AttributesTechnical", "set_pieces": "AttributesSetPieces", "mental": "AttributesMental",
+    "physical": "AttributesPhysical",
+}
+_KEEPER_ATTRIBUTES = {
+    "goalkeeping": "AttributesGoalkeeping", "technical": "AttributesTechnicalGoalkeeping", "mental": "AttributesMental",
+    "physical": "AttributesPhysical",
+}
 _REPORT = "PlayerTraining.ProgressReport"
 
 
@@ -61,12 +68,15 @@ def player_happiness(bridge: Bridge, player_id: int) -> dict[str, Any]:
     paths = [
         "UniqueId", "Name", "MoraleString", *_HAPPINESS.values(), "HappinessPositives", "HappinessNegatives",
         "PlayingTimeHappinessLongText", "ExpectedPlayingTimeDescriptionText", "ExpectedVsPromisedPlayingTimeText",
-        "ActivePromisesCount"]
+        "ActivePromisesCount", "CanViewPlayingTimeInfo"]
     answer = squad_player(bridge, player_id, paths)
     raw = answer["values"]
     areas = {}
     for field, path in _HAPPINESS.items():
         area = raw.get(path) or {}
+        # The game's stand-in for a player who is away, such as on loan.
+        if area.get("Severity") == -111:
+            continue
         areas[field] = {
             "summary": _clean(area.get("Description")),
             "pros": _texts(area.get("ProsList")),
@@ -79,7 +89,7 @@ def player_happiness(bridge: Bridge, player_id: int) -> dict[str, Any]:
         "positives": _texts(item.get("Name") for item in raw.get("HappinessPositives") or []),
         "negatives": _texts(item.get("Name") for item in raw.get("HappinessNegatives") or []),
         "areas": areas,
-        "playing_time": {
+        "playing_time": None if raw.get("CanViewPlayingTimeInfo") is False else {
             "feeling": _clean(raw.get("PlayingTimeHappinessLongText")),
             "expects": _clean(raw.get("ExpectedPlayingTimeDescriptionText")),
             "against_promise": _clean(raw.get("ExpectedVsPromisedPlayingTimeText")),
@@ -92,16 +102,23 @@ def player_development(bridge: Bridge, player_id: int) -> dict[str, Any]:
     report = {"summary": f"{_REPORT}.ProgressionSummary", "observation": f"{_REPORT}.ProgressionObservation"}
     # Without a role the game leaves these open; 0 stands for none in particular.
     contexts = [("ctx", "RoleMask:u:0"), ("ref", "Judge:Team.Manager"), ("ref", "team:Team")]
-    paths = ["UniqueId", "Name", "Age", *_ATTRIBUTES.values(), *report.values(), *training.PLAYER_PATHS]
+    groups = dict.fromkeys([*_ATTRIBUTES.values(), *_KEEPER_ATTRIBUTES.values()])
+    keeper, trained = f"{_REPORT}.IsGoalkeeper", "PlayerTraining.TrainingPosition"
+    paths = ["UniqueId", "Name", "Age", keeper, trained, *groups, *report.values(), *training.PLAYER_PATHS]
     answer = squad_player(bridge, player_id, paths, contexts)
     raw = answer["values"]
     own_training = training.individual(raw)
+    identity = {"id": own_training.pop("id"), "name": own_training.pop("name")}
+    # Players out on loan train elsewhere: the game answers with stand-ins that look real.
+    if trained in raw and raw[trained] is None:
+        own_training = None
+        answer = answer | {"pending": [path for path in answer.get("pending", []) if not path.startswith(f"{trained}.")]}
+    attributes = _KEEPER_ATTRIBUTES if raw.get(keeper) else _ATTRIBUTES
     return _with_open(answer, {
-        "id": own_training.pop("id"),
-        "name": own_training.pop("name"),
+        **identity,
         "age": raw.get("Age"),
         **{field: _clean(raw.get(path)) for field, path in report.items()},
-        "attributes": {group: [_attribute(item) for item in raw.get(path) or []] for group, path in _ATTRIBUTES.items()},
+        "attributes": {group: [_attribute(item) for item in raw.get(path) or []] for group, path in attributes.items()},
         "training": own_training,
     })
 
