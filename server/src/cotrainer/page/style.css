@@ -1,0 +1,35 @@
+:root { --ink: #14242c; --soft: #4a5d66; --line: #d5dee1; --ground: #e9eef0; --green: #0b5d4b; --amber: #f4b266; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+.wide { max-width: 1200px; margin: 0 auto; padding: 14px 24px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+header { background: var(--ink); color: #fff; }
+.brand { font-size: 24px; font-weight: 700; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 420px; }
+nav a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 6px; color: #fff; font-weight: 600; text-decoration: none; }
+nav a[aria-current] { background: #fff; color: var(--ink); }
+#ask { background: var(--green); color: #fff; }
+#ask .bar { align-items: end; }
+#ask label { flex: 1 1 380px; font-weight: 600; }
+#ask small { flex-basis: 100%; font-size: 14px; }
+input { display: block; width: 100%; min-height: 46px; margin-top: 6px; padding: 0 14px; border: 1px solid #7c8f98; border-radius: 6px; background: #fff; color: var(--ink); font: inherit; font-weight: 400; }
+button { min-height: 44px; padding: 0 16px; border: 1px solid var(--green); border-radius: 6px; background: #fff; color: var(--green); font: inherit; font-weight: 600; cursor: pointer; }
+button.strong { min-height: 46px; border-color: var(--amber); background: var(--amber); color: var(--ink); }
+button.plain { padding: 0; border: 0; background: none; text-decoration: underline; text-align: left; }
+:focus-visible { outline: 3px solid #e07a1f; outline-offset: 2px; }
+h1 { margin: 14px 0; font-size: 32px; line-height: 1.15; }
+h2 { margin: 0 0 10px; font-size: 21px; }
+.card { margin-bottom: 20px; padding: 20px 22px; border-radius: 10px; background: #fff; }
+.card p { margin: 0 0 10px; max-width: 70ch; }
+.card ul { margin: 0 0 14px; padding-left: 20px; }
+.card li { margin: 6px 0; }
+.scroll { overflow-x: auto; }
+.soft { color: var(--soft); }
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.doors a { padding: 20px 22px; border-radius: 10px; background: #fff; color: var(--soft); text-decoration: none; }
+.doors strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 21px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+thead th { color: var(--soft); font-size: 14px; }
+tbody th { font-weight: 600; }
+tbody tr:last-child > * { border-bottom: 0; }

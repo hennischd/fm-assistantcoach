@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Co-Trainer</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wide bar">
+    <span class="brand">Co-Trainer</span>
+    <nav aria-label="Bereiche">
+      <a href="#start">Start</a>
+      <a href="#kader">Kader</a>
+      <a href="#spiele">Taktik und Spiele</a>
+      <a href="#training">Training</a>
+    </nav>
+    <span id="connection" role="status">Verbinde …</span>
+  </div>
+</header>
+<form id="ask">
+  <div class="wide bar">
+    <label>Frag deinen Co-Trainer
+      <input id="question" type="text" autocomplete="off" placeholder="Wen soll ich im nächsten Spiel im Sturm bringen?">
+    </label>
+    <button class="strong">In Claude fragen</button>
+    <small>Öffnet die Claude-App mit deiner Frage. Dort nur noch absenden.</small>
+  </div>
+</form>
+<main class="wide">
+  <div id="view" aria-live="polite"></div>
+  <button id="refresh" type="button">Neu aus dem Spiel laden</button>
+</main>
+</body>
+</html>

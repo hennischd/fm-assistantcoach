@@ -14,6 +14,7 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 
 - `plugin/`: läuft im Spiel, geladen von BepInEx, und beantwortet nur lesende Anfragen auf `localhost:5127`.
 - `server/`: MCP-Server für Claude. Er kennt weder Betriebssystem noch Spielinterna außer den Namen der Eigenschaften.
+  Dazu gehört die lokale Seite (`web.py`, `page/`), die dieselben Daten ohne KI im Browser zeigt.
 - `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
 
 Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`,
@@ -43,6 +44,21 @@ abstürzen lassen.
    ```
    claude mcp add fm-cotrainer -- uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer
    ```
+
+   Für die Claude-App stattdessen unter Einstellungen > Developer > Edit Config eintragen und die App neu starten. Findet
+   sie `uv` nicht, den vollen Pfad angeben:
+
+   ```json
+   {"mcpServers": {"fm-cotrainer": {"command": "uv", "args": ["run", "--directory", "<Ordner dieses Repos>/server", "fm-cotrainer"]}}}
+   ```
+6. **Seite im Browser öffnen**, bei laufendem Spiel:
+
+   ```
+   uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer-page
+   ```
+
+   Sie zeigt Kader, Taktik, Spiele und Training unter <http://localhost:5128> und ist nur auf diesem Rechner erreichbar. „In
+   Claude fragen“ öffnet die Claude-App mit der Frage und braucht dort den Eintrag aus Schritt 5.
 
 Nach einem Spielupdate Schritt 2 und 3 wiederholen.
 
