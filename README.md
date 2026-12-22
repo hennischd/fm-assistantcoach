@@ -85,4 +85,7 @@ cd server && uv run pytest                                   # Server gegen eine
 Die Platzhalter in `plugin/GameStubs` beweisen nur, dass der Code in sich stimmt. Ob das Spiel die Funktionen wirklich so
 anbietet, zeigt erst ein Bau gegen die echten Dateien aus Schritt 2. Diese stammen aus dem Spiel und gehören nicht ins Repo.
 
-Fremder Code und Lizenzen: [NOTICE.md](NOTICE.md).
+## Lizenz
+
+Der CoTrainer ist Open Source unter der [MIT-Lizenz](LICENSE). Übernommener Code und die Schriften der Seite behalten ihre
+eigenen Lizenzen, siehe [NOTICE.md](NOTICE.md).

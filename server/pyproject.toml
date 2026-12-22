@@ -2,6 +2,7 @@
 name = "fm-cotrainer"
 version = "0.1.0"
 description = "MCP server that answers questions about a running Football Manager 27 career"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = ["mcp>=2.4,<3"]
 
