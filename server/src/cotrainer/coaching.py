@@ -3,7 +3,7 @@
 from typing import Any
 
 from .bridge import Bridge, BridgeError
-from .staff import ATTRIBUTES
+from .staff import ATTRIBUTES, people
 
 _ASSIGNMENTS = "Team.TeamTraining.CoachAssignments"
 _CONTEXTS = [("contexts", True), ("ref", "team:Team"), ("ref", "Judge:Team.Manager"), ("ctx", "RoleMask:u:0")]
@@ -25,13 +25,21 @@ AREAS = {
 
 def training_stars(bridge: Bridge) -> dict[str, Any]:
     """Each area with its stars, which are those of its best coach, its workload and its coaches."""
-    paths = [f"{name}Category.{part}" for name, _, _ in AREAS.values() for part in ("IsAssigned", "StarRange")]
+    return _shown(*_read(bridge))
+
+
+def _read(bridge: Bridge) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    paths = [f"{name}Category.{part}" for name, _, _ in AREAS.values() for part in ("IsAssigned", "CanEdit", "StarRange")]
     rows = bridge.get("/get", [
         ("root", "Human"), ("list", f"{_ASSIGNMENTS}.Assignments"), *_CONTEXTS,
         ("props", ",".join(["Coach.UniqueId", "Coach.Name", *paths]))])["items"]
     workloads = bridge.get("/get", [
         ("root", "Human"), ("base", _ASSIGNMENTS), *_CONTEXTS,
         ("props", ",".join(f"CoachWorkload.{name}Category" for name, _, _ in AREAS.values()))])["values"]
+    return rows, workloads
+
+
+def _shown(rows: list[dict[str, Any]], workloads: dict[str, Any]) -> dict[str, Any]:
     areas = []
     for area, (name, _, _) in AREAS.items():
         # Unassigned areas answer 0 stars, which means none given rather than a bad coach.
@@ -70,6 +78,80 @@ def with_new_coach(
         workload = before[area]["workload"] if unchanged else ("low" if len(coaches) > 1 else "normal" if coaches else None)
         after.append(_area(area, coaches, workload) | {"stars_before": before[area]["stars"]})
     return {"estimate": True, "areas": after, "new_coach": {"areas": areas, "stars_if_only_area": alone}}
+
+
+def best_assignment(bridge: Bridge) -> dict[str, Any]:
+    """Who should coach what for the most stars over all areas, and which coaches change for it.
+
+    Every area gets one leading coach. Those left over join an area with a single coach to lighten its workload."""
+    rows, workloads = _read(bridge)
+    now = {area["category"]: area for area in _shown(rows, workloads)["areas"]}
+    attributes = {person["id"]: person["attributes"] for person in people(bridge)["staff"]}
+    coaches = []
+    for raw in (item["values"] for item in rows):
+        number = raw.get("Coach.UniqueId")
+        current = [area for area, entry in now.items() if any(coach["id"] == number for coach in entry["coaches"])]
+        # Specialists, such as goalkeeping coaches, can only be given their own area.
+        possible = [area for area, (name, _, _) in AREAS.items() if raw.get(f"{name}Category.CanEdit") or area in current]
+        stars = {}
+        for area in possible:
+            shown = next((coach["stars"] for coach in now[area]["coaches"] if coach["id"] == number), None)
+            try:
+                guess = _estimate(attributes.get(number, {}), area)
+            except BridgeError:
+                guess = None
+            # What the game shows counts. For a coach with several areas only our guess says what one alone would give,
+            # so it takes the more careful of the two ways to work it out.
+            if shown and len(current) == 1:
+                guess = shown
+            elif shown:
+                guess = min(shown + len(current) - 1, guess or 5)
+            if guess is not None:
+                stars[area] = guess
+        coaches.append({"id": number, "name": raw.get("Coach.Name"), "now": current, "stars": stars})
+
+    led = _leaders(coaches)
+    for coach in sorted(coaches, key=lambda coach: -max(coach["stars"].values(), default=0)):
+        if led[coach["id"]] or not coach["stars"]:
+            continue
+        helpers = {area: sum(area in areas for areas in led.values()) for area in AREAS}
+        led[coach["id"]] = [min(coach["stars"], key=lambda area: (helpers[area], area not in coach["now"], -coach["stars"][area]))]
+
+    areas = []
+    for area in AREAS:
+        given = [
+            {"id": coach["id"], "name": coach["name"], "stars": max(coach["stars"][area] - (len(led[coach["id"]]) - 1), 0)}
+            for coach in coaches if area in led[coach["id"]]]
+        workload = "low" if len(given) > 1 else "normal" if given else None
+        areas.append(_area(area, given, workload) | {"stars_before": now[area]["stars"], "workload_before": now[area]["workload"]})
+    changes = [
+        {"id": coach["id"], "name": coach["name"], "from": coach["now"], "to": led[coach["id"]]}
+        for coach in coaches if set(coach["now"]) != set(led[coach["id"]])]
+    return {"estimate": True, "areas": areas, "changes": changes}
+
+
+def _leaders(coaches: list[dict[str, Any]]) -> dict[Any, list[str]]:
+    """The areas each coach leads so that the stars over all areas are the most possible. Goes through the coaches one by
+    one, keeping the best result for every set of areas led so far. Among equals, fewer areas per coach and fewer changes win."""
+    names = list(AREAS)
+    best: dict[int, tuple[float, dict[Any, int]]] = {0: (0.0, {})}
+    for coach in coaches:
+        able = sum(1 << names.index(area) for area in coach["stars"])
+        options = []
+        chosen = able
+        while chosen:
+            areas = [area for i, area in enumerate(names) if chosen >> i & 1]
+            stars = sum(max(coach["stars"][area] - (len(areas) - 1), 0) for area in areas)
+            options.append((chosen, stars - 0.01 * (len(areas) - 1) + 0.001 * sum(area in coach["now"] for area in areas)))
+            chosen = (chosen - 1) & able
+        extended = dict(best)
+        for done, (total, plan) in best.items():
+            for chosen, gain in options:
+                if not done & chosen and total + gain > extended.get(done | chosen, (-1.0,))[0]:
+                    extended[done | chosen] = (total + gain, plan | {coach["id"]: chosen})
+        best = extended
+    plan = max(best.values(), key=lambda one: one[0])[1]
+    return {coach["id"]: [area for i, area in enumerate(names) if plan.get(coach["id"], 0) >> i & 1] for coach in coaches}
 
 
 def _area(name: str, coaches: list[dict[str, Any]], workload: str | None) -> dict[str, Any]:

@@ -110,6 +110,13 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return coaching.training_stars(bridge)
 
     @server.tool()
+    def fm_suggest_coach_assignments() -> dict[str, Any]:
+        """The best way to spread the present coaches over the nine training areas, with stars and workload before and
+        after, and which coaches change areas. Stars in areas a coach doesn't hold now are our own estimate, usually
+        within half a star: say so. The user has to make the changes in the game."""
+        return coaching.best_assignment(bridge)
+
+    @server.tool()
     def fm_estimate_new_coach(
         attributes: dict[str, int], areas: list[str] | None = None, leaving_coach_id: int | None = None
     ) -> dict[str, Any]:
