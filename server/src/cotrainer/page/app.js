@@ -1,5 +1,18 @@
 "use strict";
 
+const looks = document.getElementById("looks");
+const LOOKS = [...looks.querySelectorAll("input")].map((input) => input.value);
+function wear(look) {
+  document.documentElement.dataset.look = look;
+  looks.querySelector(`[value=${look}]`).checked = true;
+}
+// Private windows may refuse to store anything; the choice then lasts until the page closes.
+try { wear(LOOKS.find((look) => look === localStorage.getItem("look")) || LOOKS[0]); } catch { wear(LOOKS[0]); }
+looks.addEventListener("change", (event) => {
+  wear(event.target.value);
+  try { localStorage.setItem("look", event.target.value); } catch { /* see above */ }
+});
+
 // Texts from the game only ever go in as text nodes, never as HTML.
 function el(tag, attributes, ...children) {
   const node = document.createElement(tag);
@@ -18,6 +31,7 @@ const EMPTY = "–";
 const show = (value, suffix = "") => (value === null || value === undefined || value === "" ? EMPTY : `${value}${suffix}`);
 const decimal = (value) => (typeof value === "number" ? value.toLocaleString("de-DE", { maximumFractionDigits: 2 }) : EMPTY);
 const day = (value) => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }) : EMPTY);
+const weekday = (value, length = "long") => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString("de-DE", { weekday: length }) : EMPTY);
 const card = (title, ...children) => el("section", { class: "card" }, title ? el("h2", {}, title) : null, children);
 
 function table(heads, rows) {
@@ -46,6 +60,25 @@ function openQuestion(text) {
 }
 const askButton = (label, text) => el("p", {}, el("button", { type: "button", onclick: () => openQuestion(text) }, label));
 
+// The page's security rules forbid style attributes; setting properties from here is allowed.
+function styled(node, properties) {
+  for (const [name, value] of Object.entries(properties)) node.style.setProperty(name, value);
+  return node;
+}
+
+const level = (value, good, fair) => (value >= good ? "good" : value >= fair ? "fair" : "low");
+function meter(value) {
+  if (typeof value !== "number") return EMPTY;
+  return el("span", { class: `meter ${level(value, 90, 70)}` }, styled(el("i", {}), { "--part": `${value}%` }), `${value} %`);
+}
+
+// A part of the page that loads by itself, so the rest is there at once and stays if this one fails.
+function later(title, name, build) {
+  const body = el("div", {}, el("p", { class: "soft" }, "Lade Daten aus dem Spiel …"));
+  read(name).then((data) => body.replaceChildren(...[build(data)].flat()), (error) => body.replaceChildren(el("p", { class: "soft" }, `Nicht lesbar: ${error.message}`)));
+  return card(title, body);
+}
+
 const loanedOut = (player, club) => player.on_loan && player.contract_club === club;
 
 async function start() {
@@ -53,37 +86,50 @@ async function start() {
   const [squad, condition, matches] = [await read("squad"), await read("condition"), await read("matches")];
   const away = new Set(squad.players.filter((player) => loanedOut(player, status.club)).map((player) => player.id));
   const here = condition.players.filter((player) => !away.has(player.id));
-  const hints = [];
-  for (const player of here) {
-    if (player.injury) hints.push(`${player.name} fehlt verletzt: ${show(player.injury.description)}, Ausfall ${show(player.injury.expected_absence)}.`);
-    for (const ban of player.bans) hints.push(`${player.name} ist gesperrt (${show(ban.scope)}), noch ${show(ban.matches_remaining)} Spiele.`);
-  }
-  const rusty = here.filter((player) => !player.injury && typeof player.sharpness === "number" && player.sharpness < 70);
-  if (rusty.length) hints.push(`Wenig Spielpraxis: ${rusty.map((player) => player.name).join(", ")}.`);
+  const injured = here.filter((player) => player.injury);
+  const banned = here.filter((player) => player.bans.length);
+  const rusty = here.filter((player) => !player.injury && typeof player.sharpness === "number" && player.sharpness < 70).sort((a, b) => a.sharpness - b.sharpness);
   const next = matches.upcoming[0];
+  const recent = matches.played.slice(-5).reverse();
   return [
-    el("h1", {}, "Was willst du wissen?"),
-    el("div", { class: "doors" },
-      el("a", { href: "#kader" }, el("strong", {}, "Wer ist einsatzbereit?"), "Kader nach Name oder Position durchsuchen."),
-      el("a", { href: "#spiele" }, el("strong", {}, "Wie laufen die Spiele?"), "Deine Taktik und alle Ergebnisse mit Chancenqualität."),
-      el("a", { href: "#training" }, el("strong", {}, "Wie läuft das Training?"), "Wochenplan, Trainingsnoten und Schwerpunkte.")),
-    card("Vor dem nächsten Spiel",
-      el("p", {}, next ? `${day(next.date)}: ${next.venue === "home" ? "zu Hause" : "auswärts"} gegen ${show(next.opponent)}, ${show(next.competition)}.` : "Das Spiel nennt gerade keinen nächsten Gegner."),
-      hints.length ? el("ul", {}, hints.map((hint) => el("li", {}, hint))) : el("p", {}, "Keine Verletzten und keine Sperren."),
-      askButton("Aufstellung in Claude fragen", "Welche Startelf empfiehlst du für mein nächstes Spiel und warum?")),
+    el("section", { class: "hero" },
+      el("h1", {}, next ? `${next.venue === "home" ? "Zu Hause" : "Auswärts"} gegen ${show(next.opponent)}` : "Kein Spiel angesetzt"),
+      el("p", {}, next ? `${countdown(status.game_date, next.date)} im Wettbewerb ${show(next.competition)}` : "Das Spiel nennt gerade keinen nächsten Gegner.")),
+    el("div", { class: "columns" },
+      el("div", {}, later("Deine Startelf", "tactic", (tactic) => [
+        ...pitch(tactic, new Map(here.map((player) => [player.id, player]))),
+        askButton("Aufstellung in Claude fragen", "Welche Startelf empfiehlst du für mein nächstes Spiel und warum?")]),
+        recent.length ? card("Letzte Spiele", el("ul", { class: "results" }, recent.map((match) => el("li", {}, score(match), el("strong", {}, show(match.opponent)), el("small", {}, match.friendly ? "Testspiel" : show(match.competition)))))) : null),
+      el("div", {},
+        card("Fällt aus", injured.length || banned.length ? el("ul", { class: "people" },
+          injured.map((player) => el("li", {}, el("strong", {}, player.name), el("span", {}, show(player.injury.expected_absence)), el("small", {}, show(player.injury.description)))),
+          banned.flatMap((player) => player.bans.map((ban) => el("li", {}, el("strong", {}, player.name), el("span", {}, `${show(ban.matches_remaining)} Spiele`), el("small", {}, `Gesperrt: ${show(ban.scope)}`))))) : el("p", {}, "Keine Verletzten und keine Sperren.")),
+        rusty.length ? card("Wenig Spielpraxis", el("ul", { class: "people" }, rusty.map((player) => el("li", {}, el("strong", {}, player.name), meter(player.sharpness))))) : null)),
+    later("Diese Woche", "training", (training) => (training.weeks.length ? week(training.weeks[0]) : el("p", {}, "Das Spiel zeigt gerade keinen Wochenplan."))),
   ];
+}
+
+function countdown(today, date) {
+  if (!today || !date) return day(date);
+  const days = Math.round((new Date(date.slice(0, 10)) - new Date(today.slice(0, 10))) / 86400000);
+  return days === 0 ? "Heute" : days === 1 ? "Morgen" : days > 1 ? `In ${days} Tagen` : day(date);
+}
+
+function score(match) {
+  const difference = match.goals_for - match.goals_against;
+  const [kind, name] = difference > 0 ? ["good", "Sieg"] : difference < 0 ? ["low", "Niederlage"] : ["fair", "Unentschieden"];
+  return el("span", { class: `score ${kind}`, title: name }, `${show(match.goals_for)}:${show(match.goals_against)}`);
 }
 
 let search = "";
 async function squadView() {
   const status = await read("status");
   const squad = await read("squad");
-  const detail = el("div", {});
   const list = el("div", {});
   const state = (player) => {
-    if (loanedOut(player, status.club)) return `Verliehen an ${show(player.club)}`;
-    if (player.injured) return "Verletzt";
-    return player.on_loan ? `Geliehen von ${show(player.contract_club)}` : "Verfügbar";
+    if (loanedOut(player, status.club)) return el("span", { class: "tag" }, `Verliehen an ${show(player.club)}`);
+    if (player.injured) return el("span", { class: "tag low" }, "Verletzt");
+    return player.on_loan ? el("span", { class: "tag" }, `Geliehen von ${show(player.contract_club)}`) : el("span", { class: "tag good" }, "Verfügbar");
   };
   const draw = () => {
     const wanted = search.trim().toLowerCase();
@@ -91,36 +137,142 @@ async function squadView() {
     list.replaceChildren(found.length ? table(
       ["Spieler", "Position", "Alter", "Status", "Kondition", "Spielpraxis", "Moral", "Note"],
       found.map((player) => [
-        el("button", { type: "button", class: "plain", onclick: () => develop(player, detail) }, show(player.name)),
-        show(player.positions), show(player.age), state(player), show(player.condition, " %"), show(player.sharpness, " %"),
+        nameButton(player),
+        el("span", { class: `spot ${line(player.positions)}` }, show(player.positions)), show(player.age), state(player), meter(player.condition), meter(player.sharpness),
         show(player.morale), decimal(player.average_rating)])) : el("p", {}, "Kein Spieler passt zu dieser Suche."));
   };
   draw();
   return [
     el("h1", {}, "Kader"),
-    detail,
     card(null, el("label", {}, "Name oder Position", el("input", { type: "search", value: search, oninput: (event) => { search = event.target.value; draw(); } })), list),
   ];
 }
 
-async function develop(player, detail) {
-  detail.replaceChildren(card(player.name, el("p", {}, "Lade Entwicklung …")));
-  detail.scrollIntoView({ block: "nearest" });
+const GROUPS = { goalkeeping: "Torwart", technical: "Technisch", set_pieces: "Standards", mental: "Mental", physical: "Athletik" };
+function attribute(item) {
+  const value = parseInt(item.value, 10);
+  const change = Math.sign(item.improvement_level || 0);
+  return el("li", {}, show(item.name),
+    change ? el("span", { class: change > 0 ? "up" : "down", role: "img", "aria-label": change > 0 ? "wird besser" : "lässt nach" }) : null,
+    el("b", { class: value >= 15 ? "good" : value >= 10 ? "fair" : value < 7 ? "faint" : "" }, show(item.value)));
+}
+
+// Keeps today's attributes once per loading of the page; without a snapshot there is only no history.
+const remember = () => read("record").catch(() => null);
+
+async function history(player) {
+  await remember();
+  const { since, changes } = await read(`changes?id=${player.id}`);
+  if (!since) return [el("p", {}, "Für diesen Spieler ist noch kein Stand gespeichert.")];
+  if (!changes.length) return [el("p", {}, `Der Co-Trainer merkt sich die Werte seit dem ${day(since)} (Spieldatum). Bisher hat sich nichts verändert. Spiele ein paar Tage weiter und lade die Seite neu, dann stehen Änderungen hier.`)];
+  return [
+    el("h3", {}, `Verändert seit ${day(since)}`),
+    el("ul", { class: "changes" }, changes.map((change) => {
+      const step = change.to - change.from;
+      return el("li", {}, el("b", { class: step > 0 ? "good" : "low" }, `${step > 0 ? "+" : "−"}${Math.abs(step)}`), el("strong", {}, change.attribute), el("span", {}, `von ${change.from} auf ${change.to}`), el("small", {}, `bemerkt am ${day(change.date)}`));
+    }))];
+}
+
+const nameButton = (player) => el("button", { type: "button", class: "plain", onclick: () => develop(player) }, show(player.name));
+
+// Opens over the page, so the list behind keeps its place.
+async function develop(player) {
+  const body = el("div", {}, el("p", {}, "Lade Entwicklung …"));
+  const panel = el("dialog", { class: "panel", "aria-label": show(player.name) },
+    el("button", { type: "button", class: "close", onclick: () => panel.close() }, "Schließen"), el("h2", {}, show(player.name)), body);
+  panel.addEventListener("click", (event) => { if (event.target === panel) panel.close(); });
+  panel.addEventListener("close", () => panel.remove());
+  document.body.append(panel);
+  panel.showModal();
   try {
     const data = await read(`player?id=${player.id}`);
-    const better = Object.values(data.attributes).flat().filter((item) => item.improvement_level > 0).map((item) => item.name);
-    detail.replaceChildren(card(player.name,
+    const all = Object.values(data.attributes).flat();
+    const trend = (title, kind, items) => (items.length ? el("section", { class: `trend ${kind}` }, el("h3", {}, title), el("ul", {}, items.map(attribute))) : null);
+    const past = el("section", { class: "past" }, el("p", { class: "soft" }, "Lade den Verlauf …"));
+    history(player).then((parts) => past.replaceChildren(...parts), (error) => past.replaceChildren(el("p", { class: "soft" }, `Der Verlauf ließ sich nicht lesen: ${error.message}`)));
+    const better = all.filter((item) => item.improvement_level > 0);
+    const worse = all.filter((item) => item.improvement_level < 0);
+    body.replaceChildren(...[
       el("p", {}, show(data.summary)),
       data.observation ? el("p", {}, data.observation) : null,
-      el("p", {}, better.length ? `Wird besser: ${better.join(", ")}.` : "Das Spiel zeigt gerade kein Attribut mit Verbesserung."),
-      askButton("In Claude fragen", `Wie sollte ich ${player.name} einsetzen und weiterentwickeln?`)));
+      past,
+      better.length || worse.length
+        ? el("div", { class: "trends" }, trend("Wird besser", "good", better), trend("Lässt nach", "low", worse))
+        : el("p", {}, "Das Spiel zeigt gerade bei keinem Attribut eine Veränderung."),
+      el("div", { class: "attributes" }, Object.entries(data.attributes).map(([group, items]) => el("section", {}, el("h3", {}, GROUPS[group] || group), el("ul", {}, items.map(attribute))))),
+      askButton("In Claude fragen", `Wie sollte ich ${player.name} einsetzen und weiterentwickeln?`)].filter(Boolean));
   } catch (error) {
-    detail.replaceChildren(card(player.name, el("p", {}, `Die Entwicklung ließ sich nicht lesen: ${error.message}`)));
+    body.replaceChildren(el("p", {}, `Die Entwicklung ließ sich nicht lesen: ${error.message}`));
   }
 }
 
 const POSITIONS = { GK: "TW", SW: "Libero", DR: "VR", DL: "VL", DC: "VZ", WBR: "FVR", WBL: "FVL", DM: "DM", MR: "MR", ML: "ML", MC: "MZ", AMR: "OMR", AML: "OML", AMC: "OMZ", ST: "ST" };
 const position = (name) => (name ? name.replace(/^\w+/, (key) => POSITIONS[key] || key).replace("(left)", "links").replace("(right)", "rechts") : EMPTY);
+
+// Where a position stands on a pitch of 100 by 100, attacking upwards.
+const PLACES = { GK: [50, 92], SW: [50, 83], DR: [89, 70], DC: [50, 76], DL: [11, 70], WBR: [88, 61], WBL: [12, 61], DM: [50, 60], MR: [86, 44], MC: [50, 45], ML: [14, 44], AMR: [84, 25], AMC: [50, 28], AML: [16, 25], ST: [50, 11] };
+// The line a position belongs to, for its colour. Takes the game's German names and our keys.
+function line(name) {
+  const key = String(name || "").match(/^[A-Z]*/)[0];
+  if (["TW", "GK"].includes(key)) return "keeper";
+  if (key === "DM") return "holding";
+  if (/^(V|FV|D|WB|SW)/.test(key)) return "defence";
+  if (/^M/.test(key)) return "midfield";
+  return /^(OM|AM)/.test(key) ? "attack" : key === "ST" ? "striker" : "";
+}
+
+// Seen from behind our own goal: the far end is narrower and flatter. In percent of the drawing.
+function project(x, y) {
+  const depth = 1 / (1 + (100 - y) * 0.0062);
+  const far = 1 / 1.62;
+  return [50 + (x - 50) * depth * 0.98, 4 + ((depth - far) / (1 - far)) * 92];
+}
+
+function shape(kind, points) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  node.setAttribute("class", kind);
+  node.setAttribute("d", `M${points.map(([x, y]) => project(x, y).map((part) => part.toFixed(2)).join(" ")).join("L")}`);
+  return node;
+}
+
+function pitch(tactic, players) {
+  const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  drawing.setAttribute("viewBox", "0 0 100 100");
+  drawing.setAttribute("preserveAspectRatio", "none");
+  drawing.setAttribute("aria-hidden", "true");
+  const box = (left, top, right, bottom) => [[left, top], [right, top], [right, bottom], [left, bottom], [left, top]];
+  const arc = (x, y, from, to) => Array.from({ length: 41 }, (_, i) => from + ((to - from) * i) / 40).map((turn) => [x + 13.5 * Math.cos(turn), y + 8.7 * Math.sin(turn)]);
+  drawing.append(shape("grass", box(0, 0, 100, 100)));
+  for (let i = 0; i < 10; i += 2) drawing.append(shape("stripe", box(0, i * 10, 100, i * 10 + 10)));
+  drawing.append(...[box(0, 0, 100, 100), [[0, 50], [100, 50]], arc(50, 50, 0, 2 * Math.PI), box(20, 0, 80, 16), box(36, 0, 64, 5.5), box(20, 84, 80, 100), box(36, 94.5, 64, 100), arc(50, 10.5, 0.69, Math.PI - 0.69), arc(50, 89.5, Math.PI + 0.69, 2 * Math.PI - 0.69)].map((points) => shape("chalk", points)));
+
+  const spots = tactic.lineup.map((player) => {
+    const state = players && players.get(player.id);
+    const missing = state && (state.injury || state.bans.length);
+    return el("li", { class: missing ? "missing" : "" }, el("b", {}), el("span", {}, show(player.name && player.name.replace(/^\S+ /, ""))), missing ? el("small", {}, state.injury ? "verletzt" : "gesperrt") : null);
+  });
+  const formation = el("strong", {});
+  const place = (phase) => {
+    const names = tactic.lineup.map((player) => player[`position_${phase}`]);
+    formation.textContent = show(tactic[`formation_${phase}`]);
+    spots.forEach((spot, i) => {
+      const [, key, side] = /^(\w+)(?: \((left|right)\))?/.exec(names[i] || "") || [];
+      const [x, y] = PLACES[key] || [50, 50];
+      const gap = names.includes(key) ? 24 : 14;
+      const [left, top] = project(x + (side === "right" ? gap : side === "left" ? -gap : 0), y);
+      styled(spot, { left: `${left}%`, top: `${top}%`, "z-index": Math.round(top) });
+      spot.firstChild.className = line(key);
+      spot.firstChild.textContent = position(names[i]).split(" ")[0];
+    });
+  };
+  const choice = `phase-${Math.random()}`;
+  const option = (label, phase, checked) => el("label", {}, el("input", { type: "radio", name: choice, onchange: () => place(phase), ...(checked ? { checked: "" } : {}) }), el("span", {}, label));
+  place("in_possession");
+  return [
+    el("div", { class: "bar" }, el("div", { class: "switch", role: "group", "aria-label": "Spielphase" }, option("Mit Ball", "in_possession", true), option("Ohne Ball", "out_of_possession", false)), formation),
+    el("div", { class: "pitch" }, drawing, el("ul", {}, spots)),
+  ];
+}
 
 async function matchesView() {
   const tactic = await read("tactic");
@@ -131,8 +283,11 @@ async function matchesView() {
   return [
     el("h1", {}, "Taktik und Spiele"),
     card(`Deine Taktik: ${show(tactic.name)}`,
-      el("p", {}, `Mit Ball ${show(tactic.formation_in_possession)}, ohne Ball ${show(tactic.formation_out_of_possession)}. Mentalität: ${show(tactic.mentality)}. Stil: ${show(tactic.style)}.`),
-      table(["Spieler", "Mit Ball", "Ohne Ball"], tactic.lineup.map((player) => [show(player.name), position(player.position_in_possession), position(player.position_out_of_possession)]))),
+      el("div", { class: "columns" },
+        el("div", {}, pitch(tactic)),
+        el("div", {},
+          el("p", {}, `Mentalität: ${show(tactic.mentality)}. Stil: ${show(tactic.style)}.`),
+          table(["Spieler", "Mit Ball", "Ohne Ball"], tactic.lineup.map((player) => [show(player.name), ...[player.position_in_possession, player.position_out_of_possession].map((name) => el("span", { class: `spot ${line(name)}` }, position(name)))]))))),
     card("Pflichtspiele",
       el("p", {}, counted.length
         ? `${counted.length} Spiele, ${decimal(points / counted.length)} Punkte pro Spiel. Erwartete Tore (xG) pro Spiel: ${mean("xg_for")} für dich, ${mean("xg_against")} für den Gegner.${counted.length < 8 ? " Bei so wenigen Spielen ist das nur eine Tendenz." : ""}`
@@ -141,8 +296,15 @@ async function matchesView() {
     card("Alle Ergebnisse", matches.played.length ? table(["Gegner", "Datum", "Wettbewerb", "Ergebnis", "xG", "Schüsse"],
       [...matches.played].reverse().map((match) => [
         `${show(match.opponent)} (${match.venue === "home" ? "H" : "A"})`, day(match.date), match.friendly ? "Testspiel" : show(match.competition),
-        `${show(match.goals_for)}:${show(match.goals_against)}`, `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`, `${show(match.shots_for)} : ${show(match.shots_against)}`])) : el("p", {}, "Noch keine Spiele.")),
+        score(match), `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`, `${show(match.shots_for)} : ${show(match.shots_against)}`])) : el("p", {}, "Noch keine Spiele.")),
   ];
+}
+
+function week(plan) {
+  return el("div", { class: "scroll" }, el("ol", { class: "week" }, plan.days.map((entry) => el("li", { class: entry.today ? "today" : entry.passed ? "passed" : "" },
+    el("strong", {}, entry.today ? "Heute" : weekday(entry.date)),
+    entry.match ? el("span", { class: "match" }, entry.match.opponent ? `Spiel gegen ${entry.match.opponent}` : "Spiel") : null,
+    entry.sessions.map((name) => el("span", { class: name === "Pause" ? "rest" : "" }, show(name)))))));
 }
 
 async function trainingView() {
@@ -150,13 +312,11 @@ async function trainingView() {
   const rated = [...training.players].sort((a, b) => (a.training_rating ?? 99) - (b.training_rating ?? 99));
   return [
     el("h1", {}, "Training"),
-    training.weeks.map((week, i) => card(i ? "Nächste Woche" : "Diese Woche", table(["Tag", "Einheiten"], week.days.map((entry) => [
-      `${entry.date ? new Date(`${entry.date.slice(0, 10)}T12:00:00`).toLocaleDateString("de-DE", { weekday: "long" }) : EMPTY}${entry.today ? " (heute)" : ""}`,
-      [...(entry.match ? [entry.match.opponent ? `Spiel gegen ${entry.match.opponent}` : "Spiel"] : []), ...entry.sessions.map((name) => show(name))].join(", ") || EMPTY])))),
+    training.weeks.map((entry, i) => card(i ? "Nächste Woche" : "Diese Woche", week(entry))),
     card("Spieler, schwächste Trainingsnote zuerst",
       askButton("In Claude fragen, wo du nachsteuern solltest", "Wie gut ist mein Training und wo muss ich nachsteuern?"),
       table(["Spieler", "Note", "Belastung", "Intensität", "Rolle im Training", "Zusätzlicher Schwerpunkt"], rated.map((player) => [
-        show(player.name), decimal(player.training_rating), show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
+        nameButton(player), typeof player.training_rating === "number" ? el("b", { class: `mark ${level(player.training_rating, 7, 6.5)}` }, player.training_rating.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : EMPTY, show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
   ];
 }
 
@@ -171,6 +331,7 @@ function problem(error) {
 }
 
 const SECTIONS = { start, kader: squadView, spiele: matchesView, training: trainingView };
+const ask = document.getElementById("ask");
 let drawing = 0;
 async function draw() {
   const mine = ++drawing;
@@ -179,7 +340,9 @@ async function draw() {
     if (link.hash === `#${section}`) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  view.replaceChildren(el("p", {}, "Lade Daten aus dem Spiel …"));
+  document.body.dataset.section = section;
+  view.parentElement.before(ask);
+  view.replaceChildren(el("p", { class: "loading" }, "Lade Daten aus dem Spiel …"));
   let content;
   try {
     const status = await read("status");
@@ -194,10 +357,14 @@ async function draw() {
     content = problem(error);
   }
   // Someone may have moved on to another section meanwhile.
-  if (mine === drawing) view.replaceChildren(...content.flat());
+  if (mine !== drawing) return;
+  view.replaceChildren(...content.flat().filter(Boolean));
+  const hero = view.querySelector(".hero");
+  if (hero) hero.append(ask);
+  if (answers.has("squad")) remember();
 }
 
-document.getElementById("ask").addEventListener("submit", (event) => {
+ask.addEventListener("submit", (event) => {
   event.preventDefault();
   openQuestion(question.value.trim() || question.placeholder);
 });

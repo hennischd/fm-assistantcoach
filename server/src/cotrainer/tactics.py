@@ -30,7 +30,7 @@ def managed_tactic(bridge: Bridge) -> dict[str, Any]:
     tactic = bridge.get("/get", [*_TACTIC, ("props", ",".join(paths))])
     raw = tactic["values"]
     option_names = values.names(bridge, [raw[path] for path in INSTRUCTIONS.values() if raw.get(path)])
-    phases = {in_possession: _phase(bridge, in_possession) for in_possession in (True, False)}
+    phases = {in_possession: phase(bridge, in_possession) for in_possession in (True, False)}
 
     lineup = []
     for with_ball, without_ball in zip(phases[True][1], phases[False][1], strict=True):
@@ -59,9 +59,10 @@ def managed_tactic(bridge: Bridge) -> dict[str, Any]:
     return result
 
 
-def _phase(bridge: Bridge, in_possession: bool) -> tuple[str | None, list[dict[str, Any]]]:
-    phase = [*_TACTIC, ("ctx", f"InPossession:{str(in_possession).lower()}")]
-    formation = bridge.get("/get", [*phase, ("props", "FormationName")])["values"].get("FormationName")
+def phase(bridge: Bridge, in_possession: bool) -> tuple[str | None, list[dict[str, Any]]]:
+    """The formation and the raw values of its eleven places."""
+    params = [*_TACTIC, ("ctx", f"InPossession:{str(in_possession).lower()}")]
+    formation = bridge.get("/get", [*params, ("props", "FormationName")])["values"].get("FormationName")
     paths = [f"{_SLOT_PLAYER}.UniqueId", f"{_SLOT_PLAYER}.Name", "PositionValue", "RoleValue"]
-    slots = bridge.get("/get", [*phase, ("each", "TeamSelectionIndex:0:10"), ("props", ",".join(paths))])
+    slots = bridge.get("/get", [*params, ("each", "TeamSelectionIndex:0:10"), ("props", ",".join(paths))])
     return formation, [item["values"] for item in slots["items"]]

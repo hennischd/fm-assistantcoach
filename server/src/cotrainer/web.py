@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
 
-from . import condition, game, matches, tactics, training
+from . import condition, game, history, matches, tactics, training
 from .bridge import Bridge, BridgeError
 
 PORT = 5128
@@ -20,7 +20,15 @@ _FILES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
+    "/stadium.webp": ("stadium.webp", "image/webp"),
+    **{f"/{name}": (name, "font/woff2") for name in (
+        "text-latin.woff2", "text-latin-ext.woff2", "display-latin.woff2", "display-latin-ext.woff2")},
 }
+def _record(bridge: Bridge) -> dict[str, Any]:
+    history.record(bridge)
+    return {"recorded": True}
+
+
 _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/status": game.status,
     "/api/squad": game.squad,
@@ -28,6 +36,11 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/tactic": tactics.managed_tactic,
     "/api/matches": matches.matches,
     "/api/training": training.managed_training,
+    "/api/record": _record,
+}
+_PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {
+    "/api/player": lambda bridge, player_id: condition.player_development(bridge, player_id),
+    "/api/changes": lambda bridge, player_id: history.player_changes(bridge, player_id),
 }
 
 
@@ -54,11 +67,11 @@ class _Handler(BaseHTTPRequestHandler):
         if url.path in _FILES:
             name, kind = _FILES[url.path]
             return self._send(200, kind, (resources.files(__package__) / "page" / name).read_bytes())
-        if url.path == "/api/player":
+        if url.path in _PLAYER_READS:
             player_id = urllib.parse.parse_qs(url.query).get("id", [""])[0]
             if not player_id.isdecimal():
                 return self._json(400, {"error": "id is missing"})
-            return self._read(lambda bridge: condition.player_development(bridge, int(player_id)))
+            return self._read(lambda bridge: _PLAYER_READS[url.path](bridge, int(player_id)))
         if url.path in _READS:
             return self._read(_READS[url.path])
         return self._json(404, {"error": "Not found"})
@@ -79,13 +92,14 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _send(self, status: int, kind: str, body: bytes) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", f"{kind}; charset=utf-8")
+        self.send_header("Content-Type", f"{kind}; charset=utf-8" if kind.startswith(("text/", "application/")) else kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; "
+            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; "
+            "form-action 'none'; "
             "frame-ancestors 'none'; base-uri 'none'")
         self.end_headers()
         self.wfile.write(body)

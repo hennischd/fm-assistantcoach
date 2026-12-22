@@ -7,3 +7,7 @@ Leo Paradowski, siehe [licenses/MCPFM-LICENSE.txt](licenses/MCPFM-LICENSE.txt).
 
 Aus [FMCP 27](https://github.com/jamespheffernan/fmcp27) ist kein Code übernommen, weil dort keine Lizenz angegeben ist.
 `docs/tools.md` nennt nur die Namen seiner Tools zum Vergleich.
+
+Die Schriften der Seite (`server/src/cotrainer/page/*.woff2`) sind Sofia Sans und Sofia Sans Extra Condensed, Copyright 2019
+The Sofia Sans Project Authors, unter der SIL Open Font License 1.1, siehe [licenses/SofiaSans-OFL.txt](licenses/SofiaSans-OFL.txt).
+Das Stadionbild ist selbst gezeichnet, von `scripts/draw_stadium.py`.

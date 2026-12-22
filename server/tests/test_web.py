@@ -1,13 +1,15 @@
 """The local page's server, with the reads replaced: what they return is covered in test_server.py."""
 
 import json
+import re
 import threading
 import urllib.error
 import urllib.request
+from importlib import resources
 
 import pytest
 
-from cotrainer import condition, web
+from cotrainer import condition, history, web
 from cotrainer.bridge import Bridge, BridgeError
 
 
@@ -25,6 +27,7 @@ def page():
         except urllib.error.HTTPError as error:
             return error.code, error.read().decode()
 
+    get.address = f"http://127.0.0.1:{server.server_port}"
     yield get
     server.shutdown()
     server.server_close()
@@ -35,6 +38,19 @@ def test_serves_the_page(page):
     assert status == 200
     assert "<title>Co-Trainer</title>" in body  # how a second start recognises the first
     assert page("/app.js")[0] == page("/style.css")[0] == 200
+
+
+def test_serves_every_file_the_page_names():
+    folder = resources.files("cotrainer") / "page"
+    named = set(re.findall(r"url\((/[^)]+)\)", (folder / "style.css").read_text(encoding="utf-8")))
+    assert named and named <= web._FILES.keys()
+    assert all((folder / name).is_file() for name, _ in web._FILES.values())
+
+
+def test_sends_pictures_and_fonts_as_they_are(page):
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"{page.address}/stadium.webp", timeout=5) as answer:
+        assert answer.headers["Content-Type"] == "image/webp"
+        assert answer.read()[8:12] == b"WEBP"
 
 
 def test_passes_on_what_was_read(page, monkeypatch):
@@ -61,6 +77,17 @@ def test_player_needs_a_number(page, monkeypatch):
     monkeypatch.setattr(condition, "player_development", development)
     assert page("/api/player")[0] == page("/api/player?id=x")[0] == 400
     assert "No player 7" in page("/api/player?id=7")[1]
+
+
+def test_keeps_a_snapshot_and_shows_what_changed(page, monkeypatch):
+    kept = []
+    monkeypatch.setattr(history, "record", kept.append)
+    monkeypatch.setattr(history, "player_changes", lambda bridge, player_id: {"since": "2026-08-22", "changes": [], "id": player_id})
+    assert page("/api/changes")[0] == 400
+    assert json.loads(page("/api/changes?id=7")[1])["id"] == 7
+    assert not kept  # looking at a player must not write
+    assert page("/api/record")[0] == 200
+    assert len(kept) == 1
 
 
 def test_refuses_other_names_and_paths(page):
