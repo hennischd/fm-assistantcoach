@@ -17,6 +17,7 @@ SQUAD_FIELDS = {
     "sharpness": "Sharpness",
     "injured": "IsInjured",
     "morale": "MoraleString",
+    "morale_value": "Morale",
     "average_rating": "AverageRating",
     "club": "Club.Name",
     "contract_club": "ContractClub.Name",

@@ -406,16 +406,17 @@ def test_suitability(fake):
         if "PositionalAbilitiesRoleTable" not in q["props"][0]:
             return 200, {"items": [row({"UniqueId": 1}), row({"UniqueId": 2})]}
         assert "PositionMask:u:16" in q["ctx"]
-        table = [{"TacticsRoleId": inside_back, "CurrentAbilityStars": {"MinValue": 14, "MaxValue": 16}},
-                 {"TacticsRoleId": full_back, "CurrentAbilityStars": {"MinValue": -1, "MaxValue": -1}}]
+        table = [{"TacticsRoleID": inside_back, "CurrentAbilityStars": {"MinValue": 17, "MaxValue": 18}},
+                 {"TacticsRoleID": full_back, "CurrentAbilityStars": {"MinValue": -1, "MaxValue": -1}}]
         return 200, {"items": [row({"UniqueId": 1, "PositionalAbilitiesRoleTable": table}),
-                               row({"UniqueId": 2}, pending=["PositionalAbilitiesRoleTable"])]}
+                               row({"UniqueId": 2, "PositionalAbilitiesRoleTable": [
+                                   {"TacticsRoleID": full_back, "CurrentAbilityStars": {"MinValue": 7, "MaxValue": 7}}]})]}
 
     answers["/get"] = get
     slots = lineup.suitability(bridge)["slots"]
     assert len(slots) == 11
     assert slots[0]["players"] == [
         {"id": 1, "stars_in_possession": [3.5, 4.0], "stars_out_of_possession": None},
-        {"id": 2, "stars_in_possession": None, "stars_out_of_possession": None}]
+        {"id": 2, "stars_in_possession": None, "stars_out_of_possession": [0.0, 0.0]}]
     # One position in two phases, from two squad lists each.
     assert sum("RoleTable" in q["props"][0] for _, q in requests) == 4

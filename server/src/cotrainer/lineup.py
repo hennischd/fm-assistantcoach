@@ -12,7 +12,8 @@ _POSITION_BITS = (1 << 15) - 1
 
 
 def suitability(bridge: Bridge) -> dict[str, Any]:
-    """Stars from 0 to 5 per place of managed_tactic()["lineup"] and player, None where the game shows none."""
+    """Stars from 0 to 5 per place of managed_tactic()["lineup"] and player, None where the game shows none, usually
+    because the player can't play there. 0 means youth team level."""
     phases = {in_possession: tactics.phase(bridge, in_possession)[1] for in_possession in (True, False)}
     # Several places share a position, so each is read once: position and phase -> player -> role -> stars.
     tables = {
@@ -40,7 +41,7 @@ def _table(bridge: Bridge, position: int, in_possession: bool) -> dict[Any, dict
     contexts = [("ctx", f"PositionMask:u:{position}"), ("ctx", f"InPossession:{str(in_possession).lower()}")]
     rows, _ = squad_rows(bridge, ["UniqueId", _ROLES], contexts)
     return {
-        raw.get("UniqueId"): {role.get("TacticsRoleId"): _range(role.get("CurrentAbilityStars")) for role in raw.get(_ROLES) or []}
+        raw.get("UniqueId"): {role.get("TacticsRoleID"): _range(role.get("CurrentAbilityStars")) for role in raw.get(_ROLES) or []}
         for _, raw in rows}
 
 
@@ -49,6 +50,7 @@ def _stars(tables: dict[Any, Any], slot: dict[str, Any], in_possession: bool, pl
 
 
 def _range(stars: dict[str, Any] | None) -> list[float] | None:
-    """The game counts quarter stars: 20 is five. -1 stands for unknown."""
+    """The game counts 11 to 20 for half a star to five. 1 to 10 are youth team stars, shown here as 0: below first-team
+    level. -1 stands for no rating."""
     low, high = (stars or {}).get("MinValue"), (stars or {}).get("MaxValue")
-    return None if low is None or high is None or low < 0 or high < 0 else [low / 4, high / 4]
+    return None if low is None or high is None or low < 0 or high < 0 else [max(low - 10, 0) / 2, max(high - 10, 0) / 2]
