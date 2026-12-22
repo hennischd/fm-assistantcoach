@@ -95,7 +95,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """The staff of the user's club with job, contract, wage and attributes from 1 to 20, and how many posts per
         department are taken and allowed. The user is in the list too. To judge someone, weigh the attributes their job
         needs: "working_with_youngsters" matters for a youth coach, "judging_potential" for a scout.
-        Candidates from other clubs can't be read: the game's search lists are locked."""
+        levels are the words the game shows for the numbers: give both, as in "good (12)", in the user's language.
+        fm_find_coaches looks for coaches of other clubs."""
         return staff.club_staff(bridge)
 
     @server.tool()

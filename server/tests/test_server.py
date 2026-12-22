@@ -407,7 +407,14 @@ def test_staff(fake):
     assert result["count"] == 2
     person = result["staff"][0]
     assert person["attributes"]["negotiating"] is None
+    assert (person["levels"]["negotiating"], person["levels"]["goalkeeping"]) == (None, "good")
     assert (person["badges"], person["wage"], person["attributes"]["goalkeeping"]) == ("Pro-Lizenz", "2,9K €/W.", 14)
+
+
+def test_levels_have_the_games_limits():
+    assert [staff.level(value) for value in (1, 3, 4, 6, 7, 9, 10, 11, 12, 14, 15, 17, 18, 19, 20)] == [
+        "unsuited", "unsuited", "poor", "poor", "fair", "fair", "average", "average", "good", "good",
+        "very_good", "very_good", "outstanding", "outstanding", "elite"]
 
 
 def test_suitability(fake):

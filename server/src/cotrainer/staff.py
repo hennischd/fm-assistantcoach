@@ -39,6 +39,9 @@ JOBS = {
     44: "Chief Scout", 14: "Scout", 62: "Head Performance Analyst", 60: "Performance Analyst", 58: "Recruitment Analyst",
     50: "Head Physio", 12: "Physio", 40: "Head of Sports Science", 48: "Sports Scientist",
 }
+# The words the game shows for a staff attribute, by the highest number each stands for. Seen without exception in 21,000
+# values of 967 people, in German: Ungeeignet, Mäßig, Passabel, Durchschnitt, Gut, Sehr gut, Herausragend, Elite.
+LEVELS = {3: "unsuited", 6: "poor", 9: "fair", 11: "average", 14: "good", 17: "very_good", 19: "outstanding", 20: "elite"}
 _ATTRIBUTE_GROUPS = [
     "AttributesCoaching", "AttributesCoachingMental", "AttributesCoachingKnowledge", "AttributesMedical", "AttributesScouting"]
 _KEY = 2
@@ -140,7 +143,12 @@ def _person(raw: dict[str, Any]) -> dict[str, Any]:
     person["attributes"] = {
         # Attributes start at 1: 0 is the game's "no value", not a bad one.
         field: (raw.get(f"{path}Attribute") or {}).get("PropertyValue") or None for field, path in ATTRIBUTES.items()}
+    person["levels"] = {field: level(value) for field, value in person["attributes"].items()}
     return person
+
+
+def level(value: int | None) -> str | None:
+    return next((name for highest, name in LEVELS.items() if value and value <= highest), None)
 
 
 def _shown(value: Any, ending: str) -> str | None:
