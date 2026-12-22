@@ -9,9 +9,15 @@
     "PositionMask",
     "PreviousAmount",
     "RoleMask",
+    "Type:2",
     "YearIndex",
     "isHomeTeam"
   ],
+  "required": {
+    "Human/HumanPersonSearch.PersonList": [
+      "Type:2"
+    ]
+  },
   "references": [
     "Date:game/CurrentGameDate",
     "Judge:Team.Manager",
@@ -26,6 +32,47 @@
       "Name",
       "Team.Name",
       "Team.UniqueId"
+    ],
+    "Human/HumanPersonSearch.PersonList": [
+      "AdaptabilityAttribute",
+      "Age",
+      "AnalysingDataAttribute",
+      "AttackingAttribute",
+      "AttributesCoaching",
+      "AttributesCoachingKnowledge",
+      "AttributesCoachingMental",
+      "AttributesMedical",
+      "AttributesScouting",
+      "AuthorityAttribute",
+      "BestTrainingCoachingCategoryName",
+      "Club.Name",
+      "CoachingBadges",
+      "CoachingFitnessAttribute",
+      "CoachingStyleString",
+      "ContextJob",
+      "ContextJobTeamTypeString",
+      "DefendingAttribute",
+      "DeterminationAttribute",
+      "FullContract.EndDate",
+      "FullContract.Wage",
+      "GoalkeepingCoachingAttribute",
+      "JobString",
+      "JudgingPlayerAbilityAttribute",
+      "JudgingPlayerPotentialAttribute",
+      "JudgingStaffAbilityAttribute",
+      "MotivatingAttribute",
+      "Name",
+      "NegotiatingAttribute",
+      "PeopleManagementAttribute",
+      "PhysiotherapyAttribute",
+      "PossessionAttribute",
+      "SetPiecesAttribute",
+      "SportsScienceAttribute",
+      "TacticalAttribute",
+      "TacticalKnowledgeAttribute",
+      "TechnicalAttribute",
+      "UniqueId",
+      "WorkingWithYoungsterAttribute"
     ],
     "Human/Team": [
       "StaffCoachingSubGroup.Count",

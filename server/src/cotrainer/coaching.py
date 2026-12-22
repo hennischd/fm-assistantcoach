@@ -3,7 +3,7 @@
 from typing import Any
 
 from .bridge import Bridge, BridgeError
-from .staff import ATTRIBUTES, MANAGER, division_staff, people
+from .staff import ATTRIBUTES, MANAGER, division_staff, people, search_staff
 
 _ASSIGNMENTS = "Team.TeamTraining.CoachAssignments"
 _CONTEXTS = [("contexts", True), ("ref", "team:Team"), ("ref", "Judge:Team.Manager"), ("ctx", "RoleMask:u:0")]
@@ -81,29 +81,34 @@ def with_new_coach(
 
 
 def candidates(bridge: Bridge, area: str, target: float | None = None, limit: int = 10) -> dict[str, Any]:
-    """Who of the other clubs in the division would give an area the most stars, by our estimate: those who
-    reach the target, half a star more than now unless given, or the best there are if nobody does."""
+    """Who of the game's staff search and of the other clubs in the division would give an area the most stars, by our
+    estimate, clubless people included: those who reach the target, half a star more than now unless given, or the best there are if nobody does."""
     _known(area)
     now = next(entry["stars"] for entry in training_stars(bridge)["areas"] if entry["category"] == area)
     if target is None:
         target = min((now or 0) + 0.5, 5)
-    chosen = suited(division_staff(bridge)["staff"], area, target, limit)
-    return {"estimate": True, "category": area, "stars_now": now} | chosen
+    found, division = search_staff(bridge)["staff"], division_staff(bridge)["staff"]
+    own = {person["id"] for person in people(bridge)["staff"]}
+    everyone = {person["id"]: person for person in [*found, *division] if person["id"] not in own}
+    sources = {"staff_search": len(found), "division": len(division)}
+    chosen = suited(list(everyone.values()), area, target, limit)
+    return {"estimate": True, "category": area, "stars_now": now, "looked_at": sources} | chosen
 
 
 def suited(staff: list[dict[str, Any]], area: str, target: float | None = None, limit: int = 10) -> dict[str, Any]:
-    """The choice candidates() makes, from people already read. Managers are left out: they'd hardly come for one area."""
+    """The choice candidates() makes, from people already read. Managers with a club
+    are left out: they'd hardly come for one area."""
     _known(area)
     needed = _needed(area)
     found = []
     for someone in staff:
-        if someone["job_type"] == MANAGER:
+        if someone["job_type"] == MANAGER and not someone["free"]:
             continue
         try:
             exact = _halves(someone["attributes"], area)
         except BridgeError:  # the game shows no attributes for directors or doctors
             continue
-        found.append((exact, {name: someone[name] for name in ("id", "name", "age", "club", "job", "contract_ends")}
+        found.append((exact, {name: someone[name] for name in ("id", "name", "age", "club", "job", "contract_ends", "free")}
                       | {"stars": _rounded(exact)}
                       | {key: {name: someone[key][name] for name in needed} for key in ("attributes", "levels")}))
     found.sort(key=lambda one: -one[0])

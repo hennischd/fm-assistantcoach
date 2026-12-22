@@ -363,10 +363,12 @@ def test_goalkeepers_get_their_own_attributes(fake):
 
 @pytest.mark.parametrize("params", [
     [("list", "HumanPersonSearch.PersonList"), ("props", "Name")],
+    [("list", "HumanPersonSearch.PersonList"), ("props", "Name"), ("ctx", "Type:1")],
+    [("list", "HumanPersonSearch.PersonList"), ("props", "Name"), ("ctx", "Type:2"), ("ctx", "Type:1")],
     [("props", "Name,HumanPersonSearch.PersonListCount")],
     [("list", "Team.NextFixture.HomeTeam.StaffAllList"), ("props", "Name")],
     [("list", "Team.StaffAllList"), ("props", "Name"), ("ref", "team:Team.NextFixture.HomeTeam")],
-    [("list", "Team.Players"), ("props", "Name"), ("ctx", "Type:2")],
+    [("list", "Team.Players"), ("props", "Name"), ("ctx", "Type:1")],
     [("list", "Team.Players"), ("props", "Name"), ("itemAs", "Person")],
     [("base", "Team.Tactic"), ("props", "Tempo"), ("each", "InstructionID:0:99")],
 ])
@@ -547,6 +549,10 @@ def test_coaches_of_other_clubs(fake):
     clubs = {0: [row({"UniqueId": 1, "Name": "Own"})], 1: [row({"UniqueId": 8, "Name": "Good", **strong}), row({"UniqueId": 9, "Name": "President"}),
                  row({"UniqueId": 10, "ContextJob": {"JobType": 16}, **strong})]}
 
+    nobody = {"$type": "SI.Bindable.NullReference"}
+    free = row({"UniqueId": 20, "Name": "Free", "ContextJob": {"JobType": 16, "Team": nobody}, **strong}, pending=["Club.Name"])
+    found = [free, clubs[0][0], *(row({"UniqueId": 1000 + number}) for number in range(300))]
+
     def get(q):
         place = q.get("list", [""])[0]
         if q["props"] == ["Team.UniqueId"]:
@@ -555,6 +561,10 @@ def test_coaches_of_other_clubs(fake):
             return 200, {"items": [row({"UniqueId": number, "CanViewStaffList": number != 102}) for number in (100, 101, 102)]}
         if place == "Team.StaffAllList":
             return 200, {"items": clubs[0]}
+        if place == "HumanPersonSearch.PersonList":
+            assert q["ctx"] == ["Type:2"]
+            page = found[int(q["skip"][0]):][:200]
+            return 200, {"total": len(found), "items": page}
         if place.startswith("Team.Division"):
             return 200, {"items": clubs[int(place.split("[")[1][0])]}
         return coaches(q)
@@ -562,14 +572,16 @@ def test_coaches_of_other_clubs(fake):
     answers["/get"] = get
     assert [person["id"] for person in staff.division_staff(bridge)["staff"]] == [8, 9, 10]
     result = coaching.candidates(bridge, "attacking_tactical")
-    assert (result["stars_now"], result["target"], result["reaching"]) == (4.0, 4.5, 1)
+    assert (result["stars_now"], result["target"], result["reaching"]) == (4.0, 4.5, 2)
     assert result["needed"][:2] == ["attacking", "determination"]
     assert set(result["candidates"][0]["levels"]) == set(result["needed"])
-    assert [(one["id"], one["stars"]) for one in result["candidates"]] == [(8, 4.5)]
-    assert coaching.candidates(bridge, "attacking_tactical", 4.5)["reaching"] == 1
+    assert [(one["id"], one["stars"]) for one in result["candidates"]] == [(20, 4.5), (8, 4.5)]
+    assert [one["free"] for one in result["candidates"]] == [True, None]
+    assert result["looked_at"] == {"staff_search": 302, "division": 3}
+    assert coaching.candidates(bridge, "attacking_tactical", 4.5)["reaching"] == 2
     # Nobody gets there: the best there are, said plainly.
     missed = coaching.candidates(bridge, "attacking_tactical", 5)
-    assert (missed["reaching"], [one["id"] for one in missed["candidates"]]) == (0, [8])
+    assert (missed["reaching"], [one["id"] for one in missed["candidates"]]) == (0, [20, 8])
     assert staff.person(bridge, 1)["name"] == "Own"
     with pytest.raises(BridgeError, match="Nobody with the id 7"):
         staff.person(bridge, 7)

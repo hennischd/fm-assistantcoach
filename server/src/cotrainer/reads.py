@@ -20,9 +20,13 @@ def unchecked(params: Sequence[tuple[str, Any]]) -> str | None:
         place += "/" + _any_item(path)
     if place not in _LIST["reads"]:
         return place
+    if absent := set(_LIST["required"].get(place, ())) - {value for name, value in given if name == "ctx"}:
+        return f"{place} without {min(absent)}"
     asked = [
         *((name, _LIST["reads"][place]) for name in single.get("props", "").split(",")),
-        *((value.split(":", 1)[0], _LIST["contexts"]) for name, value in given if name == "ctx"),
+        # A context is on the list with any value (Name) or with a single one (Name:value).
+        *((name if (name := value.split(":", 1)[0]) in _LIST["contexts"] else value, _LIST["contexts"])
+          for kind, value in given if kind == "ctx"),
         *((_any_item(value), _LIST["references"]) for name, value in given if name == "ref"),
         *((value, _LIST["ranges"]) for name, value in given if name == "each")]
     return next((name for name, known in asked if name not in known), None)

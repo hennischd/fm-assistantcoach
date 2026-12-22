@@ -46,6 +46,8 @@ LEVELS = {3: "unsuited", 6: "poor", 9: "fair", 11: "average", 14: "good", 17: "v
 _ATTRIBUTE_GROUPS = [
     "AttributesCoaching", "AttributesCoachingMental", "AttributesCoachingKnowledge", "AttributesMedical", "AttributesScouting"]
 _KEY = 2
+# The staff search on the game's screen, and how many people one read of it takes.
+_SEARCH, _PAGE = "HumanPersonSearch.PersonList", 200
 
 
 def club_staff(bridge: Bridge) -> dict[str, Any]:
@@ -106,13 +108,30 @@ def division_staff(bridge: Bridge) -> dict[str, Any]:
     return {"count": len(result["staff"])} | result | ({"unanswered": dict(unanswered)} if unanswered else {})
 
 
+def search_staff(bridge: Bridge) -> dict[str, Any]:
+    """Everyone the staff search in the game lists at the moment, clubless people included. Takes about 45 s.
+
+    Always with type 2, the staff search: reading other types in turn seems to have changed the user's search."""
+    first = people(bridge, _SEARCH, [("ctx", "Type:2"), ("skip", 0), ("take", _PAGE)])
+    staff = first["staff"]
+    for skip in range(_PAGE, first["total"], _PAGE):
+        page = people(bridge, _SEARCH, [("ctx", "Type:2"), ("skip", skip), ("take", _PAGE)])
+        if page["total"] != first["total"]:
+            raise BridgeError("The staff search changed while it was read. Leave it alone in the game and try again.")
+        staff += page["staff"]
+    return {"count": len(staff), "staff": staff}
+
+
 def person(bridge: Bridge, number: int) -> dict[str, Any]:
-    """Someone of the user's club or another one in the division. Asks club by club, the user's first."""
+    """Someone of the user's club, another one in the division or the staff search, asked in this order."""
     for path in ("Team.StaffAllList", *_rivals(bridge)):
         for one in people(bridge, path)["staff"]:
             if one["id"] == number:
                 return one
-    raise BridgeError(f"Nobody with the id {number} works for a club of this division.")
+    for one in search_staff(bridge)["staff"]:
+        if one["id"] == number:
+            return one
+    raise BridgeError(f"Nobody with the id {number} is in the staff search or works for a club of this division.")
 
 
 def _rivals(bridge: Bridge) -> list[str]:
@@ -125,11 +144,16 @@ def _rivals(bridge: Bridge) -> list[str]:
         if team["values"].get("UniqueId") != own and team["values"].get("CanViewStaffList")]
 
 
-def people(bridge: Bridge, path: str = "Team.StaffAllList") -> dict[str, Any]:
+def people(
+    bridge: Bridge, path: str = "Team.StaffAllList", extra: list[tuple[str, Any]] | None = None
+) -> dict[str, Any]:
     wanted = [*_FIELDS.values(), "ContextJob", *(f"{name}Attribute" for name in ATTRIBUTES.values())]
     params = [("root", "Human"), ("list", path), ("contexts", True), ("props", ",".join(wanted))]
-    items = bridge.get("/get", params)["items"]
+    answer = bridge.get("/get", params + (extra or []))
+    items = answer["items"]
     result: dict[str, Any] = {"count": len(items), "staff": [_person(item["values"]) for item in items]}
+    if "total" in answer:
+        result["total"] = answer["total"]
     unanswered = Counter(name for item in items for name in open_properties(item))
     if unanswered:
         result["unanswered"] = dict(unanswered)
@@ -138,7 +162,12 @@ def people(bridge: Bridge, path: str = "Team.StaffAllList") -> dict[str, Any]:
 
 def _person(raw: dict[str, Any]) -> dict[str, Any]:
     person = {field: raw.get(path) for field, path in _FIELDS.items()}
-    person["job_type"] = (raw.get("ContextJob") or {}).get("JobType")
+    job = raw.get("ContextJob") or {}
+    person["job_type"] = job.get("JobType")
+    # The club's name alone doesn't tell: the game leaves it open for national teams' staff as well.
+    person["free"] = str((job.get("Team") or {}).get("$type", "")).endswith("NullReference") if "Team" in job else None
+    if str(person["contract_ends"]).startswith("1900"):  # the game's "no date"
+        person["contract_ends"] = None
     person["badges"] = _shown(person["badges"], "BadgeString")
     person["wage"] = _shown(person["wage"], "DisplayValue")
     person = {field: values.text(value) if isinstance(value, str) else value for field, value in person.items()}
