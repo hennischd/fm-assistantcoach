@@ -38,8 +38,8 @@ Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_tr
 | `fm_find_fixtures` | teilweise | eigene Mannschaft und Ligateams, nicht der ganze Weltkalender |
 | `fm_get_fixture` | bekannt |  |
 | `fm_get_match` | bekannt | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen |
-| `fm_compare_live_match_windows` | bekannt | von uns berechnet: zwei Zeiträume aus den Spielwerten |
-| `fm_report_retained_shot_quality` | teilweise | von uns berechnet: Schüsse und xG je Spiel, keine einzelnen Schüsse |
+| `fm_compare_live_match_windows` | bekannt | `fm_compare_matches`: zwei Gruppen von Spielen nebeneinander |
+| `fm_report_retained_shot_quality` | teilweise | in `fm_compare_matches`: xG je Schuss und Tore gegenüber xG, keine einzelnen Schüsse |
 | `fm_compare_team_league_performance` | teilweise | von uns berechnet aus den Saisonwerten |
 | `fm_get_current_match` | bekannt | laufendes Spiel: Stand, Zeit, Taktik |
 | `fm_get_current_match_player_physical` | bekannt | Kondition im laufenden Spiel |
@@ -80,7 +80,7 @@ Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_tr
 | `fm_find_save_players` | teilweise | eigener Kader und Ligateams; Listen zurzeit gesperrt, weltweit nur über das Suchfeld |
 | `fm_find_players` | teilweise | wie oben |
 | `fm_query_transfer_offers` | zu prüfen |  |
-| `fm_report_simultaneous_bench_cover` | bekannt | von uns berechnet aus Aufstellung und Positionen |
+| `fm_report_simultaneous_bench_cover` | bekannt | `fm_get_squad_planning`: Ersatz für alle Positionen gleichzeitig |
 
 ## Danach: Mitarbeiter vergleichen
 

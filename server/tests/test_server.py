@@ -141,6 +141,7 @@ def test_tools_over_mcp(fake):
     tools, result = asyncio.run(run())
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match",
+        "fm_compare_matches", "fm_get_squad_planning",
         "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
         "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes",
         "fm_get_training_stars", "fm_estimate_new_coach", "fm_find_coaches", "fm_suggest_coach_assignments",
@@ -256,6 +257,28 @@ def test_match_that_cant_be_read(fake, index, message):
     answers["/get"] = season
     with pytest.raises(BridgeError, match=message):
         matches.match(bridge, index)
+
+
+def test_two_groups_of_matches_compared(monkeypatch):
+    def one(index, goals_for, goals_against, xg_for, shots_for, friendly=False):
+        sides = {f"{field}_{side}": 10 for field in ("possession", "shots", "shots_on_target") for side in ("for", "against")}
+        return sides | {"match_index": index, "date": None, "opponent": "X", "competition": "Y", "friendly": friendly, "goals_for": goals_for,
+                        "goals_against": goals_against, "xg_for": xg_for, "xg_against": None, "shots_for": shots_for}
+
+    played = [one(0, 9, 0, 5.0, 20, friendly=True), one(1, 0, 1, 1.0, 10), one(2, 1, 1, 1.0, 10), one(4, 3, 0, 2.0, 5)]
+    monkeypatch.setattr(matches, "matches", lambda bridge, include_friendlies: {"played": played})
+    result = matches.compare(None, last=1)
+    assert [match["match_index"] for match in result["a"]["matches"]] == [1, 2]
+    assert (result["a"]["wins"], result["a"]["draws"], result["a"]["losses"], result["a"]["per_match"]["points"]) == (0, 1, 1, 0.5)
+    assert (result["b"]["per_match"]["xg_per_shot_for"], result["b"]["per_match"]["goals_minus_xg_for"]) == (0.4, 1.0)
+    assert result["change"]["goals_for"] == 2.5
+    assert "xg_against" not in result["change"]
+    assert matches.compare(None, [0], [4])["change"]["goals_for"] == -6
+    # Too few matches for one group leaves it empty instead of failing.
+    assert matches.compare(None, last=3)["a"]["count"] == 0
+    for groups, message in ((([1], None), "both groups"), (([1], [3]), "index 3")):
+        with pytest.raises(BridgeError, match=message):
+            matches.compare(None, *groups)
 
 
 @pytest.mark.parametrize(("raw", "clean"), [

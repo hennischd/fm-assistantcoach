@@ -4,7 +4,7 @@ from typing import Any
 
 from mcp.server import MCPServer
 
-from . import coaching, condition, game, history, matches, patches, profile, staff, tactics, training, workload
+from . import coaching, condition, game, history, matches, patches, planning, profile, staff, tactics, training, workload
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -51,6 +51,32 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """One played match in depth: both teams' statistics and every player who took part with rating, numbers and, for
         the user's starters, position and role in both phases (started is false for substitutes). match_index comes from fm_get_matches."""
         return matches.match(bridge, match_index)
+
+    @server.tool()
+    def fm_compare_matches(
+        matches_a: list[int] | None = None, matches_b: list[int] | None = None, last: int = 5, include_friendlies: bool = False,
+    ) -> dict[str, Any]:
+        """Two groups of the user's played matches side by side, such as before and after a change of tactic: results and
+        averages per match with possession, shots, xG and chance quality. Give match_index lists from fm_get_matches, or
+        neither: then b is the last few matches and a all before them. last and include_friendlies count only then.
+
+        change is b minus a. xg_per_shot is how good the average chance was, over all shots of the group. Say how many
+        matches stand behind it: with a handful, chance and the opponents' strength explain most differences.
+        """
+        return matches.compare(bridge, matches_a, matches_b, last, include_friendlies)
+
+    @server.tool()
+    def fm_get_squad_planning() -> dict[str, Any]:
+        """Who should play and where the squad is thin, worked out by the co-trainer from the game's stars and today's shape.
+
+        places: each place of the current tactic with its holder, who is better and who is on par. current_available is
+        false if the holder is injured, banned or loaned out. score is the stars corrected for condition, sharpness, form and
+        morale: our own rule of thumb, say so.
+        positions: cover for each position, two players wanted per place. Each player counts for one position only, so
+        players covers all positions at the same time; elsewhere lists who could play here too but is counted elsewhere.
+        staying leaves out borrowed players.
+        """
+        return planning.planning(bridge)
 
     @server.tool()
     def fm_get_managed_training() -> dict[str, Any]:
