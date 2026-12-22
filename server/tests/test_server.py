@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from mcp import Client
 
-from cotrainer import condition, game, matches, tactics, training, values
+from cotrainer import condition, game, matches, staff, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
 
@@ -140,7 +140,7 @@ def test_tools_over_mcp(fake):
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match", "fm_get",
         "fm_find_properties", "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
-        "fm_get_player_happiness"}
+        "fm_get_player_happiness", "fm_get_club_staff", "fm_get_staff_shortlist"}
     assert not result.is_error
     query = requests[-1][1]
     assert query["props"] == ["Name,Age"]
@@ -351,7 +351,7 @@ def test_player_on_loan_shows_no_stand_ins(fake):
     assert "unanswered" not in development
     happiness = condition.player_happiness(bridge, 7)
     assert happiness["playing_time"] is None
-    assert "training" not in happiness["areas"]
+    assert not {"training", "playing_time"} & happiness["areas"].keys()
 
 
 def test_goalkeepers_get_their_own_attributes(fake):
@@ -360,3 +360,25 @@ def test_goalkeepers_get_their_own_attributes(fake):
         {"AttributeTypeInfo": {"Name": "Reflexe"}, "AttributeValues": {"AttributeMinValue": 17, "AttributeMaxValue": 17}}]}
     answers["/get"] = lambda q: (200, row(keeper))
     assert condition.player_development(bridge, 1)["attributes"]["goalkeeping"][0]["value"] == 17
+
+
+def test_staff(fake):
+    bridge, answers, requests = fake
+    coach = {"UniqueId": 1, "Name": "Greiber", "IsPlayer": False, "CoachingBadges": {"CoachingBadgeString": "Pro-Lizenz"},
+             "FullContract.Wage": {"DisplayValue": "2,9K €/W.", "SortValue": 2471},
+             "GoalkeepingCoachingAttribute": {"Name": "Torhüter", "PropertyValue": 14, "DisplayString": "Gut"}}
+
+    def get(q):
+        if "list" in q:
+            return 200, {"items": [row(coach), row({"UniqueId": 2, "IsPlayer": True})]}
+        return 200, row({"StaffMedicalSubGroup.Count": 11, "StaffMedicalSubGroup.MaxValue": 12,
+                         "StaffMedicalSubGroup.LongString": "1 unbesetzte Stelle"})
+
+    answers["/get"] = get
+    result = staff.club_staff(bridge)
+    assert result["departments"]["medical"] == {"count": 11, "allowed": 12, "vacancies": "1 unbesetzte Stelle"}
+    assert result["count"] == 1
+    person = result["staff"][0]
+    assert (person["badges"], person["wage"], person["attributes"]["goalkeeping"]) == ("Pro-Lizenz", "2,9K €/W.", 14)
+    assert staff.staff_shortlist(bridge)["count"] == 1
+    assert requests[-1][1]["ctx"] == ["Type:8"]

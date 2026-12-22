@@ -75,7 +75,7 @@ def player_happiness(bridge: Bridge, player_id: int) -> dict[str, Any]:
     for field, path in _HAPPINESS.items():
         area = raw.get(path) or {}
         # The game's stand-in for a player who is away, such as on loan.
-        if area.get("Severity") == -111:
+        if area.get("Severity") == -111 or (field == "playing_time" and raw.get("CanViewPlayingTimeInfo") is False):
             continue
         areas[field] = {
             "summary": _clean(area.get("Description")),

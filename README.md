@@ -17,7 +17,8 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 - `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
 
 Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`,
-`fm_get_managed_training`, `fm_get_squad_condition`, `fm_get_player_development`, `fm_get_player_happiness`, `fm_get` (beliebige Eigenschaften lesen) und `fm_find_properties`.
+`fm_get_managed_training`, `fm_get_squad_condition`, `fm_get_player_development`, `fm_get_player_happiness`,
+`fm_get_club_staff`, `fm_get_staff_shortlist`, `fm_get` (beliebige Eigenschaften lesen) und `fm_find_properties`.
 
 ## Einrichten
 

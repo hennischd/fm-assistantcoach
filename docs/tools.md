@@ -86,9 +86,9 @@ Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_tr
 
 Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für meine Mitarbeiter?
 
-- Eigene Mitarbeiter mit Aufgabe, Vertrag und sichtbaren Attributen lesen (dafür zieht `fm_get_club_staff` aus Stufe 5 vor).
-- Kandidaten aus der Mitarbeitersuche des Spiels lesen und je Aufgabe vergleichen. Zu prüfen: ob die Trefferliste ohne
-  Eingabe im Spiel zu lesen ist.
+- Eigene Mitarbeiter mit Aufgabe, Vertrag und sichtbaren Attributen lesen (`fm_get_club_staff`, aus Stufe 5 vorgezogen).
+- Kandidaten von der Mitarbeiter-Merkliste des Spiels lesen und je Aufgabe vergleichen (`fm_get_staff_shortlist`).
+- Offen: die freie Mitarbeitersuche. Ihre Trefferliste war im Spiel zu lesen, aber nicht verlässlich.
 
 ## Stufe 4: Liga und Gegner
 
