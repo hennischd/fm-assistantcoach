@@ -100,3 +100,9 @@ def test_hands_a_new_coach_to_the_estimate(page, monkeypatch):
     status, body = page("/api/new-coach?attacking=15&tactical=12&area=fitness&leaving=7")
     assert (status, json.loads(body)["given"]) == (200, [{"attacking": 15, "tactical": 12}, ["fitness"], 7])
     assert page("/api/new-coach?attacking=x")[0] == page("/api/new-coach?area=nowhere")[0] == 400
+
+
+def test_asks_for_candidates_only_in_a_known_area(page, monkeypatch):
+    monkeypatch.setattr(web.coaching, "candidates", lambda bridge, area: {"area": area})
+    assert json.loads(page("/api/candidates?area=fitness")[1]) == {"area": "fitness"}
+    assert page("/api/candidates")[0] == page("/api/candidates?area=nowhere")[0] == 400

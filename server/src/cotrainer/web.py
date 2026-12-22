@@ -39,6 +39,7 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/planning": planning.planning,
     "/api/staff": staff.club_staff,
     "/api/key-attributes": staff.key_attributes,
+    "/api/division-staff": staff.division_staff,
     "/api/training-stars": coaching.training_stars,
     "/api/best-assignment": coaching.best_assignment,
     "/api/workload": workload.workload_check,
@@ -81,6 +82,11 @@ class _Handler(BaseHTTPRequestHandler):
             return self._read(lambda bridge: _PLAYER_READS[url.path](bridge, int(player_id)))
         if url.path == "/api/new-coach":
             return self._new_coach(urllib.parse.parse_qs(url.query))
+        if url.path == "/api/candidates":
+            area = urllib.parse.parse_qs(url.query).get("area", [""])[0]
+            if area not in coaching.AREAS:
+                return self._json(400, {"error": "area is missing or unknown"})
+            return self._read(lambda bridge: coaching.candidates(bridge, area))
         if url.path in _READS:
             return self._read(_READS[url.path])
         return self._json(404, {"error": "Not found"})

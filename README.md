@@ -53,14 +53,16 @@ abstürzen lassen.
    ```json
    {"mcpServers": {"fm-cotrainer": {"command": "uv", "args": ["run", "--directory", "<Ordner dieses Repos>/server", "fm-cotrainer"]}}}
    ```
-6. **Seite im Browser öffnen**, bei laufendem Spiel:
+6. **Seite im Browser öffnen**, bei laufendem Spiel: Doppelklick auf `Co-Trainer.command` (Mac) oder `Co-Trainer.bat`
+   (Windows). Das Fenster dabei offen lassen. Beides braucht [uv](https://docs.astral.sh/uv/), entweder installiert oder neben
+   diesem Repo unter `tools/uv/`. Im Terminal geht es auch so:
 
    ```
    uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer-page
    ```
 
-   Sie zeigt Kader, Taktik, Spiele und Training unter <http://localhost:5128> und ist nur auf diesem Rechner erreichbar. „In
-   Claude fragen“ öffnet die Claude-App mit der Frage und braucht dort den Eintrag aus Schritt 5.
+   Die Seite läuft unter <http://localhost:5128> und ist nur auf diesem Rechner erreichbar. „In Claude fragen“ öffnet die
+   Claude-App mit der Frage und braucht dort den Eintrag aus Schritt 5.
 
 Nach einem Spielupdate Schritt 2 und 3 wiederholen.
 
