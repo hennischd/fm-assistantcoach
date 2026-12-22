@@ -38,8 +38,14 @@ function table(heads, rows) {
     el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((cell, i) => el(i ? "td" : "th", i ? {} : { scope: "row" }, cell)))))));
 }
 
-// Answers are kept until the reload button is used, so changing the section doesn't ask the game again.
+// Answers live only in this page, and only while its section is open: every section shows the game as it is now.
 let answers = new Map();
+const answered = new WeakSet();
+// Questions still on their way stay, so clicking around doesn't pile them up in the game.
+// Today's attributes need recording only once per game day.
+function outdate() {
+  for (const [name, answer] of answers) if (name !== "record" && answered.has(answer)) answers.delete(name);
+}
 function read(name) {
   if (!answers.has(name)) {
     const answer = fetch(`/api/${name}`).then(async (response) => {
@@ -48,7 +54,7 @@ function read(name) {
       return body;
     });
     answers.set(name, answer);
-    answer.catch(() => answers.delete(name));
+    answer.then(() => answered.add(answer), () => answers.delete(name));
   }
   return answers.get(name);
 }
@@ -728,6 +734,7 @@ async function draw() {
   try {
     const status = await read("status");
     if (mine === drawing) connection.textContent = status.career_loaded ? `${status.club}, ${day(status.game_date)}` : t("connection.no_career");
+    shown = `${status.club} ${status.game_date} ${status.warning}`;
     if (status.warning) {
       answers = new Map();
       content = wrongTeam(status);
@@ -756,7 +763,20 @@ ask.addEventListener("submit", (event) => {
   openQuestion(question.value.trim() || question.placeholder);
 });
 document.getElementById("refresh").addEventListener("click", () => { answers = new Map(); draw(); });
-window.addEventListener("hashchange", draw);
+window.addEventListener("hashchange", () => { outdate(); draw(); });
+// Coming back from the game: the day may have moved on, or the career may be open by now.
+let shown = null;
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible") return;
+  const during = drawing;
+  answers.delete("status");
+  const status = await read("status").catch(() => ({}));
+  const now = `${status.club} ${status.game_date} ${status.warning}`;
+  if (during !== drawing || now === shown) return;
+  answers = new Map([["status", Promise.resolve(status)]]);
+  if (!status.club) answers.delete("status");
+  draw();
+});
 
 // The choices behind the gear. Private windows may refuse to store anything; a choice then lasts until the page closes.
 function choice(name, preferred, apply) {
