@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x  # the version the README tells people to install
       - uses: astral-sh/setup-uv@v6
       # Without the game only against stand-ins: this shows the code is consistent, not that it works in the game.
       - name: Compile the plugin
