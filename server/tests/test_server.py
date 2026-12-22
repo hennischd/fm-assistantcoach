@@ -418,5 +418,5 @@ def test_suitability(fake):
     assert slots[0]["players"] == [
         {"id": 1, "stars_in_possession": [3.5, 4.0], "stars_out_of_possession": None},
         {"id": 2, "stars_in_possession": None, "stars_out_of_possession": [0.0, 0.0]}]
-    # One position in two phases, from two squad lists each.
-    assert sum("RoleTable" in q["props"][0] for _, q in requests) == 4
+    # One position in two phases, from two squad lists each; the phase with a missing rating is asked twice.
+    assert sum("RoleTable" in q["props"][0] for _, q in requests) == 6
