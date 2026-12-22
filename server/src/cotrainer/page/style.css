@@ -92,6 +92,7 @@ header button.strong { min-height: 36px; white-space: nowrap; }
 #settings legend { float: left; width: 100%; padding: 0 10px 6px; color: var(--soft); }
 #settings label { clear: both; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 6px; font-weight: 650; cursor: pointer; }
 #settings label:hover { background: var(--row); }
+#settings button { margin: 6px 10px 4px; }
 #settings input { width: 19px; height: 19px; margin: 0; accent-color: var(--accent); }
 
 button { min-height: 34px; padding: 0 14px; border: 1px solid currentColor; border-radius: 7px; background: none; color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
@@ -299,6 +300,14 @@ tbody tr:nth-child(even) { background: var(--row); }
 .chat .field { display: flex; gap: 8px; }
 .chat .field button { flex: none; }
 .chat button:disabled { opacity: .5; cursor: default; }
+.setup { width: min(860px, calc(100% - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.setup .top { display: flex; align-items: center; gap: 10px; }
+.setup .top h2 { flex: 1; margin: 0; font-size: 32px; }
+.setup h3 { margin: 26px 0 2px; color: var(--ink); font-size: 18px; }
+.setup ol { margin: 8px 0; padding-left: 22px; list-style: decimal; }
+.setup .code { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; }
+.setup .code button { flex: none; }
+.setup pre { flex: 1; min-width: 0; margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--row); font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .said { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .said > div { max-width: 92%; }
 .said .user { align-self: flex-end; padding: 2px 16px; border-radius: 14px; background: var(--row); }

@@ -1,4 +1,4 @@
-"""The conversation on the page, with Claude Code replaced by a small program that writes the same kind of output."""
+"""The conversation on the page, with Claude Code and Codex replaced by small programs that write the same kind of output."""
 
 import http.client
 import json
@@ -8,7 +8,7 @@ import threading
 
 import pytest
 
-from cotrainer import chat, web
+from cotrainer import assistants, chat, web
 from cotrainer.bridge import Bridge
 
 FAKE = """
@@ -57,7 +57,7 @@ class Claude:
 def claude(tmp_path, monkeypatch):
     monkeypatch.setenv("COTRAINER_DATA", str(tmp_path / "data"))
     start = subprocess.Popen
-    monkeypatch.setattr(chat, "program", lambda: "claude")
+    monkeypatch.setattr(assistants.Claude, "program", lambda self: "claude")
     monkeypatch.setattr(chat.subprocess, "Popen", lambda command, **given: start(
         [sys.executable, str(tmp_path / "claude.py"), *command[1:]], **given))
     return Claude(tmp_path)
@@ -132,10 +132,10 @@ def test_says_why_there_is_no_answer(post, claude, mode, code):
 
 
 def test_says_when_claude_code_is_missing(post, monkeypatch):
-    def missing():
+    def missing(self):
         raise chat.ChatError("missing")
 
-    monkeypatch.setattr(chat, "program", missing)
+    monkeypatch.setattr(assistants.Claude, "program", missing)
     assert post("/api/chat", {"question": "?"})[1][-1]["code"] == "missing"
     status, (answer,) = post("/api/chat/sign-in")
     assert (status, answer["code"]) == (503, "missing")
@@ -143,14 +143,14 @@ def test_says_when_claude_code_is_missing(post, monkeypatch):
 
 def test_answers_one_question_at_a_time(claude):
     talk = chat.Chat()
-    first = talk.ask("eins")
+    first = talk.ask("claude", "eins")
     next(first)
     with pytest.raises(chat.ChatError, match="busy"):
-        next(talk.ask("zwei"))
+        next(talk.ask("claude", "zwei"))
     with pytest.raises(chat.ChatError, match="busy"):
-        talk.reset()
+        talk.reset("claude")
     first.close()
-    talk.reset()
+    talk.reset("claude")
 
 
 @pytest.mark.parametrize("origin", ["http://example.com", None])
@@ -167,10 +167,149 @@ def test_uses_the_plan_of_the_user(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://example.com")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
     monkeypatch.setenv("COTRAINER_URL", "kept")
-    given = chat.environment()
+    given = assistants.Claude().environment()
     assert not any(name.startswith("ANTHROPIC_") for name in given)
     assert given["COTRAINER_URL"] == "kept"
 
 
 def test_waits_for_the_tools():
-    assert chat.environment()["MCP_CONNECTION_NONBLOCKING"] == "0"
+    assert assistants.Claude().environment()["MCP_CONNECTION_NONBLOCKING"] == "0"
+
+
+CODEX = """
+import json, pathlib, sys
+here = pathlib.Path(__file__).parent
+arguments, mode = sys.argv[1:], (here / "mode").read_text()
+if arguments == ["login", "status"]:
+    print({"signed_out": "Not logged in", "key": "Logged in using an API key - sk-1"}.get(mode, "Logged in using ChatGPT"))
+    sys.exit(mode == "signed_out")
+if arguments == ["features", "list"]:
+    print("shell_tool  stable  true\\nimage_generation  stable  true"); sys.exit()
+question = sys.stdin.buffer.read().decode("utf-8")
+calls = here / "calls.json"
+earlier = json.loads(calls.read_text()) if calls.exists() else []
+calls.write_text(json.dumps(earlier + [{"question": question, "arguments": arguments}]))
+def say(kind, **event): print(json.dumps({"type": kind, **event}), flush=True)
+def item(when, **item): say("item." + when, item=item)
+if mode == "forgotten" and "resume" in arguments: sys.exit("Error: thread/resume failed: no rollout found for thread id 1")
+if mode == "tools": sys.exit("Error: required MCP servers failed to initialize: fm-cotrainer")
+if mode == "version": sys.exit("Error: unknown configuration field `x` for -c/--config.")
+say("thread.started", thread_id="thread-%d" % (len(earlier) + 1))
+say("error", message="Reconnecting... 1/5")
+if mode == "limit": say("turn.failed", error={"message": "You've hit your usage limit."}); sys.exit(1)
+if mode == "strayed": item("started", type="command_execution", command="ls")
+if mode == "other": item("started", type="mcp_tool_call", server="mail", tool="read")
+item("completed", type="agent_message", text="Moment.")
+item("started", type="mcp_tool_call", server="fm-cotrainer", tool="fm_status")
+item("completed", type="agent_message", text="K\u00f6ln.")
+say("turn.completed")
+"""
+
+
+@pytest.fixture
+def codex(tmp_path, monkeypatch, claude):
+    (tmp_path / "codex.py").write_text(CODEX, encoding="utf-8")
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path))
+    monkeypatch.setattr(assistants.Codex, "program", lambda self: "codex")
+    start = subprocess.Popen  # as replaced for Claude Code, whose program is swapped for this one here
+
+    def launch(command, **given):
+        if command[0] != "codex":
+            return start(command, **given)
+        return REAL([sys.executable, str(tmp_path / "codex.py"), *command[1:]], **given)
+
+    monkeypatch.setattr(subprocess, "Popen", launch)
+    return claude
+
+
+REAL = subprocess.Popen
+
+
+def _settings(arguments):
+    return dict(value.split("=", 1) for flag, value in zip(arguments, arguments[1:]) if flag == "-c")
+
+
+def test_codex_answers_and_goes_on_where_it_was(post, codex):
+    status, events = post("/api/chat", {"ai": "codex", "question": "Wen führe ich?"})
+    assert status == 200
+    assert events == [{"text": "Moment."}, {"reading": "fm_status"}, {"text": "\n\nKöln."}, {"done": "yes"}]
+    post("/api/chat", {"ai": "codex", "question": "Und jetzt?"})
+    first, second = codex.calls()
+    assert first["question"] == "Wen führe ich?"
+    assert "resume" not in first["arguments"]
+    assert second["arguments"][:2] == ["exec", "resume"] and second["arguments"][-2:] == ["thread-1", "-"]
+
+
+def test_codex_gets_the_game_and_nothing_else(post, codex, monkeypatch):
+    monkeypatch.setenv("COTRAINER_BRIDGE_URL", "http://localhost:1")
+    (codex.folder / "config.toml").write_text('cli_auth_credentials_store = "keyring"\nmodel = "x"\n[mcp_servers.mail]\ncommand = "mail"\n')
+    post("/api/chat", {"ai": "codex", "question": "?"})
+    arguments = codex.calls()[0]["arguments"]
+    given = _settings(arguments)
+    assert {"--ignore-user-config", "--ignore-rules", "--strict-config"} <= set(arguments)
+    # Only what this version of Codex has can be switched off, but never without the shell among it.
+    assert [name for flag, name in zip(arguments, arguments[1:]) if flag == "--disable"] == ["shell_tool", "image_generation"]
+    assert (given["web_search"], given["sandbox_mode"], given["approval_policy"]) == ('"disabled"', '"read-only"', '"never"')
+    assert {name.split(".")[1] for name in given if name.startswith("mcp_servers.")} == {"fm-cotrainer"}
+    assert given["mcp_servers.fm-cotrainer.required"] == "true"
+    assert given["mcp_servers.fm-cotrainer.env.COTRAINER_BRIDGE_URL"] == '"http://localhost:1"'
+    assert given["cli_auth_credentials_store"] == '"keyring"'
+    assert "model" not in given
+
+
+def test_each_ai_has_its_own_conversation(post, codex):
+    post("/api/chat", {"ai": "codex", "question": "eins"})
+    post("/api/chat", {"question": "zwei"})
+    kept = {ai: post(f"/api/chat?ai={ai}", method="GET")[1][0]["messages"] for ai in ("claude", "codex")}
+    assert [message["text"] for message in kept["codex"]] == ["eins", "Moment.\n\nKöln."]
+    assert [message["from"] for message in kept["codex"]] == ["user", "codex"]
+    assert kept["claude"][0]["text"] == "zwei"
+    post("/api/chat/new", {"ai": "codex"})
+    assert post("/api/chat?ai=codex", method="GET")[1] == [{"messages": []}]
+    assert post("/api/chat", method="GET")[1][0]["messages"] == kept["claude"]
+
+
+def test_asks_again_when_codex_forgot_the_conversation(post, codex):
+    post("/api/chat", {"ai": "codex", "question": "eins"})
+    codex.mode("forgotten")
+    assert post("/api/chat", {"ai": "codex", "question": "zwei"})[1][-1] == {"done": "yes"}
+
+
+@pytest.mark.parametrize("mode, code", [
+    ("signed_out", "signed_out"), ("key", "no_plan"), ("limit", "limit"), ("tools", "tools"), ("version", "version"),
+    ("strayed", "strayed"), ("other", "strayed")])
+def test_says_why_codex_gives_no_answer(post, codex, mode, code):
+    codex.mode(mode)
+    assert post("/api/chat", {"ai": "codex", "question": "?"})[1][-1]["code"] == code
+    assert post("/api/chat?ai=codex", method="GET")[1] == [{"messages": []}]
+
+
+def test_codex_uses_the_plan_of_the_user(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "x")
+    monkeypatch.setenv("CODEX_API_KEY", "x")
+    monkeypatch.setenv("CODEX_HOME", "kept")
+    given = assistants.Codex().environment()
+    assert not {"OPENAI_API_KEY", "CODEX_API_KEY"} & given.keys()
+    assert given["CODEX_HOME"] == "kept"
+
+
+def test_finds_the_program_below_the_script_of_npm(tmp_path, monkeypatch):
+    program = tmp_path / "node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x/bin/codex.exe"
+    program.parent.mkdir(parents=True)
+    program.touch()
+    monkeypatch.setattr(assistants.shutil, "which", lambda name: str(tmp_path / "codex.CMD"))
+    assert assistants.Codex().program() == str(program)
+
+
+@pytest.mark.parametrize("ai", ["gpt", None, ["codex"]])
+def test_refuses_an_unknown_ai(post, ai):
+    assert post("/api/chat", {"ai": ai, "question": "?"})[0] == 400
+    assert post("/api/chat?ai=gpt", method="GET")[0] == 400
+
+
+def test_says_how_other_programs_start_the_tools(post, codex, monkeypatch):
+    monkeypatch.setenv("UV", "/tools/uv")
+    status, (given,) = post("/api/setup", method="GET")
+    assert status == 200 and given["found"] == {"claude": True, "codex": True}
+    assert given["command"] == "/tools/uv" and given["args"][-1] == "fm-cotrainer"
+    assert (chat.Path(given["args"][2]) / "pyproject.toml").is_file()

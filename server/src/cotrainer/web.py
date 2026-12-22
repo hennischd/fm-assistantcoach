@@ -1,7 +1,8 @@
-"""The local page: shows the career in the browser, computed here without any AI. Questions go to the user's Claude Code."""
+"""The local page: shows the career in the browser, computed here without any AI. Questions go to the AI the user chose."""
 
 import json
 import os
+import shutil
 import sys
 import threading
 import urllib.parse
@@ -10,11 +11,13 @@ import webbrowser
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
+from pathlib import Path
 from typing import Any
 
 from . import club, coaching, condition, game, history, league, matches, patches, planning, player, profile, staff, tactics, training, workload
+from .assistants import ASSISTANTS, ChatError
 from .bridge import Bridge, BridgeError
-from .chat import Chat, ChatError, sign_in
+from .chat import Chat
 
 PORT = 5128
 _PAGE = resources.files(__package__) / "page"
@@ -33,6 +36,19 @@ _FILES = {
 def _record(bridge: Bridge) -> dict[str, Any]:
     history.record(bridge)
     return {"recorded": True}
+
+
+def _setup() -> dict[str, Any]:
+    """How other programs on this computer start the co-trainer's tools, and which AIs the page finds here."""
+    found = {}
+    for ai, assistant in ASSISTANTS.items():
+        try:
+            found[ai] = bool(assistant.program())
+        except ChatError:
+            found[ai] = False
+    # uv tells what it runs where it lies itself. Programs opened by a click often wouldn't find it by name.
+    uv = os.environ.get("UV") or shutil.which("uv") or "uv"
+    return {"found": found, "command": uv, "args": ["run", "--directory", str(Path(__file__).parents[2]), "fm-cotrainer"]}
 
 
 _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
@@ -106,7 +122,12 @@ class _Handler(BaseHTTPRequestHandler):
         if url.path == "/api/new-coach":
             return self._new_coach(urllib.parse.parse_qs(url.query))
         if url.path == "/api/chat":
-            return self._json(200, {"messages": self.server.chat.messages()})
+            ai = urllib.parse.parse_qs(url.query).get("ai", ["claude"])[0]
+            if ai not in ASSISTANTS:
+                return self._json(400, {"error": "Unknown AI"})
+            return self._json(200, {"messages": self.server.chat.messages(ai)})
+        if url.path == "/api/setup":
+            return self._json(200, _setup())
         if url.path in _READS:
             return self._read(_READS[url.path])
         return self._json(404, {"error": "Not found"})
@@ -120,16 +141,19 @@ class _Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size)) if 0 < size <= 20_000 else {}
         except ValueError:
             body = {}
+        ai = body.get("ai", "claude") if isinstance(body, dict) else None
+        if not isinstance(ai, str) or ai not in ASSISTANTS:
+            return self._json(400, {"error": "Unknown AI"})
         try:
             if self.path == "/api/chat":
-                question = body.get("question") if isinstance(body, dict) else None
+                question = body.get("question")
                 if not isinstance(question, str) or not question.strip():
                     return self._json(400, {"error": "question is missing"})
-                return self._answer(question.strip())
+                return self._answer(ai, question.strip())
             if self.path == "/api/chat/new":
-                self.server.chat.reset()
+                self.server.chat.reset(ai)
             elif self.path == "/api/chat/sign-in":
-                sign_in()
+                ASSISTANTS[ai].sign_in()
             else:
                 return self._json(404, {"error": "Not found"})
         except ChatError as error:
@@ -139,7 +163,7 @@ class _Handler(BaseHTTPRequestHandler):
     def _own_host(self) -> bool:
         return self.headers.get("Host") in {f"{name}:{self.server.server_port}" for name in ("localhost", "127.0.0.1")}
 
-    def _answer(self, question: str) -> None:
+    def _answer(self, ai: str, question: str) -> None:
         """One JSON object per line, as the answer grows."""
         self._head(200, "application/x-ndjson")
         listening = True
@@ -153,7 +177,7 @@ class _Handler(BaseHTTPRequestHandler):
                 listening = False  # the page was closed; the answer is kept for its next visit
 
         try:
-            for event in self.server.chat.ask(question):
+            for event in self.server.chat.ask(ai, question):
                 tell(event)
             tell({"done": "yes"})
         except ChatError as error:

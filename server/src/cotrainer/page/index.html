@@ -31,6 +31,12 @@
         <label lang="de"><input type="radio" name="language" value="de">Deutsch</label>
         <label lang="en"><input type="radio" name="language" value="en">English</label>
       </fieldset>
+      <fieldset>
+        <legend data-t="settings.ai"></legend>
+        <label><input type="radio" name="ai" value="claude">Claude</label>
+        <label><input type="radio" name="ai" value="codex">Codex (ChatGPT)</label>
+        <button id="setup" type="button" data-t="settings.setup"></button>
+      </fieldset>
     </div>
     <span id="connection" role="status"></span>
     <button id="chat" class="strong" type="button" data-t="ask.button"></button>
