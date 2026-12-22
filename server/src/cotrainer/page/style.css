@@ -183,7 +183,7 @@ footer.bar { justify-content: space-between; padding-top: 12px; padding-bottom: 
 .keys li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; }
 .newcoach { margin-bottom: 26px; }
 .numbers, .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px 18px; margin-bottom: 18px; }
-.numbers { max-width: 1080px; }
+.numbers { max-width: 1080px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .numbers[hidden] { display: none; }
 .numbers label, .choices label { display: flex; flex-direction: column; justify-content: end; gap: 6px; font-size: 15px; }
 .choices { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }

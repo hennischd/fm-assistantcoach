@@ -75,7 +75,10 @@
     "spare": "Needs a rest",
     "out": "Unavailable",
     "nobody_out": "No injuries and no suspensions.",
-    "ban_matches": { "one": "{count} match", "other": "{count} matches" },
+    "ban_matches": {
+      "one": "{count} match",
+      "other": "{count} matches"
+    },
     "ban": "Suspended: {scope}",
     "rusty": "Short of match sharpness",
     "week": "This week",
@@ -147,7 +150,10 @@
     "style": "Mentality: {mentality}. Style: {style}.",
     "better": "Who could improve your line-up",
     "competitive": "Competitive matches",
-    "summary": { "one": "{count} match, {points} points. Expected goals (xG): {xg_for} for you, {xg_against} for the opponent.", "other": "{count} matches, {points} points per match. Expected goals (xG) per match: {xg_for} for you, {xg_against} for the opponent." },
+    "summary": {
+      "one": "{count} match, {points} points. Expected goals (xG): {xg_for} for you, {xg_against} for the opponent.",
+      "other": "{count} matches, {points} points per match. Expected goals (xG) per match: {xg_for} for you, {xg_against} for the opponent."
+    },
     "few": "With so few matches this is only a trend.",
     "none_competitive": "No competitive match this season yet. Friendlies say little about your tactic.",
     "ask": "Ask Claude what you could change",
@@ -190,7 +196,10 @@
     "nobody_overloaded": "Nobody is overloaded right now.",
     "nobody": "No player stands out.",
     "breaks": "Breaks between matches",
-    "short_break": { "one": "There is only {count} day before the match against {opponent} on {date}.", "other": "There are only {count} days before the match against {opponent} on {date}." },
+    "short_break": {
+      "one": "There is only {count} day before the match against {opponent} on {date}.",
+      "other": "There are only {count} days before the match against {opponent} on {date}."
+    },
     "enough": "There is enough time between the next matches.",
     "plan": "Training schedule",
     "plan_unknown": "Co-Trainer doesn't understand the sessions in your schedule in this game language.",
@@ -239,7 +248,10 @@
     }
   },
   "lineup": {
-    "stars": { "one": "{count} star", "other": "{count} stars" },
+    "stars": {
+      "one": "{count} star",
+      "other": "{count} stars"
+    },
     "no_stars": "no star rating known",
     "than_stars": "suitability {ours} instead of {theirs} stars",
     "than_sharpness": "sharpness {ours}% instead of {theirs}%",
@@ -256,7 +268,10 @@
     "fine": "Your starting eleven is fine. Nobody in your squad would be clearly better.",
     "stuck": "No replacement found for: {players}.",
     "unrated": "No stars in the game, so not compared: {players}.",
-    "twice": { "one": "{players} appears more than once in the list but can only take one place.", "other": "{players} appear more than once in the list but can only take one place each." },
+    "twice": {
+      "one": "{players} appears more than once in the list but can only take one place.",
+      "other": "{players} appear more than once in the list but can only take one place each."
+    },
     "basis": "A calculated suggestion based on stars, condition, sharpness, rating and morale. Injured, suspended and loaned-out players are left out."
   },
   "planning": {
@@ -267,13 +282,30 @@
     "cover": "Cover",
     "elsewhere": "Can also play here",
     "count": "{have} of {wanted}",
-    "age": { "one": "{count} year old", "other": "{count} years old" },
+    "age": {
+      "one": "{count} year old",
+      "other": "{count} years old"
+    },
     "borrowed": "only on loan",
     "basis": "The aim is two players for each place in your tactic. A player counts if they are at most half a star behind the best in that position. Each player counts only once, even if they can play several positions.",
     "ask": "Ask Claude where to strengthen",
     "question": "Which positions in my squad have too little cover, and what should I look for in new signings?",
-    "candidates": "Candidates from other clubs",
-    "no_candidates": "Co-Trainer can't suggest new players or staff yet. It still needs a way that doesn't change your search in the game."
+    "search": "What to look for",
+    "search_intro": "The co-trainer gives you the attributes for the player search in the game, to match your tactic. You set them and search there yourself.",
+    "search_load": "Work out search profiles",
+    "search_loading": "Reading roles and attributes from the game. This takes about twelve seconds …",
+    "search_missing": "The co-trainer doesn't know the important attributes of some roles in your tactic yet.",
+    "search_none": "There is no search profile for your tactic at the moment.",
+    "search_place": "Place in your eleven",
+    "search_now": "now {player}",
+    "search_keys": "What matters most",
+    "search_match": "A candidate should reach at least {least} of {count} of these.",
+    "search_useful": "What helps as well",
+    "search_floor": "{attribute} from {floor}",
+    "search_in_possession": "in possession",
+    "search_out_of_possession": "out of possession",
+    "search_basis": "The game says which attributes count for the role. The numbers are the co-trainer's own guide values, taken from {players}.",
+    "search_no_basis": "The game says which attributes count for the role. Your squad has no fitting players to take guide values from."
   },
   "staff": {
     "title": "Staff",
@@ -296,8 +328,8 @@
     "failed": "This couldn't be calculated: {error}",
     "choose": "Please choose",
     "own": "From your club",
-    "typed": "Another club: enter the values yourself",
-    "intro": "Choose a coach. Co-Trainer takes their values from the game. It can't read coaches from other clubs yet.",
+    "typed": "Another coach: enter the attributes yourself",
+    "intro": "Pick a coach. The co-trainer gets their attributes from the game. You can load coaches from the other clubs in your league below. For free agents and other leagues, enter the levels from their profile yourself, which makes the estimate a little less exact.",
     "newcomer": "New coach",
     "leaving": "Replaces",
     "nobody": "Nobody",
@@ -306,7 +338,10 @@
     "second_area": "Second area",
     "no_area": "None",
     "best_already": "Your coaches are already assigned in the way that brings the most stars.",
-    "total": { "one": "With this change you would get {after} instead of {before} stars across all areas:", "other": "With these changes you would get {after} instead of {before} stars across all areas:" },
+    "total": {
+      "one": "With this change you would get {after} instead of {before} stars across all areas:",
+      "other": "With these changes you would get {after} instead of {before} stars across all areas:"
+    },
     "now_trains": "Will coach {areas}.",
     "now_trains_before": "Will coach {areas}, until now {before}.",
     "now_nothing": "No longer coaches any area.",
@@ -323,7 +358,20 @@
     "gains": "Gets better: {areas}.",
     "no_gains": "No area gains stars.",
     "losses": "Gets worse: {areas}.",
-    "estimate_basis": "This is an estimate, as the game offers no preview for it. Checked against 14 coaches, it was exactly right 13 times and half a star too high once. The best coach counts in each area. A second area costs a coach one star in both areas."
+    "estimate_basis": "This is an estimate, as the game offers no preview for it. Checked against 14 coaches, it was exactly right 13 times and half a star too high once. The best coach counts in each area. A second area costs a coach one star in both areas.",
+    "level_range": "{level} ({low} to {high})",
+    "rivals": "Coaches at the other clubs in your league",
+    "rivals_load": "Load coaches",
+    "rivals_loading": "Loading the staff of the other clubs. This takes about ten seconds …",
+    "rivals_area": "Where do you need help?",
+    "area_now": "You have {stars} there now.",
+    "area_vacant": "Nobody at your club coaches this area at the moment.",
+    "rival_name": "Coach",
+    "rival_stars": "Estimated stars",
+    "rival_job": "Job",
+    "rival_club": "Club",
+    "rival_contract": "Contract until",
+    "rivals_basis": "The ten best of {total} staff, estimated as above. Click a name to compare them with your coaches. Whether someone would move only shows when you talk to them in the game."
   },
   "areas": {
     "attacking_tactical": "Attacking tactical",
@@ -383,5 +431,15 @@
     "Physio": "Physio",
     "Head of Sports Science": "Head of Sports Science",
     "Sports Scientist": "Sports Scientist"
+  },
+  "ratings": {
+    "unsuited": "Unsuited",
+    "poor": "Poor",
+    "fair": "Fair",
+    "average": "Average",
+    "good": "Good",
+    "very_good": "Very good",
+    "outstanding": "Outstanding",
+    "elite": "Elite"
   }
 }

@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
 
-from . import coaching, condition, game, history, matches, patches, planning, staff, tactics, training, workload
+from . import coaching, condition, game, history, matches, patches, planning, profile, staff, tactics, training, workload
 from .bridge import Bridge, BridgeError
 
 PORT = 5128
@@ -27,6 +27,13 @@ _FILES = {
     # One file per language, so a translation needs no change here.
     **{f"/lang/{file.name}": (f"lang/{file.name}", "application/json") for file in (_PAGE / "lang").iterdir() if file.name.endswith(".json")},
 }
+
+
+def _rivals(bridge: Bridge) -> dict[str, Any]:
+    """The coaches one could sign from the other clubs in the division, with the stars we'd expect in each area."""
+    found = [person | {"stars": coaching.expected_stars(person["attributes"])}
+             for person in staff.division_staff(bridge)["staff"] if person["job_type"] != staff.MANAGER]
+    return {"staff": [person for person in found if person["stars"]]}
 
 
 def _record(bridge: Bridge) -> dict[str, Any]:
@@ -44,7 +51,8 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/planning": planning.planning,
     "/api/staff": staff.club_staff,
     "/api/key-attributes": staff.key_attributes,
-    "/api/division-staff": staff.division_staff,
+    "/api/rivals": _rivals,
+    "/api/profiles": profile.search_profiles,
     "/api/training-stars": coaching.training_stars,
     "/api/best-assignment": coaching.best_assignment,
     "/api/workload": workload.workload_check,
@@ -87,11 +95,6 @@ class _Handler(BaseHTTPRequestHandler):
             return self._read(lambda bridge: _PLAYER_READS[url.path](bridge, int(player_id)))
         if url.path == "/api/new-coach":
             return self._new_coach(urllib.parse.parse_qs(url.query))
-        if url.path == "/api/candidates":
-            area = urllib.parse.parse_qs(url.query).get("area", [""])[0]
-            if area not in coaching.AREAS:
-                return self._json(400, {"error": "area is missing or unknown"})
-            return self._read(lambda bridge: coaching.candidates(bridge, area))
         if url.path in _READS:
             return self._read(_READS[url.path])
         return self._json(404, {"error": "Not found"})

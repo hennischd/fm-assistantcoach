@@ -75,7 +75,10 @@
     "spare": "Schonen",
     "out": "Fällt aus",
     "nobody_out": "Keine Verletzten und keine Sperren.",
-    "ban_matches": { "one": "{count} Spiel", "other": "{count} Spiele" },
+    "ban_matches": {
+      "one": "{count} Spiel",
+      "other": "{count} Spiele"
+    },
     "ban": "Gesperrt: {scope}",
     "rusty": "Wenig Spielpraxis",
     "week": "Diese Woche",
@@ -147,7 +150,10 @@
     "style": "Mentalität: {mentality}. Stil: {style}.",
     "better": "Wen du besser aufstellen könntest",
     "competitive": "Pflichtspiele",
-    "summary": { "one": "{count} Spiel, {points} Punkte. Erwartete Tore (xG): {xg_for} für dich, {xg_against} für den Gegner.", "other": "{count} Spiele, {points} Punkte pro Spiel. Erwartete Tore (xG) pro Spiel: {xg_for} für dich, {xg_against} für den Gegner." },
+    "summary": {
+      "one": "{count} Spiel, {points} Punkte. Erwartete Tore (xG): {xg_for} für dich, {xg_against} für den Gegner.",
+      "other": "{count} Spiele, {points} Punkte pro Spiel. Erwartete Tore (xG) pro Spiel: {xg_for} für dich, {xg_against} für den Gegner."
+    },
     "few": "Bei so wenigen Spielen ist das nur eine Tendenz.",
     "none_competitive": "In dieser Saison noch kein Pflichtspiel. Testspiele sagen wenig über deine Taktik.",
     "ask": "In Claude fragen, was du ändern kannst",
@@ -190,7 +196,10 @@
     "nobody_overloaded": "Niemand ist gerade überlastet.",
     "nobody": "Kein Spieler fällt auf.",
     "breaks": "Pausen zwischen den Spielen",
-    "short_break": { "one": "Vor dem Spiel gegen {opponent} am {date} liegt nur {count} Tag.", "other": "Vor dem Spiel gegen {opponent} am {date} liegen nur {count} Tage." },
+    "short_break": {
+      "one": "Vor dem Spiel gegen {opponent} am {date} liegt nur {count} Tag.",
+      "other": "Vor dem Spiel gegen {opponent} am {date} liegen nur {count} Tage."
+    },
     "enough": "Zwischen den nächsten Spielen liegt genug Zeit.",
     "plan": "Trainingsplan",
     "plan_unknown": "Die Einheiten in deinem Plan versteht der Co-Trainer in dieser Spielsprache nicht.",
@@ -239,7 +248,10 @@
     }
   },
   "lineup": {
-    "stars": { "one": "{count} Stern", "other": "{count} Sterne" },
+    "stars": {
+      "one": "{count} Stern",
+      "other": "{count} Sterne"
+    },
     "no_stars": "keine Sterne bekannt",
     "than_stars": "Eignung {ours} statt {theirs} Sterne",
     "than_sharpness": "Spielpraxis {ours} statt {theirs} %",
@@ -256,7 +268,10 @@
     "fine": "Deine Startelf passt. Niemand aus deinem Kader wäre klar besser.",
     "stuck": "Kein Ersatz gefunden für: {players}.",
     "unrated": "Ohne Sterne im Spiel und deshalb nicht verglichen: {players}.",
-    "twice": { "one": "{players} steht mehrfach in der Liste, kann aber nur einen Platz übernehmen.", "other": "{players} stehen mehrfach in der Liste, können aber jeweils nur einen Platz übernehmen." },
+    "twice": {
+      "one": "{players} steht mehrfach in der Liste, kann aber nur einen Platz übernehmen.",
+      "other": "{players} stehen mehrfach in der Liste, können aber jeweils nur einen Platz übernehmen."
+    },
     "basis": "Ein berechneter Vorschlag aus Sternen, Kondition, Spielpraxis, Note und Moral. Verletzte, gesperrte und verliehene Spieler sind ausgenommen."
   },
   "planning": {
@@ -267,13 +282,30 @@
     "cover": "Besetzung",
     "elsewhere": "Auch einsetzbar",
     "count": "{have} von {wanted}",
-    "age": { "one": "{count} Jahr", "other": "{count} Jahre" },
+    "age": {
+      "one": "{count} Jahr",
+      "other": "{count} Jahre"
+    },
     "borrowed": "nur geliehen",
     "basis": "Gewünscht sind zwei Spieler pro Platz in deiner Taktik. Gezählt wird, wer höchstens einen halben Stern hinter den Besten auf der Position liegt. Jeder Spieler zählt nur einmal, auch wenn er mehrere Positionen kann.",
     "ask": "In Claude fragen, wo du verstärken solltest",
     "question": "Auf welchen Positionen ist mein Kader zu dünn besetzt und worauf sollte ich bei Verstärkungen achten?",
-    "candidates": "Kandidaten von anderen Vereinen",
-    "no_candidates": "Neue Spieler und Mitarbeiter kann der Co-Trainer noch nicht vorschlagen. Dafür fehlt ein Weg, der deine Suche im Spiel nicht verändert."
+    "search": "Wonach du suchen solltest",
+    "search_intro": "Der Co-Trainer nennt dir die Werte für die Spielersuche im Spiel, passend zu deiner Taktik. Einstellen und suchen musst du dort selbst.",
+    "search_load": "Suchprofile berechnen",
+    "search_loading": "Lese Rollen und Attribute aus dem Spiel. Das dauert etwa zwölf Sekunden …",
+    "search_missing": "Für einige Rollen deiner Taktik kennt der Co-Trainer die wichtigen Attribute noch nicht.",
+    "search_none": "Für deine Taktik gibt es gerade kein Suchprofil.",
+    "search_place": "Platz in deiner Elf",
+    "search_now": "jetzt {player}",
+    "search_keys": "Das ist entscheidend",
+    "search_match": "Ein Kandidat sollte mindestens {least} von {count} Werten erreichen.",
+    "search_useful": "Das hilft zusätzlich",
+    "search_floor": "{attribute} ab {floor}",
+    "search_in_possession": "mit Ball",
+    "search_out_of_possession": "ohne Ball",
+    "search_basis": "Welche Attribute zählen, sagt das Spiel für die Rolle. Die Zahlen sind Richtwerte des Co-Trainers, abgeleitet von {players}.",
+    "search_no_basis": "Welche Attribute zählen, sagt das Spiel für die Rolle. Für Richtwerte fehlen passende Spieler in deinem Kader."
   },
   "staff": {
     "title": "Mitarbeiter",
@@ -296,8 +328,8 @@
     "failed": "Das ließ sich nicht berechnen: {error}",
     "choose": "Bitte wählen",
     "own": "Aus deinem Verein",
-    "typed": "Anderer Verein: Werte selbst eintragen",
-    "intro": "Wähl einen Trainer aus. Seine Werte holt der Co-Trainer aus dem Spiel. Trainer anderer Vereine kann er noch nicht lesen.",
+    "typed": "Anderer Trainer: Werte selbst angeben",
+    "intro": "Wähl einen Trainer aus. Seine Werte holt der Co-Trainer aus dem Spiel. Trainer anderer Vereine deiner Liga kannst du unten laden. Bei Vereinslosen und anderen Ligen gibst du die Stufen aus dem Profil selbst an, dann ist die Schätzung etwas ungenauer.",
     "newcomer": "Neuer Trainer",
     "leaving": "Dafür geht",
     "nobody": "Niemand",
@@ -306,7 +338,10 @@
     "second_area": "Zweiter Bereich",
     "no_area": "Keiner",
     "best_already": "Deine Trainer sind schon so eingeteilt, wie es am meisten Sterne bringt.",
-    "total": { "one": "Mit dieser Änderung kämst du auf {after} statt {before} Sterne über alle Bereiche:", "other": "Mit diesen Änderungen kämst du auf {after} statt {before} Sterne über alle Bereiche:" },
+    "total": {
+      "one": "Mit dieser Änderung kämst du auf {after} statt {before} Sterne über alle Bereiche:",
+      "other": "Mit diesen Änderungen kämst du auf {after} statt {before} Sterne über alle Bereiche:"
+    },
     "now_trains": "Trainiert künftig {areas}.",
     "now_trains_before": "Trainiert künftig {areas}, bisher {before}.",
     "now_nothing": "Trainiert keinen Bereich mehr.",
@@ -323,7 +358,20 @@
     "gains": "Besser wird: {areas}.",
     "no_gains": "Kein Bereich bekommt mehr Sterne.",
     "losses": "Schlechter wird: {areas}.",
-    "estimate_basis": "Das ist eine Schätzung, das Spiel zeigt dafür keine Vorschau. An 14 Trainern geprüft, lag sie 13-mal genau richtig und einmal einen halben Stern zu hoch. Je Bereich zählt der beste Trainer. Ein zweiter Bereich kostet einen Trainer in beiden Bereichen einen Stern."
+    "estimate_basis": "Das ist eine Schätzung, das Spiel zeigt dafür keine Vorschau. An 14 Trainern geprüft, lag sie 13-mal genau richtig und einmal einen halben Stern zu hoch. Je Bereich zählt der beste Trainer. Ein zweiter Bereich kostet einen Trainer in beiden Bereichen einen Stern.",
+    "level_range": "{level} ({low} bis {high})",
+    "rivals": "Trainer der anderen Vereine deiner Liga",
+    "rivals_load": "Trainer laden",
+    "rivals_loading": "Lade die Mitarbeiter der anderen Vereine. Das dauert etwa zehn Sekunden …",
+    "rivals_area": "Wo brauchst du Verstärkung?",
+    "area_now": "Dort hast du jetzt {stars}.",
+    "area_vacant": "Diesen Bereich trainiert bei dir gerade niemand.",
+    "rival_name": "Trainer",
+    "rival_stars": "Geschätzte Sterne",
+    "rival_job": "Job",
+    "rival_club": "Verein",
+    "rival_contract": "Vertrag bis",
+    "rivals_basis": "Die zehn besten von {total} Mitarbeitern, geschätzt wie oben. Klick auf einen Namen, um ihn mit deinen Trainern zu vergleichen. Ob jemand wechseln würde, zeigt erst das Gespräch im Spiel."
   },
   "areas": {
     "attacking_tactical": "Offensive taktisch",
@@ -383,5 +431,15 @@
     "Physio": "Physiotherapeut",
     "Head of Sports Science": "Chefsportwissenschaftler",
     "Sports Scientist": "Sportwissenschaftler"
+  },
+  "ratings": {
+    "unsuited": "Ungeeignet",
+    "poor": "Mäßig",
+    "fair": "Passabel",
+    "average": "Durchschnitt",
+    "good": "Gut",
+    "very_good": "Sehr gut",
+    "outstanding": "Herausragend",
+    "elite": "Elite"
   }
 }

@@ -436,6 +436,50 @@ function suggestionList(data) {
   ].filter(Boolean);
 }
 
+// For answers that keep the game busy for a while: read only when asked for.
+function onDemand(label, waiting, name, build) {
+  const place = el("div", {});
+  const load = async () => {
+    place.replaceChildren(el("p", { class: "soft" }, waiting));
+    try {
+      place.replaceChildren(...[build(await read(name))].flat());
+    } catch (error) {
+      place.replaceChildren(el("p", {}, t("common.unreadable", { error: error.message })), button());
+    }
+  };
+  const button = () => el("p", {}, el("button", { type: "button", onclick: load }, label));
+  place.append(button());
+  return place;
+}
+
+// What to set in the game's own player search for a place in the tactic.
+function searchProfiles(found, thin) {
+  const missing = Object.keys(found.missing_roles).length ? el("p", {}, t("planning.search_missing")) : null;
+  if (!found.profiles.length) return missing || el("p", {}, t("planning.search_none"));
+  const key = (name) => (name || "").split(" ")[0];
+  const first = Math.max(0, found.profiles.findIndex((profile) => thin.some((entry) => entry.position === key(profile.position_in_possession))));
+  const result = el("div", {});
+  const wanted = (attribute) => el("li", {},
+    attribute.floor === null ? attribute.name : t("planning.search_floor", { attribute: attribute.name, floor: attribute.floor }),
+    attribute.phases.length === 1 ? el("small", {}, ` ${t(`planning.search_${attribute.phases[0]}`)}`) : null);
+  const draw = () => {
+    const profile = found.profiles[Number(select.value)];
+    const [keys, useful] = ["key", "useful"].map((kind) => profile.attributes.filter((attribute) => attribute.importance === kind));
+    result.replaceChildren(...[
+      el("h3", {}, t("planning.search_keys")),
+      el("p", {}, t("planning.search_match", { least: profile.match_at_least, count: keys.length })),
+      el("ul", { class: "keys" }, keys.map(wanted)),
+      useful.length ? el("h3", {}, t("planning.search_useful")) : null,
+      useful.length ? el("ul", { class: "keys" }, useful.map(wanted)) : null,
+      el("p", { class: "soft" }, profile.based_on.length ? t("planning.search_basis", { players: together(profile.based_on) }) : t("planning.search_no_basis")),
+    ].filter(Boolean));
+  };
+  const select = el("select", { onchange: draw }, found.profiles.map((profile, i) => el("option", { value: i, ...(i === first ? { selected: "" } : {}) },
+    `${position(profile.position_in_possession)}, ${t("planning.search_now", { player: show(profile.player) })}`)));
+  draw();
+  return [missing, el("label", {}, t("planning.search_place"), select), result].filter(Boolean);
+}
+
 async function planningView() {
   const depth = await read("planning");
   const thin = (entry) => entry.players.length < entry.wanted;
@@ -452,7 +496,7 @@ async function planningView() {
         entry.elsewhere.length ? el("small", { class: "soft" }, entry.elsewhere.map((player) => player.name).join(", ")) : ""])),
       el("p", { class: "soft" }, t("planning.basis")),
       askButton(t("planning.ask"), t("planning.question"))),
-    card(t("planning.candidates"), el("p", {}, t("planning.no_candidates"))),
+    card(t("planning.search"), el("p", {}, t("planning.search_intro")), onDemand(t("planning.search_load"), t("planning.search_loading"), "profiles", (found) => searchProfiles(found, rows.filter(thin)))),
   ];
 }
 
@@ -485,21 +529,28 @@ async function staffView() {
 const areaName = (key) => term("areas", key);
 const COACHING = ["attacking", "defending", "possession", "tactical", "technical", "tactical_knowledge", "goalkeeping", "fitness", "set_pieces", "determination", "authority", "motivating"];
 
+// The numbers behind the game's words for staff attributes.
+const RATINGS = { unsuited: [1, 3], poor: [4, 6], fair: [7, 9], average: [10, 11], good: [12, 14], very_good: [15, 17], outstanding: [18, 19], elite: [20, 20] };
+const rating = (name, value) => `${term("ratings", name)} (${value})`;
+
 // The game has no preview for this, so the server estimates it from the coach's attributes.
 function newCoach(training, people) {
   const coaches = new Map(training.areas.flatMap((area) => area.coaches.map((coach) => [coach.id, coach.name])));
   const result = el("div", {}, coachTable(training.areas));
   const option = (value, text) => el("option", { value }, text);
   const areas = () => Object.entries(texts.areas).map(([key, name]) => option(key, name));
-  const numbers = Object.fromEntries(COACHING.map((key) => [key, el("input", { type: "number", name: key, min: 1, max: 20, required: "", inputmode: "numeric" })]));
+  const numbers = Object.fromEntries(COACHING.map((key) => [key, el("select", { required: "" }, option("", EMPTY), Object.entries(RATINGS).map(([name, [low, high]]) => option(Math.round((low + high) / 2), low === high ? rating(name, low) : t("coaching.level_range", { level: term("ratings", name), low, high }))))]));
+  const candidates = new Map();
   const known = people.filter((person) => !coaches.has(person.id) && COACHING.every((key) => typeof person.attributes[key] === "number"))
     .sort((a, b) => a.name.localeCompare(b.name, texts.locale));
   const typed = el("div", { class: "numbers", hidden: "" }, COACHING.map((key) => el("label", {}, term("attributes", key), numbers[key])));
   let asked = 0;
   const compare = async () => {
     const mine = ++asked;
-    if (!form.checkValidity()) return result.replaceChildren(coachTable(training.areas));
-    const query = new URLSearchParams([...new FormData(form)].filter(([, value]) => value));
+    if (!newcomer.value || (newcomer.value === "typed" && !COACHING.every((key) => numbers[key].value))) return result.replaceChildren(coachTable(training.areas));
+    const person = candidates.get(newcomer.value);
+    const values = COACHING.map((key) => [key, person ? person.attributes[key] : numbers[key].value]);
+    const query = new URLSearchParams([...values, ...[...new FormData(form)].filter(([, value]) => value)]);
     result.replaceChildren(el("p", { class: "soft" }, t("coaching.calculating")));
     let content;
     try {
@@ -513,11 +564,18 @@ function newCoach(training, people) {
     // A later choice may have overtaken this answer.
     if (mine === asked) result.replaceChildren(...content);
   };
-  const newcomer = el("select", { onchange: () => {
-    const person = known.find((entry) => String(entry.id) === newcomer.value);
-    for (const key of COACHING) numbers[key].value = person ? person.attributes[key] : "";
-    typed.hidden = newcomer.value !== "typed";
-  } }, option("", t("coaching.choose")), el("optgroup", { label: t("coaching.own") }, known.map((person) => option(person.id, `${person.name}, ${show(person.job)}`))), option("typed", t("coaching.typed")));
+  const offer = (label, group) => el("optgroup", { label }, group.map((person) => {
+    candidates.set(String(person.id), person);
+    return option(person.id, `${person.name}, ${show(person.job)}`);
+  }));
+  const typing = option("typed", t("coaching.typed"));
+  const newcomer = el("select", { onchange: () => { typed.hidden = newcomer.value !== "typed"; } }, option("", t("coaching.choose")), offer(t("coaching.own"), known), typing);
+  const choose = (person) => {
+    newcomer.value = person.id;
+    typed.hidden = true;
+    compare();
+    form.scrollIntoView({ behavior: "smooth" });
+  };
   const form = el("form", { class: "newcoach", onchange: compare, onsubmit: (event) => event.preventDefault() },
     el("p", {}, t("coaching.intro")),
     el("div", { class: "choices" },
@@ -526,7 +584,35 @@ function newCoach(training, people) {
       el("label", {}, t("coaching.area"), el("select", { name: "area" }, option("", t("coaching.best_area")), areas())),
       el("label", {}, t("coaching.second_area"), el("select", { name: "area" }, option("", t("coaching.no_area")), areas()))),
     typed);
-  return [form, result];
+  return [form, result, otherClubs(training, (staff) => {
+    const clubs = Map.groupBy(staff, (person) => show(person.club));
+    typing.before(...[...clubs].sort(([a], [b]) => a.localeCompare(b, texts.locale)).map(([club, group]) => offer(club, group.sort((a, b) => a.name.localeCompare(b.name, texts.locale)))));
+  }, choose)];
+}
+
+// Reading all the other clubs takes the game about ten seconds, so only on request.
+function otherClubs(training, loaded, choose) {
+  const now = new Map(training.areas.map((area) => [area.category, area.stars]));
+  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "rivals", ({ staff }) => {
+    loaded(staff);
+    const list = el("div", {});
+    const draw = () => {
+      const [wanted, present] = [select.value, now.get(select.value)];
+      const best = [...staff].sort((a, b) => b.stars[wanted] - a.stars[wanted] || a.name.localeCompare(b.name, texts.locale)).slice(0, 10);
+      list.replaceChildren(
+        el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) })),
+        table(["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), best.map((person) => [
+          el("button", { type: "button", class: "plain", onclick: () => choose(person) }, person.name),
+          el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted])),
+          show(person.job), show(person.club), day(person.contract_ends)])),
+        el("p", { class: "soft" }, t("coaching.rivals_basis", { total: staff.length })));
+    };
+    // The weakest area first: that's where a new coach helps most.
+    const weakest = [...training.areas].sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0))[0].category;
+    const select = el("select", { onchange: draw }, Object.entries(texts.areas).map(([key, name]) => el("option", { value: key, ...(key === weakest ? { selected: "" } : {}) }, name)));
+    draw();
+    return [el("label", {}, t("coaching.rivals_area"), select), list];
+  }));
 }
 
 const areaNames = (areas) => together(areas.map(areaName));
@@ -585,7 +671,7 @@ function jobView(job, people) {
     listed.length ? table([t("staff.person"), t("staff.job"), t("staff.mean"), ...names], listed.map(({ person, holds, mean }) => [
       show(person.name), holds ? el("span", { class: "tag good" }, show(person.job)) : show(person.job),
       el("strong", {}, mean === null ? EMPTY : mean.toLocaleString(texts.locale, { maximumFractionDigits: 1 })),
-      ...job.attributes.map((key) => (typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, `${person.attributes[key]}`) : EMPTY))])) : el("p", {}, t("staff.no_values")),
+      ...job.attributes.map((key) => (typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, rating(person.levels[key], person.attributes[key])) : EMPTY))])) : el("p", {}, t("staff.no_values")),
     el("p", { class: "soft" }, t("staff.basis")),
     askButton(t("staff.ask"), t("staff.question", { job: jobName(job) })),
   ];

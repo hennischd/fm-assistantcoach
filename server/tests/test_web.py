@@ -146,7 +146,12 @@ def test_hands_a_new_coach_to_the_estimate(page, monkeypatch):
     assert page("/api/new-coach?attacking=x")[0] == page("/api/new-coach?area=nowhere")[0] == 400
 
 
-def test_asks_for_candidates_only_in_a_known_area(page, monkeypatch):
-    monkeypatch.setattr(web.coaching, "candidates", lambda bridge, area: {"area": area})
-    assert json.loads(page("/api/candidates?area=fitness")[1]) == {"area": "fitness"}
-    assert page("/api/candidates")[0] == page("/api/candidates?area=nowhere")[0] == 400
+def test_rates_the_coaches_of_other_clubs(page, monkeypatch):
+    values = dict.fromkeys(web.staff.ATTRIBUTES, 20)
+    monkeypatch.setattr(web.staff, "division_staff", lambda bridge: {"staff": [
+        {"id": 1, "job_type": 2, "attributes": values},
+        {"id": 2, "job_type": 2, "attributes": dict.fromkeys(values)},  # a doctor: the game shows no attributes
+        {"id": 3, "job_type": web.staff.MANAGER, "attributes": values}]})
+    coaches = json.loads(page("/api/rivals")[1])["staff"]
+    assert [coach["id"] for coach in coaches] == [1]
+    assert coaches[0]["stars"] == dict.fromkeys(web.coaching.AREAS, 5)

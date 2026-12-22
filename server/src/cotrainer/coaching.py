@@ -186,6 +186,14 @@ def _stars(value: dict[str, Any] | None) -> float | None:
     return (high - 10) / 2 if high and high > 10 else None
 
 
+def expected_stars(attributes: dict[str, int | None]) -> dict[str, float] | None:
+    """Our estimate for each area coached alone, None if the game shows too few attributes for it."""
+    try:
+        return {area: _estimate(attributes, area) for area in AREAS}
+    except BridgeError:
+        return None
+
+
 def _estimate(attributes: dict[str, int], area: str) -> float:
     """Our own approximation, not the game's: fitted to 14 coaches with one area each in FM 27.2.1. It met 13 exactly and
     was half a star too high for one."""
