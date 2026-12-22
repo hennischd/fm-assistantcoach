@@ -5,15 +5,15 @@ wird die Funktion, kein Code (siehe [NOTICE](../NOTICE.md)).
 
 | Stand | Bedeutung | Anzahl |
 |---|---|---|
-| bekannt | MCPFM liest dieselben Daten schon so, oder wir berechnen sie aus solchen | 50 |
-| teilweise | geht, aber mit weniger Umfang als bei FMCP 27 | 19 |
-| zu prüfen | das Spiel zeigt es an, den Namen der Eigenschaft müssen wir noch finden | 22 |
+| bekannt | MCPFM liest dieselben Daten schon so, oder wir berechnen sie aus solchen | 52 |
+| teilweise | geht, aber mit weniger Umfang als bei FMCP 27 | 20 |
+| zu prüfen | das Spiel zeigt es an, den Namen der Eigenschaft müssen wir noch finden | 19 |
 
 Alle Einstufungen beruhen auf dem Lesen des Codes von MCPFM und FMCP 27. Im Spiel bestätigt (FM 27.2.1, Mac) sind bisher `fm_status`,
 `fm_get_managed_squad`, `fm_get_managed_tactics` (samt Positionen und Rollen), `fm_find_fixtures` (als `fm_get_matches`, eigene
 Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_training`, `fm_get_player_status`,
-`fm_get_player_injury_status`, `fm_get_player_morale`, `fm_get_squad_happiness`, `fm_get_player_playing_time` und
-`fm_get_player_bans`.
+`fm_get_player_injury_status`, `fm_get_player_morale`, `fm_get_squad_happiness`, `fm_get_player_playing_time`,
+`fm_get_player_bans`, `fm_get_club_staff`, `fm_get_staff` und `fm_find_staff`.
 
 ## Stufe 0: Prototyp
 
@@ -53,7 +53,7 @@ Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_tr
 | `fm_get_player_individual_training` | bekannt | Fokus, Intensität, Note, Belastung |
 | `fm_get_player_status` | bekannt | Statussymbole des Spielers |
 | `fm_get_player_injury_status` | bekannt | Verletzung und Risiko |
-| `fm_get_player_injury_return_estimates` | zu prüfen |  |
+| `fm_get_player_injury_return_estimates` | teilweise | kürzeste erwartete Ausfallzeit; ob ab Verletzung oder ab heute, ist offen |
 | `fm_get_player_morale` | bekannt |  |
 | `fm_get_squad_happiness` | bekannt | je Spieler über `fm_get_player_happiness` |
 | `fm_get_player_concern_history` | zu prüfen |  |
@@ -74,10 +74,10 @@ Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_tr
 | `fm_get_contract_wage_steps` | zu prüfen |  |
 | `fm_get_loan_contract` | teilweise | Leihverein und Ende |
 | `fm_get_managed_player_contract_expiry` | bekannt |  |
-| `fm_get_managed_shortlists` | bekannt |  |
+| `fm_get_managed_shortlists` | bekannt | zurzeit gesperrt, liegt in der Spielersuche |
 | `fm_get_player_assessments` | bekannt | Scoutberichte und Sterne |
-| `fm_query_save_players` | teilweise | über die Spielersuche; Filter stellt man im Spiel ein, wir lesen die Treffer |
-| `fm_find_save_players` | teilweise | eigener Kader, Ligateams, Listen; weltweit nur über das Suchfeld |
+| `fm_query_save_players` | teilweise | über die Spielersuche, zurzeit gesperrt (siehe „Mitarbeiter vergleichen“) |
+| `fm_find_save_players` | teilweise | eigener Kader und Ligateams; Listen zurzeit gesperrt, weltweit nur über das Suchfeld |
 | `fm_find_players` | teilweise | wie oben |
 | `fm_query_transfer_offers` | zu prüfen |  |
 | `fm_report_simultaneous_bench_cover` | bekannt | von uns berechnet aus Aufstellung und Positionen |
@@ -87,9 +87,11 @@ Spiele), `fm_get_match`, `fm_get_managed_training`, `fm_get_player_individual_tr
 Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für meine Mitarbeiter?
 
 - Eigene Mitarbeiter mit Aufgabe, Vertrag und sichtbaren Attributen lesen (`fm_get_club_staff`, aus Stufe 5 vorgezogen).
-- Kandidaten: gesperrt. Merkliste und Mitarbeitersuche liegen in `HumanPersonSearch`. Sie waren lesbar, aber nach
-  Abfragen mit verschiedenen Typen zeigte die Mitarbeitersuche im Spiel Spieler statt Mitarbeiter. Der Server liest diese
-  Listen deshalb nicht, bis es einen Weg gibt, der im Spiel nichts verstellt. Das betrifft auch die Spielersuche.
+- Kandidaten: `fm_find_coaches` sucht Trainer für einen Trainingsbereich, auch mit Zielsternen. Gelesen werden die Vereine
+  der eigenen Liga und die Mitarbeitersuche samt Vereinslosen. Im Spiel geprüft: 5485 Leute in knapp einer Minute, Team,
+  Aufstellung und Suche blieben unverändert.
+- Die Mitarbeitersuche (`HumanPersonSearch`) wird nur mit `Type:2` gelesen. Nach Abfragen mit verschiedenen Typen zeigte sie
+  im Spiel Spieler statt Mitarbeiter. Andere Typen sind deshalb gesperrt, und damit auch die Spielersuche und die Merkliste.
 
 ## Stufe 4: Liga und Gegner
 
@@ -129,11 +131,11 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
 | `fm_get_club_staff` | bekannt |  |
 | `fm_get_staff` | bekannt |  |
 | `fm_query_club_staff` | bekannt | von uns gefiltert |
-| `fm_query_club_staff_contracts` | zu prüfen |  |
-| `fm_query_club_staff_wages` | zu prüfen |  |
+| `fm_query_club_staff_contracts` | bekannt | Vertragsende je Mitarbeiter, in `fm_get_club_staff` |
+| `fm_query_club_staff_wages` | bekannt | Gehalt je Mitarbeiter, in `fm_get_club_staff` |
 | `fm_get_club_staff_responsibilities` | zu prüfen |  |
 | `fm_get_club_current_staff_responsibilities` | zu prüfen |  |
-| `fm_find_staff` | teilweise | eigener Verein; weltweit nur über das Suchfeld |
+| `fm_find_staff` | teilweise | eigener Verein, eigene Liga und die Mitarbeitersuche, so wie sie im Spiel gefiltert ist |
 | `fm_find_clubs` | teilweise | Ligateams; weltweit nur über das Suchfeld |
 | `fm_find_national_teams` | teilweise | nur über das Suchfeld |
 | `fm_get_club_facilities` | zu prüfen |  |
