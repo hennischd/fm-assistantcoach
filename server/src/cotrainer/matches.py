@@ -126,7 +126,8 @@ def _players(bridge: Bridge, index: int, home: bool, lineup: dict[int, dict[str,
             "id": person.get("Player.UniqueId"),
             "name": person.get("Player.Name"),
             "rating": values.rating(line.get("TotalRating")),
-            **lineup.get(place, {}),
+            # The game keeps positions and roles for the user's starters only.
+            **({"started": place in lineup, **lineup.get(place, {})} if lineup else {}),
             **{field: _number(line.get(path)) for field, path in _PLAYER_STATS.items()},
         })
     return players

@@ -9,8 +9,9 @@ wird die Funktion, kein Code (siehe [NOTICE](../NOTICE.md)).
 | teilweise | geht, aber mit weniger Umfang als bei FMCP 27 | 19 |
 | zu prüfen | das Spiel zeigt es an, den Namen der Eigenschaft müssen wir noch finden | 24 |
 
-Alle Einstufungen beruhen auf dem Lesen des Codes von MCPFM und FMCP 27. Im Spiel bestätigt (FM 27.2.1, Mac) sind bisher `fm_status` und
-`fm_get_managed_squad`.
+Alle Einstufungen beruhen auf dem Lesen des Codes von MCPFM und FMCP 27. Im Spiel bestätigt (FM 27.2.1, Mac) sind bisher `fm_status`,
+`fm_get_managed_squad`, `fm_get_managed_tactics` (samt Positionen und Rollen), `fm_find_fixtures` (als `fm_get_matches`, eigene
+Spiele) und `fm_get_match`.
 
 ## Stufe 0: Prototyp
 

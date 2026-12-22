@@ -216,7 +216,8 @@ def season(q):
     if q["props"] == ["PlayerMatchStats"]:
         return 200, row({"PlayerMatchStats": [
             {"player": {"index": 5}, "DistanceRan": 11.4291, "TotalRating": 6.630000114, "Goals": 0},
-            {"player": {"index": 6}, "DistanceRan": 0}]})
+            {"player": {"index": 6}, "DistanceRan": 0},
+            {"player": {"index": 7}, "DistanceRan": 2.5}]})
     assert q["props"] == ["PastMatchPlayerTacticData"]
     role = 4503599627370496 if "InPossession:true" in q["ctx"] else 32
     return 200, row({"PastMatchPlayerTacticData": [{"PlayerIndex": 5, "Position": 4, "PositionRole": role}]})
@@ -241,7 +242,7 @@ def test_match_in_depth(fake):
     result = matches.match(bridge, 0)
     assert result["team_stats"] == {"TotalShots": 15, "AverageRatingFloat": 6.67}
     assert result["opponent_stats"]["TotalShots"] == 17
-    assert len(result["players"]) == 1
+    assert [player["started"] for player in result["players"]] == [True, False]
     player = result["players"][0]
     assert (player["id"], player["name"], player["rating"], player["distance_km"]) == (50, "Away", 6.63, 11.43)
     assert (player["position_in_possession"], player["role_out_of_possession"]) == ("DR", "FullBack")

@@ -49,7 +49,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_get_match(match_index: int) -> dict[str, Any]:
         """One played match in depth: both teams' statistics and every player who took part with rating, numbers and, for
-        the user's starters, position and role in both phases. match_index comes from fm_get_matches."""
+        the user's starters, position and role in both phases (started is false for substitutes). match_index comes from fm_get_matches."""
         return matches.match(bridge, match_index)
 
     @server.tool()
