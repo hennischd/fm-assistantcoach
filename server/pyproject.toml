@@ -7,6 +7,7 @@ dependencies = ["mcp>=2.4,<3"]
 
 [project.scripts]
 fm-cotrainer = "cotrainer.server:main"
+fm-cotrainer-page = "cotrainer.web:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]

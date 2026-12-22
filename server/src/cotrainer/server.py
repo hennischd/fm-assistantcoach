@@ -4,7 +4,7 @@ from typing import Any
 
 from mcp.server import MCPServer
 
-from . import coaching, condition, game, history, matches, staff, tactics, training
+from . import coaching, condition, game, history, matches, patches, profile, staff, tactics, training, workload
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -128,6 +128,36 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         for one area: always say so.
         """
         return coaching.with_new_coach(bridge, attributes, areas, leaving_coach_id)
+
+    @server.tool()
+    def fm_check_workload() -> dict[str, Any]:
+        """Who of the user's players needs a rest or match practice, with reasons, the days between the next matches, and
+        whether the training plan leaves room to recover around them.
+
+        level: "rest", "ease" (halve intensity or spare them), "watch", "match_practice". Players who don't stand out are
+        left out. limits are the co-trainer's own guide values, not the game's: say so when you rely on them. plan is null
+        if the session names are in a language this tool doesn't know.
+        """
+        return workload.workload_check(bridge)
+
+    @server.tool()
+    def fm_check_patches(since: str | None = None) -> dict[str, Any]:
+        """Which changes of the game's updates touch the user's current tactic, and what to look at. since: the version
+        the tactic last worked on ("27.1.1"), to leave out older changes.
+
+        change is what Sports Interactive announced, check is only the co-trainer's reading of it. newer_than_known: the
+        game has an update this tool doesn't know, so look up its change list.
+        """
+        return patches.patch_check(bridge, since)
+
+    @server.tool()
+    def fm_get_search_profiles() -> dict[str, Any]:
+        """For each place in the user's tactic, the attributes to look for in the game's player search with lowest values.
+
+        The values are guide values: how good the user's own best players for that place are. The user enters them in the
+        game's search. missing_roles: roles whose key attributes haven't been read from the game yet, so no profile.
+        """
+        return profile.search_profiles(bridge)
 
     return server
 

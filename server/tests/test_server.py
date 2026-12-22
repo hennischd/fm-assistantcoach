@@ -143,7 +143,8 @@ def test_tools_over_mcp(fake):
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match",
         "fm_get_managed_training", "fm_get_squad_condition", "fm_get_player_development",
         "fm_get_player_happiness", "fm_get_player_changes", "fm_get_club_staff", "fm_get_staff_key_attributes",
-        "fm_get_training_stars", "fm_estimate_new_coach", "fm_suggest_coach_assignments"}
+        "fm_get_training_stars", "fm_estimate_new_coach", "fm_suggest_coach_assignments",
+        "fm_check_workload", "fm_check_patches", "fm_get_search_profiles"}
     assert not result.is_error
 
 
