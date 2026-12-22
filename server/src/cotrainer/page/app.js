@@ -149,10 +149,17 @@ async function squadView() {
   ];
 }
 
+// The game gives attribute names in its own language, the number is the same in all of them.
+const skills = new Map();
+function skill(item) {
+  skills.set(item.name, item.attribute_id);
+  return term("player_attributes", item.attribute_id) || show(item.name);
+}
+
 function attribute(item) {
   const value = parseInt(item.value, 10);
   const change = Math.sign(item.improvement_level || 0);
-  return el("li", {}, show(item.name),
+  return el("li", {}, skill(item),
     change ? el("span", { class: change > 0 ? "up" : "down", role: "img", "aria-label": t(change > 0 ? "development.is_better" : "development.is_worse") }) : null,
     el("b", { class: value >= 15 ? "good" : value >= 10 ? "fair" : value < 7 ? "faint" : "" }, show(item.value)));
 }
@@ -169,7 +176,7 @@ async function history(player) {
     el("h3", {}, t("development.history_since", { since: day(since) })),
     el("ul", { class: "changes" }, changes.map((change) => {
       const step = change.to - change.from;
-      return el("li", {}, el("b", { class: step > 0 ? "good" : "low" }, `${step > 0 ? "+" : "−"}${Math.abs(step)}`), el("strong", {}, change.attribute), el("span", {}, t("development.step", change)), el("small", {}, t("development.noticed", { date: day(change.date) })));
+      return el("li", {}, el("b", { class: step > 0 ? "good" : "low" }, `${step > 0 ? "+" : "−"}${Math.abs(step)}`), el("strong", {}, skill({ name: change.attribute, attribute_id: skills.get(change.attribute) })), el("span", {}, t("development.step", change)), el("small", {}, t("development.noticed", { date: day(change.date) })));
     }))];
 }
 
@@ -460,7 +467,7 @@ function searchProfiles(found, thin) {
   const first = Math.max(0, found.profiles.findIndex((profile) => thin.some((entry) => entry.position === key(profile.position_in_possession))));
   const result = el("div", {});
   const wanted = (attribute) => el("li", {},
-    attribute.floor === null ? attribute.name : t("planning.search_floor", { attribute: attribute.name, floor: attribute.floor }),
+    attribute.floor === null ? skill(attribute) : t("planning.search_floor", { attribute: skill(attribute), floor: attribute.floor }),
     attribute.phases.length === 1 ? el("small", {}, ` ${t(`planning.search_${attribute.phases[0]}`)}`) : null);
   const draw = () => {
     const profile = found.profiles[Number(select.value)];
