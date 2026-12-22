@@ -205,8 +205,8 @@ class Codex:
         inside = sorted(Path(found).parent.glob("node_modules/@openai/**/codex.exe")) if found else []
         name = "codex.exe" if os.name == "nt" else "codex"
         for path in (*inside, Path.home() / ".local/bin" / name, Path("/opt/homebrew/bin/codex"), Path("/usr/local/bin/codex"),
-                     *(folder / f"{app}.app/Contents/Resources/codex" for folder in (Path("/Applications"), Path.home() / "Applications")
-                       for app in ("Codex", "ChatGPT"))):
+                     *(folder / f"{app}.app/Contents/Resources" / place for folder in (Path("/Applications"), Path.home() / "Applications")
+                       for app in ("ChatGPT", "Codex") for place in ("codex-cli/bin/codex", "codex"))):
             if path.is_file():
                 return str(path)
         raise ChatError("missing")

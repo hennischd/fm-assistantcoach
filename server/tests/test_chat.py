@@ -313,3 +313,14 @@ def test_says_how_other_programs_start_the_tools(post, codex, monkeypatch):
     assert status == 200 and given["found"] == {"claude": True, "codex": True}
     assert given["command"] == "/tools/uv" and given["args"][-1] == "fm-cotrainer"
     assert (chat.Path(given["args"][2]) / "pyproject.toml").is_file()
+
+
+@pytest.mark.skipif(assistants.os.name == "nt", reason="only the Mac app brings Codex along")
+def test_finds_the_codex_of_the_chatgpt_app(tmp_path, monkeypatch):
+    program = tmp_path / "Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+    program.parent.mkdir(parents=True)
+    program.touch()
+    monkeypatch.setattr(assistants.shutil, "which", lambda name: None)
+    monkeypatch.setattr(assistants.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(assistants.Path, "is_file", lambda path: path == program)
+    assert assistants.Codex().program() == str(program)

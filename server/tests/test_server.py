@@ -617,3 +617,13 @@ def test_best_assignment(fake):
     areas = {area["category"]: area for area in result["areas"]}
     assert (areas["attacking_tactical"]["stars_before"], areas["attacking_tactical"]["stars"]) == (3.5, 2.0)
     assert (areas["defending_tactical"]["stars_before"], areas["defending_tactical"]["stars"]) == (None, 4.5)
+
+
+def test_the_assistant_learns_why_the_game_does_not_answer():
+    async def ask():
+        async with Client(create_server(Bridge("http://localhost:1"))) as client:
+            return await client.call_tool("fm_status", {})
+
+    result = asyncio.run(ask())
+    assert result.is_error
+    assert "Is Football Manager 27 running" in result.content[0].text
