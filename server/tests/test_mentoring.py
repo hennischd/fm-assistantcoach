@@ -59,8 +59,8 @@ def test_limits(squad):
     assert all("Lent" not in names(group) for group in only_own)
 
 
-def test_someone_who_hardly_plays_pulls_less():
-    mentor = {"standing_value": 7500, "example": 5, "social_value": 0, "appearances": 200}
-    young = {"standing_value": 0, "example": 2, "social_value": 0}
+def test_pull_by_standing_and_social_group():
+    mentor, young = {"standing_value": 7500, "example": 5, "social_value": 0}, {"standing_value": 0, "example": 2, "social_value": 0}
     assert mentoring._gain(mentor, young) == 2
-    assert mentoring._gain(mentor | {"appearances": 10}, young) == 1
+    assert mentoring._gain(mentor | {"social_value": 1}, young) == 1
+    assert mentoring._gain(mentor | {"social_value": 1, "standing_value": 9000}, young) == 3
