@@ -121,7 +121,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_find_coaches(area: str, target_stars: float | None = None, limit: int = 10) -> dict[str, Any]:
         """Candidates for one training area (names as in fm_get_training_stars), for wishes like "goalkeeping training to
-        5 stars": give that as target_stars. They are staff of the other clubs in the user's division, best first.
+        5 stars": give that as target_stars. For "who improves tactical defending" leave it out: then half a star more
+        than now is the target. An area at 5 stars can't get better, another coach only eases its workload.
+        They are staff of the other clubs in the user's division, best first. needed names what the area's stars hang on.
 
         reaching counts who meets the target. If it's 0, the candidates are the best there are: say so and with how many
         stars. Stars are our own estimate for coaching this area alone, usually within half a star: say that too.

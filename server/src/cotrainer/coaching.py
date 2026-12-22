@@ -81,16 +81,20 @@ def with_new_coach(
 
 
 def candidates(bridge: Bridge, area: str, target: float | None = None, limit: int = 10) -> dict[str, Any]:
-    """Who of the other clubs in the division would give an area the most stars, by our estimate. With a target only
-    those who reach it, or the best there are if nobody does."""
+    """Who of the other clubs in the division would give an area the most stars, by our estimate: those who
+    reach the target, half a star more than now unless given, or the best there are if nobody does."""
     _known(area)
     now = next(entry["stars"] for entry in training_stars(bridge)["areas"] if entry["category"] == area)
-    return {"estimate": True, "category": area, "stars_now": now} | suited(division_staff(bridge)["staff"], area, target, limit)
+    if target is None:
+        target = min((now or 0) + 0.5, 5)
+    chosen = suited(division_staff(bridge)["staff"], area, target, limit)
+    return {"estimate": True, "category": area, "stars_now": now} | chosen
 
 
 def suited(staff: list[dict[str, Any]], area: str, target: float | None = None, limit: int = 10) -> dict[str, Any]:
     """The choice candidates() makes, from people already read. Managers are left out: they'd hardly come for one area."""
     _known(area)
+    needed = _needed(area)
     found = []
     for someone in staff:
         if someone["job_type"] == MANAGER:
@@ -100,11 +104,20 @@ def suited(staff: list[dict[str, Any]], area: str, target: float | None = None, 
         except BridgeError:  # the game shows no attributes for directors or doctors
             continue
         found.append((exact, {name: someone[name] for name in ("id", "name", "age", "club", "job", "contract_ends")}
-                      | {"stars": _rounded(exact)}))
+                      | {"stars": _rounded(exact)}
+                      | {key: {name: someone[key][name] for name in needed} for key in ("attributes", "levels")}))
     found.sort(key=lambda one: -one[0])
     best = [person for _, person in found]
     reaching = [person for person in best if target is not None and person["stars"] >= target]
-    return {"target": target, "reaching": len(reaching) if target is not None else None, "candidates": (reaching or best)[:limit]}
+    return {
+        "needed": needed, "target": target, "reaching": len(reaching) if target is not None else None,
+        "candidates": (reaching or best)[:limit]}
+
+
+def _needed(area: str) -> list[str]:
+    """The attributes an area's stars hang on in our estimate, the one that counts most first."""
+    _, main, second = AREAS[area]
+    return list(dict.fromkeys([main, "determination", "authority", "motivating", second]))
 
 
 def _known(area: str) -> None:
@@ -209,8 +222,8 @@ def _rounded(halves: float) -> float:
 
 
 def _halves(attributes: dict[str, int], area: str) -> float:
-    """Half stars before rounding. Our own approximation, not the game's: fitted to 14 coaches with one area each in FM 27.2.1. It met 13 exactly and
-    was half a star too high for one."""
+    """Half stars before rounding. Our own approximation, not the game's: fitted to 14 coaches with one area each in
+    FM 27.2.1. It met 13 exactly and was half a star too high for one."""
     _, main, second = AREAS[area]
     needed = [main, second, "determination", "authority", "motivating"]
     missing = [name for name in dict.fromkeys(needed) if not isinstance(attributes.get(name), int)]
