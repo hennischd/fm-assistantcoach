@@ -7,7 +7,7 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 
 | | macOS (Apple Silicon) | Windows |
 |---|---|---|
-| Plugin | im Spiel noch ungetestet | im Spiel ungetestet, kein Testgerät vorhanden |
+| Plugin | baut gegen FM 27.2.1, im Spiel noch ungetestet | im Spiel ungetestet, kein Testgerät vorhanden |
 | Server | automatische Tests | automatische Tests |
 
 ## Aufbau

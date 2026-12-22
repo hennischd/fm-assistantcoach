@@ -48,6 +48,13 @@ namespace BepInEx.Unity.IL2CPP
     }
 }
 
+// UnityEngine.CoreModule really has these, without usable constructors (see NullableAttributes.cs in the plugin).
+namespace System.Runtime.CompilerServices
+{
+    public sealed class NullableAttribute { private NullableAttribute() { } }
+    public sealed class NullableContextAttribute { private NullableContextAttribute() { } }
+}
+
 namespace UnityEngine
 {
     public class MonoBehaviour(IntPtr pointer) : Il2CppSystem.Object(pointer);
