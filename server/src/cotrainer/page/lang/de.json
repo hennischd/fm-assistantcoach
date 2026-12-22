@@ -355,7 +355,7 @@
     "column_coaches": "Trainer",
     "vacant": "nicht besetzt",
     "workload_before": "{now}, bisher {before}",
-    "estimated": "Geschätzt mit dem neuen Trainer für {areas}",
+    "estimated": "Geschätzt mit {name} für {areas}",
     "gains": "Besser wird: {areas}.",
     "no_gains": "Kein Bereich bekommt mehr Sterne.",
     "losses": "Schlechter wird: {areas}.",

@@ -570,7 +570,7 @@ function newCoach(training, people) {
       const response = await fetch(`/api/new-coach?${query}`);
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
-      content = estimated(body);
+      content = estimated(body, person ? person.name : t("coaching.newcomer"));
     } catch (error) {
       content = [el("p", {}, t("coaching.failed", { error: error.message }))];
     }
@@ -659,7 +659,7 @@ function assignment(best) {
   ];
 }
 
-function coachTable(areas) {
+function coachTable(areas, newcomer) {
   const change = (area) => (area.stars ?? 0) - (area.stars_before ?? 0);
   const rating = (value) => (value === null ? t("coaching.vacant") : stars(value));
   const workload = (key) => (key ? term("workloads", key) : EMPTY);
@@ -669,17 +669,17 @@ function coachTable(areas) {
     ...(compared ? [rating(area.stars_before)] : []),
     el("span", compared && change(area) ? { class: `tag ${change(area) > 0 ? "good" : "low"}` } : {}, rating(area.stars)),
     "workload_before" in area && area.workload_before !== area.workload ? t("coaching.workload_before", { now: workload(area.workload), before: area.workload_before ? workload(area.workload_before) : t("coaching.vacant") }) : workload(area.workload),
-    area.coaches.map((coach) => `${coach.id === null ? t("coaching.newcomer") : coach.name} (${coach.stars === null ? EMPTY : decimal(coach.stars)})`).join(", ") || EMPTY]));
+    area.coaches.map((coach) => `${coach.id === null ? newcomer : coach.name} (${coach.stars === null ? EMPTY : decimal(coach.stars)})`).join(", ") || EMPTY]));
 }
 
-function estimated(answer) {
+function estimated(answer, name) {
   const names = (areas) => areas.map((area) => areaName(area.category)).join(", ");
   const gains = answer.areas.filter((area) => (area.stars ?? 0) > (area.stars_before ?? 0));
   const losses = answer.areas.filter((area) => (area.stars ?? 0) < (area.stars_before ?? 0));
   return [
-    el("h3", {}, t("coaching.estimated", { areas: areaNames(answer.new_coach.areas) })),
+    el("h3", {}, t("coaching.estimated", { name, areas: areaNames(answer.new_coach.areas) })),
     el("p", {}, [gains.length ? t("coaching.gains", { areas: names(gains) }) : t("coaching.no_gains"), losses.length ? t("coaching.losses", { areas: names(losses) }) : null].filter(Boolean).join(" ")),
-    coachTable(answer.areas),
+    coachTable(answer.areas, name),
     el("p", { class: "soft" }, t("coaching.estimate_basis")),
   ];
 }

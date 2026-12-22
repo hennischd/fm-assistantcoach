@@ -355,7 +355,7 @@
     "column_coaches": "Coaches",
     "vacant": "vacant",
     "workload_before": "{now}, until now {before}",
-    "estimated": "Estimate with the new coach for {areas}",
+    "estimated": "Estimate with {name} for {areas}",
     "gains": "Gets better: {areas}.",
     "no_gains": "No area gains stars.",
     "losses": "Gets worse: {areas}.",
