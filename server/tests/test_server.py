@@ -457,7 +457,8 @@ def test_history_compares_game_dates(fake, tmp_path, monkeypatch):
             return 200, row({"Name": "H D", "Club.Name": "1. FC Köln", "Team.Name": "1. FC Köln"})
         values = {"AttributeMinValue": now["finishing"], "AttributeMaxValue": now["finishing"]}
         return 200, {"items": [row({"UniqueId": 7, "AttributesTechnical": [
-            {"AttributeTypeInfo": {"Name": "Abschluss"}, "AttributeValues": values}]})]}
+            {"AttributeTypeInfo": {"Name": "Abschluss"}, "AttributeValues": values}],
+            "AttributesGoalkeeping": [{"AttributeTypeInfo": {"Name": "Abschluss"}, "AttributeValues": values}]})]}
 
     answers["/status"] = lambda q: (200, {})
     answers["/get"] = get
