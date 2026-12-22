@@ -20,8 +20,8 @@
   "ask": {
     "title": "Frag deinen Co-Trainer",
     "example": "Wen soll ich im nächsten Spiel im Sturm bringen?",
-    "button": "In Claude fragen",
-    "hint": "Öffnet die Claude-App mit deiner Frage. Dort nur noch absenden.",
+    "button": "Claude fragen",
+    "hint": "Claude antwortet hier auf der Seite, direkt aus deinem laufenden Spiel.",
     "opening": "Beantworte meine Frage nur mit den Werkzeugen von fm-cotrainer, die meine laufende FM27-Karriere lesen. Such nichts im Web. Fehlen dir die Werkzeuge oder diese Daten, sag mir das, statt zu raten. {question}"
   },
   "common": {
@@ -69,7 +69,7 @@
     "tomorrow": "Morgen",
     "in_days": "In {days} Tagen",
     "eleven": "Deine Startelf",
-    "ask_eleven": "Aufstellung in Claude fragen",
+    "ask_eleven": "Claude nach der Aufstellung fragen",
     "question_eleven": "Welche Startelf empfiehlst du für mein nächstes Spiel und warum?",
     "recent": "Letzte Spiele",
     "better": "Besser aufstellen",
@@ -157,7 +157,7 @@
     },
     "few": "Bei so wenigen Spielen ist das nur eine Tendenz.",
     "none_competitive": "In dieser Saison noch kein Pflichtspiel. Testspiele sagen wenig über deine Taktik.",
-    "ask": "In Claude fragen, was du ändern kannst",
+    "ask": "Claude fragen, was du ändern kannst",
     "question": "Wie effektiv ist meine Taktik bisher und was sollte ich ändern?",
     "patches": "Was die Patches für deine Taktik bedeuten",
     "all": "Alle Ergebnisse",
@@ -179,7 +179,7 @@
     "match": "Spiel",
     "match_against": "Spiel gegen {opponent}",
     "players": "Spieler, schwächste Trainingsnote zuerst",
-    "ask": "In Claude fragen, wo du nachsteuern solltest",
+    "ask": "Claude fragen, wo du nachsteuern solltest",
     "question": "Wie gut ist mein Training und wo muss ich nachsteuern?",
     "rating": "Note",
     "workload": "Belastung",
@@ -289,7 +289,7 @@
     },
     "borrowed": "nur geliehen",
     "basis": "Gewünscht sind zwei Spieler pro Platz in deiner Taktik. Gezählt wird, wer höchstens einen halben Stern hinter den Besten auf der Position liegt. Jeder Spieler zählt nur einmal, auch wenn er mehrere Positionen kann.",
-    "ask": "In Claude fragen, wo du verstärken solltest",
+    "ask": "Claude fragen, wo du verstärken solltest",
     "question": "Auf welchen Positionen ist mein Kader zu dünn besetzt und worauf sollte ich bei Verstärkungen achten?",
     "search": "Wonach du suchen solltest",
     "search_intro": "Der Co-Trainer nennt dir die Werte für die Spielersuche im Spiel, passend zu deiner Taktik. Einstellen und suchen musst du dort selbst.",
@@ -321,7 +321,7 @@
     "mean": "Schnitt",
     "no_values": "Für diese Attribute zeigt das Spiel bei deinen Mitarbeitern keine Werte.",
     "basis": "Die Schlüsselattribute markiert das Spiel selbst im Mitarbeiterprofil. Oben stehen in Grün die Mitarbeiter, die den Job schon haben. Danach folgen die anderen, sortiert nach ihrem schwächsten Wert.",
-    "ask": "In Claude fragen, wen du brauchst",
+    "ask": "Claude fragen, wen du brauchst",
     "question": "Wie gut bin ich beim Job {job} aufgestellt und welche Werte sollte ein neuer Mitarbeiter dort mitbringen?"
   },
   "coaching": {
@@ -506,5 +506,25 @@
     "44": "Kraft",
     "45": "Sprunghöhe",
     "46": "Grundfitness"
+  },
+  "chat": {
+    "title": "Gespräch mit Claude",
+    "earlier": "Bisheriges Gespräch öffnen",
+    "more": "Nachfragen oder etwas Neues fragen",
+    "send": "Senden",
+    "new": "Neues Gespräch",
+    "retry": "Noch einmal versuchen",
+    "basis": "Claude antwortet nur aus deinem laufenden Spiel. Jede Frage zählt auf das Limit deines Claude-Abos. Das Gespräch bleibt auf diesem Rechner gespeichert, bis du ein neues beginnst.",
+    "thinking": "Claude denkt nach …",
+    "reading": "Claude liest in deinem Spiel nach …",
+    "missing": "Dafür fehlt auf diesem Rechner Claude Code. Installiere es von claude.com/claude-code oder frag in der Claude-App.",
+    "signed_out": "Melde dich einmal mit deinem Claude-Konto an. Danach antwortet Claude direkt hier.",
+    "sign_in": "Anmelden",
+    "signing_in": "Die Anmeldung öffnet sich im Browser. Wenn du fertig bist, versuch es hier noch einmal.",
+    "limit": "Das Limit deines Claude-Abos ist gerade aufgebraucht. Versuch es später noch einmal.",
+    "tools": "Claude erreicht den Co-Trainer nicht. Starte die Seite neu und versuch es noch einmal.",
+    "busy": "Claude beantwortet noch eine andere Frage. Warte kurz und versuch es noch einmal.",
+    "failed": "Claude konnte nicht antworten.",
+    "app": "In der Claude-App fragen"
   }
 }

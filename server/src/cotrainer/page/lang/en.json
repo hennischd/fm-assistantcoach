@@ -20,8 +20,8 @@
   "ask": {
     "title": "Ask your assistant",
     "example": "Who should I start up front in the next match?",
-    "button": "Ask in Claude",
-    "hint": "Opens the Claude app with your question. All you do there is send it.",
+    "button": "Ask Claude",
+    "hint": "Claude answers right here on the page, straight from your running game.",
     "opening": "Answer my question only with the fm-cotrainer tools, which read my current FM27 career. Don't search the web. If you lack the tools or the data, tell me instead of guessing. {question}"
   },
   "common": {
@@ -506,5 +506,25 @@
     "44": "Strength",
     "45": "Jumping reach",
     "46": "Natural fitness"
+  },
+  "chat": {
+    "title": "Conversation with Claude",
+    "earlier": "Open the earlier conversation",
+    "more": "Follow up or ask something new",
+    "send": "Send",
+    "new": "New conversation",
+    "retry": "Try again",
+    "basis": "Claude answers only from your running game. Every question counts towards the limits of your Claude plan. The conversation stays on this computer until you start a new one.",
+    "thinking": "Claude is thinking …",
+    "reading": "Claude is looking things up in your game …",
+    "missing": "This needs Claude Code on this computer. Install it from claude.com/claude-code or ask in the Claude app.",
+    "signed_out": "Sign in once with your Claude account. After that Claude answers right here.",
+    "sign_in": "Sign in",
+    "signing_in": "The sign-in opens in your browser. Once you're done, try again here.",
+    "limit": "You have reached the limit of your Claude plan for now. Try again later.",
+    "tools": "Claude can't reach the co-trainer. Restart the page and try again.",
+    "busy": "Claude is still answering another question. Wait a moment and try again.",
+    "failed": "Claude couldn't answer.",
+    "app": "Ask in the Claude app"
   }
 }

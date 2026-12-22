@@ -231,3 +231,17 @@ footer.bar { justify-content: space-between; padding-top: 12px; padding-bottom: 
   .pitch li span { padding: 2px 5px 1px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .pitch li { transition: none; } }
+
+.chat { display: none; flex-direction: column; gap: 14px; width: min(860px, calc(100% - 24px)); height: min(860px, calc(100dvh - 32px)); }
+.chat[open] { display: flex; }
+.chat .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.chat .top h2 { flex: 1; margin: 0; font-size: 32px; }
+.chat .field { display: flex; gap: 8px; }
+.chat .field button { flex: none; }
+.chat button:disabled { opacity: .5; cursor: default; }
+.said { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.said > div { max-width: 92%; }
+.said .user { align-self: flex-end; padding: 2px 16px; border-radius: 14px; background: var(--row); }
+.said :is(p, ul) { max-width: none; margin: 10px 0; }
+.said ul { padding-left: 22px; list-style: disc; }
+.trouble { padding: 4px 16px; border: 1.5px solid var(--edge); border-radius: 10px; }

@@ -59,7 +59,7 @@ abstürzen lassen.
 
    Findet das Skript das Spiel nicht, den Ordner mit `--game "<Ordner>"` angeben. Unter Windows heißt der Befehl `python` statt `python3`.
 4. **Spiel starten und Karriere laden.** Zum Prüfen <http://localhost:5127/squad> im Browser öffnen: Dort steht der Kader als JSON.
-5. **Server in Claude Code eintragen** (braucht [uv](https://docs.astral.sh/uv/), das ein passendes Python selbst lädt):
+5. **Server in Claude Code eintragen**, wenn du auch außerhalb der Seite fragen willst (braucht [uv](https://docs.astral.sh/uv/), das ein passendes Python selbst lädt):
 
    ```
    claude mcp add fm-cotrainer -- uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer
@@ -79,13 +79,19 @@ abstürzen lassen.
    uv run --directory "<Ordner dieses Repos>/server" fm-cotrainer-page
    ```
 
-   Die Seite läuft unter <http://localhost:5128> und ist nur auf diesem Rechner erreichbar. „In Claude fragen“ öffnet die
-   Claude-App mit der Frage und braucht dort den Eintrag aus Schritt 5.
+   Die Seite läuft unter <http://localhost:5128> und ist nur auf diesem Rechner erreichbar.
+
+   Fragen beantwortet Claude direkt auf der Seite. Dafür muss [Claude Code](https://claude.com/claude-code) installiert sein.
+   Die Seite startet es im Hintergrund, nur mit den Lesewerkzeugen des Co-Trainers, ohne Web und ohne Zugriff auf deine
+   Dateien. Beim ersten Mal meldest du dich dort mit deinem eigenen Claude-Konto an, die Seite selbst sieht die Anmeldung
+   nicht. Jede Frage zählt auf das Limit deines Claude-Abos. Deine Fragen und die Spieldaten, die Claude dafür liest, gehen an
+   Anthropic.
 
 Nach einem Spielupdate Schritt 2 und 3 wiederholen.
 
 Für den Verlauf der Attribute merkt sich der Co-Trainer die Werte deines Kaders je Spieldatum im Ordner `.fm-cotrainer` in
-deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`).
+deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`). Dort liegt auch dein Gespräch mit Claude, bis du
+ein neues beginnst. Claude Code bewahrt seine Gespräche zusätzlich in seinem eigenen Ordner auf.
 
 ## Nur geprüfte Lesezugriffe
 

@@ -59,9 +59,114 @@ function read(name) {
   return answers.get(name);
 }
 
-function openQuestion(text) {
-  window.location.href = "claude://claude.ai/new?q=" + encodeURIComponent(t("ask.opening", { question: text }));
+// Only bold text, lists and paragraphs, built as nodes: an answer is never read as HTML.
+function formatted(text) {
+  const inline = (line) => line.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? el("strong", {}, part) : part));
+  const blocks = [];
+  let items = null;
+  for (const line of text.split("\n")) {
+    const item = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/);
+    if (item) {
+      if (!items) blocks.push(items = el("ul", {}));
+      items.append(el("li", {}, inline(item[1])));
+    } else if (line.trim()) {
+      items = null;
+      blocks.push(el("p", {}, inline(line.replace(/^#+\s*/, ""))));
+    }
+  }
+  return blocks;
 }
+
+const send = (path, body = {}) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+// The conversation with Claude, over the page. It goes on where it was left until a new one is started.
+let talking = null;
+async function openChat(first) {
+  if (talking) return talking.focus(first);
+  const said = el("div", { class: "said", role: "log" });
+  const input = el("input", { type: "text", autocomplete: "off", "aria-label": t("ask.title"), placeholder: t("chat.more") });
+  const submit = el("button", { class: "strong" }, t("chat.send"));
+  const again = el("button", { type: "button" }, t("chat.new"));
+  const form = el("form", { class: "field" }, input, submit);
+  const panel = el("dialog", { class: "panel chat", "aria-label": t("chat.title") },
+    el("div", { class: "top" }, el("h2", {}, t("chat.title")), again, el("button", { type: "button", onclick: () => panel.close() }, t("common.close"))), said, form,
+    el("small", {}, t("chat.basis")));
+  let busy = false;
+  const waiting = (state) => { busy = state; submit.disabled = again.disabled = state; };
+  const say = (from, text) => {
+    const bubble = el("div", { class: from }, formatted(text));
+    said.append(bubble);
+    bubble.scrollIntoView({ block: "nearest" });
+    return bubble;
+  };
+  const trouble = (code, detail, text) => {
+    const known = ["missing", "signed_out", "limit", "tools", "busy"].includes(code);
+    const retry = () => { note.remove(); ask(text, true); };
+    const signIn = async () => { const answer = await send("/api/chat/sign-in"); if (answer.ok) note.prepend(el("p", {}, t("chat.signing_in"))); };
+    const note = el("div", { class: "trouble" }, el("p", {}, t(`chat.${known ? code : "failed"}`)),
+      !known && detail ? el("p", { class: "soft" }, t("common.technical", { error: detail })) : null,
+      el("p", {}, code === "signed_out" ? el("button", { type: "button", class: "strong", onclick: signIn }, t("chat.sign_in")) : null, " ",
+        el("button", { type: "button", onclick: retry }, t("chat.retry")), " ",
+        code === "missing" ? el("button", { type: "button", onclick: () => { window.location.href = `claude://claude.ai/new?q=${encodeURIComponent(t("ask.opening", { question: text }))}`; } }, t("chat.app")) : null));
+    said.append(note);
+    note.scrollIntoView({ block: "nearest" });
+  };
+  const ask = async (text, repeated) => {
+    if (busy) return;
+    waiting(true);
+    if (!repeated) say("user", text);
+    const bubble = say("claude", "");
+    const state = el("p", { class: "soft" }, t("chat.thinking"));
+    bubble.append(state);
+    let answer = "";
+    let failed = { code: "failed", error: "" };
+    const take = (event) => {
+      if (event.text) { answer += event.text; bubble.replaceChildren(...formatted(answer)); }
+      if (event.reading) { state.textContent = t("chat.reading"); bubble.append(state); }
+      if (event.done) failed = null;
+      if (event.code) failed = event;
+      bubble.scrollIntoView({ block: "end" });
+    };
+    try {
+      const reader = (await send("/api/chat", { question: text })).body.pipeThrough(new TextDecoderStream()).getReader();
+      let rest = "";
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        const lines = (rest + part.value).split("\n");
+        rest = lines.pop();
+        for (const line of lines) if (line) take(JSON.parse(line));
+      }
+    } catch (error) {
+      failed = { code: "failed", error: error.message };
+    }
+    state.remove();
+    if (failed) {
+      if (!answer) bubble.remove();
+      trouble(failed.code, failed.error, text);
+    }
+    waiting(false);
+  };
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text || busy) return;
+    input.value = "";
+    ask(text);
+  });
+  again.addEventListener("click", async () => { if ((await send("/api/chat/new")).ok) said.replaceChildren(); });
+  panel.addEventListener("click", (event) => { if (event.target === panel) panel.close(); });
+  document.body.append(panel);
+  // Closing only hides it, so an answer on its way still arrives.
+  talking = { focus: (text) => { panel.showModal(); input.focus(); if (text && busy) input.value = text; else if (text) ask(text); },
+    forget: () => { panel.remove(); talking = null; } };
+  waiting(true);
+  panel.showModal();
+  const earlier = await fetch("/api/chat").then((response) => response.json()).catch(() => ({ messages: [] }));
+  for (const message of earlier.messages) say(message.from, message.text);
+  waiting(false);
+  input.focus();
+  if (first) ask(first);
+}
+const openQuestion = (text) => openChat(text);
 const askButton = (label, text) => el("p", {}, el("button", { type: "button", onclick: () => openQuestion(text) }, label));
 
 // The page's security rules forbid style attributes; setting properties from here is allowed.
@@ -771,7 +876,9 @@ async function draw() {
 ask.addEventListener("submit", (event) => {
   event.preventDefault();
   openQuestion(question.value.trim() || question.placeholder);
+  question.value = "";
 });
+document.getElementById("earlier").addEventListener("click", () => openChat());
 document.getElementById("refresh").addEventListener("click", () => { answers = new Map(); draw(); });
 window.addEventListener("hashchange", () => { outdate(); draw(); });
 // Coming back from the game: the day may have moved on, or the career may be open by now.
@@ -810,6 +917,7 @@ async function speak(language) {
   const loaded = await (await fetch(`/lang/${language}.json`)).json();
   if (wanted !== language) return;
   texts = loaded;
+  talking?.forget(); // it is still in the old language; the next one loads the conversation again
   document.documentElement.lang = language;
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
   for (const node of document.querySelectorAll("[data-t-label]")) node.setAttribute("aria-label", t(node.dataset.tLabel));
