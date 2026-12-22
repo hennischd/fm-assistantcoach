@@ -14,7 +14,7 @@ from cotrainer.bridge import Bridge
 FAKE = """
 import json, pathlib, sys
 here = pathlib.Path(__file__).parent
-question = sys.stdin.read()
+question = sys.stdin.buffer.read().decode("utf-8")  # as Claude Code reads it, also on Windows
 calls = here / "calls.json"
 earlier = json.loads(calls.read_text()) if calls.exists() else []
 arguments = sys.argv[1:]
