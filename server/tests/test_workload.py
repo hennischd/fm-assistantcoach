@@ -67,10 +67,18 @@ def test_minutes_in_any_language(text, minutes):
     assert workload.minutes_played(text) == minutes
 
 
-def test_half_intensity_isnt_advised_twice(check):
+def test_half_intensity_is_noted(check):
     tired = player(condition=80)
-    assert "halbieren" in check(tired, intensity="Normale Intensität")["players"][0]["advice"]
-    assert "schon mit halber" in check(tired, intensity="Halbe Intensität")["players"][0]["advice"]
+    assert check(tired, intensity="Normale Intensität")["players"][0]["half_intensity"] is False
+    assert check(tired, intensity="Halbe Intensität")["players"][0]["half_intensity"] is True
+
+
+def test_reasons_are_codes_with_their_values(check):
+    found, = check(player(condition=60, match_load=load(267), injury_risk_reason="Erschöpfung"))["players"]
+    assert found["reasons"] == [
+        {"code": "condition", "condition": 60}, {"code": "minutes", "minutes": 267}, {"code": "game_risk", "text": "Erschöpfung"}]
+    found, = check(player(sharpness=60, match_load=load(0)))["players"]
+    assert found["reasons"] == [{"code": "no_match", "sharpness": 60}]
 
 
 def day(date, *sessions, match=False, passed=False):
@@ -81,8 +89,8 @@ def test_plan_leaves_room_around_matches(check):
     good = [day("1", "Leichtes Konditionstraining", "Passstil"), day("2", "Pause", match=True), day("3", "Erholung", "Pause")]
     assert check(days=good)["plan"] == []
     bad = [day("1", "Konditionstraining", "Passstil"), day("2", "Pause", match=True), day("3", "Pressingintensität", "Pause")]
-    assert [(item["date"], item["sessions"]) for item in check(days=bad)["plan"]] == [
-        ("1", ["Konditionstraining"]), ("3", ["Pressingintensität"])]
+    assert [(item["date"], item["problem"], item["sessions"]) for item in check(days=bad)["plan"]] == [
+        ("1", "conditioning_before_match", ["Konditionstraining"]), ("3", "training_after_match", ["Pressingintensität"])]
     assert check(days=[item | {"passed": True} for item in bad])["plan"] == []
 
 

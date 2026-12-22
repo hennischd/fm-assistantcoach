@@ -154,9 +154,11 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """Who of the user's players needs a rest or match practice, with reasons, the days between the next matches, and
         whether the training plan leaves room to recover around them.
 
-        level: "rest", "ease" (halve intensity or spare them), "watch", "match_practice". Players who don't stand out are
-        left out. limits are the co-trainer's own guide values, not the game's: say so when you rely on them. plan is null
-        if the session names are in a language this tool doesn't know.
+        level: "rest", "ease" (spare them, or halve their intensity unless half_intensity is true already), "watch",
+        "match_practice". In reasons, minutes are those of the last 14 days, no_match means none in 14 days, and game_risk
+        is the injury risk factor the game names. Players who don't stand out are left out. limits are
+        the co-trainer's own guide values, not the game's: say so when you rely on them. plan is null if the session names
+        are in a language this tool doesn't know.
         """
         return workload.workload_check(bridge)
 
@@ -165,8 +167,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """Which changes of the game's updates touch the user's current tactic, and what to look at. since: the version
         the tactic last worked on ("27.1.1"), to leave out older changes.
 
-        change is what Sports Interactive announced, check is only the co-trainer's reading of it. newer_than_known: the
-        game has an update this tool doesn't know, so look up its change list.
+        change is what Sports Interactive announced, check is only the co-trainer's reading of it, both per language.
+        newer_than_known: the game has an update this tool doesn't know, so look up its change list.
         """
         return patches.patch_check(bridge, since)
 

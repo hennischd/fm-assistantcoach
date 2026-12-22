@@ -1,17 +1,15 @@
 "use strict";
 
-const looks = document.getElementById("looks");
-const LOOKS = [...looks.querySelectorAll("input")].map((input) => input.value);
-function wear(look) {
-  document.documentElement.dataset.look = look;
-  looks.querySelector(`[value=${look}]`).checked = true;
+// Every text of the page comes from lang/<language>.json. A new language needs its file and a choice in index.html.
+let texts = {};
+function t(key, values = {}) {
+  let text = key.split(".").reduce((part, name) => part && part[name], texts);
+  if (text && text.other) text = text[new Intl.PluralRules(texts.locale).select(values.count)] || text.other;
+  return typeof text === "string" ? text.replace(/\{(\w+)\}/g, (_, name) => (typeof values[name] === "number" ? decimal(values[name]) : show(values[name]))) : key;
 }
-// Private windows may refuse to store anything; the choice then lasts until the page closes.
-try { wear(LOOKS.find((look) => look === localStorage.getItem("look")) || LOOKS[0]); } catch { wear(LOOKS[0]); }
-looks.addEventListener("change", (event) => {
-  wear(event.target.value);
-  try { localStorage.setItem("look", event.target.value); } catch { /* see above */ }
-});
+// Names for keys from the server. What the page doesn't know stays as the game wrote it.
+const term = (group, key) => texts[group][key] || key;
+const together = (names) => new Intl.ListFormat(texts.locale, { type: "conjunction" }).format(names);
 
 // Texts from the game only ever go in as text nodes, never as HTML.
 function el(tag, attributes, ...children) {
@@ -29,9 +27,9 @@ const connection = document.getElementById("connection");
 const question = document.getElementById("question");
 const EMPTY = "–";
 const show = (value, suffix = "") => (value === null || value === undefined || value === "" ? EMPTY : `${value}${suffix}`);
-const decimal = (value) => (typeof value === "number" ? value.toLocaleString("de-DE", { maximumFractionDigits: 2 }) : EMPTY);
-const day = (value) => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }) : EMPTY);
-const weekday = (value, length = "long") => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString("de-DE", { weekday: length }) : EMPTY);
+const decimal = (value) => (typeof value === "number" ? value.toLocaleString(texts.locale, { maximumFractionDigits: 2 }) : EMPTY);
+const day = (value) => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString(texts.locale, { day: "numeric", month: "numeric", year: "numeric" }) : EMPTY);
+const weekday = (value, length = "long") => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString(texts.locale, { weekday: length }) : EMPTY);
 const card = (title, ...children) => el("section", { class: "card" }, title ? el("h2", {}, title) : null, children);
 
 function table(heads, rows) {
@@ -40,7 +38,7 @@ function table(heads, rows) {
     el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((cell, i) => el(i ? "td" : "th", i ? {} : { scope: "row" }, cell)))))));
 }
 
-// Answers are kept until "Neu aus dem Spiel laden", so changing the section doesn't ask the game again.
+// Answers are kept until the reload button is used, so changing the section doesn't ask the game again.
 let answers = new Map();
 function read(name) {
   if (!answers.has(name)) {
@@ -56,7 +54,7 @@ function read(name) {
 }
 
 function openQuestion(text) {
-  window.location.href = "claude://claude.ai/new?q=" + encodeURIComponent(`Nutze die Werkzeuge von fm-cotrainer für meine laufende FM27-Karriere. ${text}`);
+  window.location.href = "claude://claude.ai/new?q=" + encodeURIComponent(t("ask.opening", { question: text }));
 }
 const askButton = (label, text) => el("p", {}, el("button", { type: "button", onclick: () => openQuestion(text) }, label));
 
@@ -69,14 +67,14 @@ function styled(node, properties) {
 const level = (value, good, fair) => (value >= good ? "good" : value >= fair ? "fair" : "low");
 function meter(value) {
   if (typeof value !== "number") return EMPTY;
-  return el("span", { class: `meter ${level(value, 90, 70)}` }, styled(el("i", {}), { "--part": `${value}%` }), `${value} %`);
+  return el("span", { class: `meter ${level(value, 90, 70)}` }, styled(el("i", {}), { "--part": `${value}%` }), t("common.percent", { value }));
 }
 
 // A part of the page that loads by itself, so the rest is there at once and stays if this one fails.
 // The game answers one question at a time: a slow one can wait for the answers named in "after".
 function later(title, name, build, after = []) {
-  const body = el("div", {}, el("p", { class: "soft" }, "Lade Daten aus dem Spiel …"));
-  Promise.allSettled(after.map(read)).then(() => read(name)).then((data) => body.replaceChildren(...[build(data)].flat()), (error) => body.replaceChildren(el("p", { class: "soft" }, `Nicht lesbar: ${error.message}`)));
+  const body = el("div", {}, el("p", { class: "soft" }, t("common.loading")));
+  Promise.allSettled(after.map(read)).then(() => read(name)).then((data) => body.replaceChildren(...[build(data)].flat()), (error) => body.replaceChildren(el("p", { class: "soft" }, t("common.unreadable", { error: error.message }))));
   return card(title, body);
 }
 
@@ -94,33 +92,33 @@ async function start() {
   const recent = matches.played.slice(-5).reverse();
   return [
     el("section", { class: "hero" },
-      el("h1", {}, next ? `${next.venue === "home" ? "Zu Hause" : "Auswärts"} gegen ${show(next.opponent)}` : "Kein Spiel angesetzt"),
-      el("p", {}, next ? `${countdown(status.game_date, next.date)} im Wettbewerb ${show(next.competition)}` : "Das Spiel nennt gerade keinen nächsten Gegner.")),
+      el("h1", {}, next ? t(next.venue === "home" ? "start.home" : "start.away", next) : t("start.no_match")),
+      el("p", {}, next ? t("start.when", { when: countdown(status.game_date, next.date), competition: next.competition }) : t("start.no_match_why"))),
     el("div", { class: "columns" },
-      el("div", {}, later("Deine Startelf", "tactic", (tactic) => [
+      el("div", {}, later(t("start.eleven"), "tactic", (tactic) => [
         ...pitch(tactic, new Map(here.map((player) => [player.id, player]))),
-        askButton("Aufstellung in Claude fragen", "Welche Startelf empfiehlst du für mein nächstes Spiel und warum?")]),
-        recent.length ? card("Letzte Spiele", el("ul", { class: "results" }, recent.map((match) => el("li", {}, score(match), el("strong", {}, show(match.opponent)), el("small", {}, match.friendly ? "Testspiel" : show(match.competition)))))) : null),
+        askButton(t("start.ask_eleven"), t("start.question_eleven"))]),
+        recent.length ? card(t("start.recent"), el("ul", { class: "results" }, recent.map((match) => el("li", {}, score(match), el("strong", {}, show(match.opponent)), el("small", {}, match.friendly ? t("common.friendly") : show(match.competition)))))) : null),
       el("div", {},
-        later("Besser aufstellen", "planning", suggestionList, ["tactic", "training"]),
-        later("Schonen", "workload", spareList, ["tactic", "training"]),
-        card("Fällt aus", injured.length || banned.length ? el("ul", { class: "people" },
+        later(t("start.better"), "planning", suggestionList, ["tactic", "training"]),
+        later(t("start.spare"), "workload", spareList, ["tactic", "training"]),
+        card(t("start.out"), injured.length || banned.length ? el("ul", { class: "people" },
           injured.map((player) => el("li", {}, el("strong", {}, player.name), el("span", {}, show(player.injury.expected_absence)), el("small", {}, show(player.injury.description)))),
-          banned.flatMap((player) => player.bans.map((ban) => el("li", {}, el("strong", {}, player.name), el("span", {}, `${show(ban.matches_remaining)} Spiele`), el("small", {}, `Gesperrt: ${show(ban.scope)}`))))) : el("p", {}, "Keine Verletzten und keine Sperren.")),
-        rusty.length ? card("Wenig Spielpraxis", el("ul", { class: "people" }, rusty.map((player) => el("li", {}, el("strong", {}, player.name), meter(player.sharpness))))) : null)),
-    later("Diese Woche", "training", (training) => (training.weeks.length ? week(training.weeks[0]) : el("p", {}, "Das Spiel zeigt gerade keinen Wochenplan."))),
+          banned.flatMap((player) => player.bans.map((ban) => el("li", {}, el("strong", {}, player.name), el("span", {}, t("start.ban_matches", { count: ban.matches_remaining })), el("small", {}, t("start.ban", ban)))))) : el("p", {}, t("start.nobody_out"))),
+        rusty.length ? card(t("start.rusty"), el("ul", { class: "people" }, rusty.map((player) => el("li", {}, el("strong", {}, player.name), meter(player.sharpness))))) : null)),
+    later(t("start.week"), "training", (training) => (training.weeks.length ? week(training.weeks[0]) : el("p", {}, t("start.no_week")))),
   ];
 }
 
 function countdown(today, date) {
   if (!today || !date) return day(date);
   const days = Math.round((new Date(date.slice(0, 10)) - new Date(today.slice(0, 10))) / 86400000);
-  return days === 0 ? "Heute" : days === 1 ? "Morgen" : days > 1 ? `In ${days} Tagen` : day(date);
+  return days === 0 ? t("start.today") : days === 1 ? t("start.tomorrow") : days > 1 ? t("start.in_days", { days }) : day(date);
 }
 
 function score(match) {
   const difference = match.goals_for - match.goals_against;
-  const [kind, name] = difference > 0 ? ["good", "Sieg"] : difference < 0 ? ["low", "Niederlage"] : ["fair", "Unentschieden"];
+  const [kind, name] = difference > 0 ? ["good", t("start.win")] : difference < 0 ? ["low", t("start.loss")] : ["fair", t("start.draw")];
   return el("span", { class: `score ${kind}`, title: name }, `${show(match.goals_for)}:${show(match.goals_against)}`);
 }
 
@@ -130,33 +128,39 @@ async function squadView() {
   const squad = await read("squad");
   const list = el("div", {});
   const state = (player) => {
-    if (loanedOut(player, status.club)) return el("span", { class: "tag" }, `Verliehen an ${show(player.club)}`);
-    if (player.injured) return el("span", { class: "tag low" }, "Verletzt");
-    return player.on_loan ? el("span", { class: "tag" }, `Geliehen von ${show(player.contract_club)}`) : el("span", { class: "tag good" }, "Verfügbar");
+    if (loanedOut(player, status.club)) return el("span", { class: "tag" }, t("squad.loaned_out", player));
+    if (player.injured) return el("span", { class: "tag low" }, t("squad.injured"));
+    return player.on_loan ? el("span", { class: "tag" }, t("squad.borrowed", { club: player.contract_club })) : el("span", { class: "tag good" }, t("squad.available"));
   };
   const draw = () => {
     const wanted = search.trim().toLowerCase();
     const found = squad.players.filter((player) => `${player.name} ${player.positions}`.toLowerCase().includes(wanted));
     list.replaceChildren(found.length ? table(
-      ["Spieler", "Position", "Alter", "Status", "Kondition", "Spielpraxis", "Moral", "Note"],
+      [t("common.player"), ...["position", "age", "status", "condition", "sharpness", "morale", "rating"].map((name) => t(`squad.${name}`))],
       found.map((player) => [
         nameButton(player),
         el("span", { class: `spot ${line(player.positions)}` }, show(player.positions)), show(player.age), state(player), meter(player.condition), meter(player.sharpness),
-        show(player.morale), decimal(player.average_rating)])) : el("p", {}, "Kein Spieler passt zu dieser Suche."));
+        show(player.morale), decimal(player.average_rating)])) : el("p", {}, t("squad.nothing")));
   };
   draw();
   return [
-    el("h1", {}, "Kader"),
-    card(null, el("label", {}, "Name oder Position", el("input", { type: "search", value: search, oninput: (event) => { search = event.target.value; draw(); } })), list),
+    el("h1", {}, t("squad.title")),
+    card(null, el("label", {}, t("squad.search"), el("input", { type: "search", value: search, oninput: (event) => { search = event.target.value; draw(); } })), list),
   ];
 }
 
-const GROUPS = { goalkeeping: "Torwart", technical: "Technisch", set_pieces: "Standards", mental: "Mental", physical: "Athletik" };
+// The game gives attribute names in its own language, the number is the same in all of them.
+const skills = new Map();
+function skill(item) {
+  skills.set(item.name, item.attribute_id);
+  return term("player_attributes", item.attribute_id) || show(item.name);
+}
+
 function attribute(item) {
   const value = parseInt(item.value, 10);
   const change = Math.sign(item.improvement_level || 0);
-  return el("li", {}, show(item.name),
-    change ? el("span", { class: change > 0 ? "up" : "down", role: "img", "aria-label": change > 0 ? "wird besser" : "lässt nach" }) : null,
+  return el("li", {}, skill(item),
+    change ? el("span", { class: change > 0 ? "up" : "down", role: "img", "aria-label": t(change > 0 ? "development.is_better" : "development.is_worse") }) : null,
     el("b", { class: value >= 15 ? "good" : value >= 10 ? "fair" : value < 7 ? "faint" : "" }, show(item.value)));
 }
 
@@ -166,13 +170,13 @@ const remember = () => read("record").catch(() => null);
 async function history(player) {
   await remember();
   const { since, changes } = await read(`changes?id=${player.id}`);
-  if (!since) return [el("p", {}, "Für diesen Spieler ist noch kein Stand gespeichert.")];
-  if (!changes.length) return [el("p", {}, `Der Co-Trainer merkt sich die Werte seit dem ${day(since)} (Spieldatum). Bisher hat sich nichts verändert. Spiele ein paar Tage weiter und lade die Seite neu, dann stehen Änderungen hier.`)];
+  if (!since) return [el("p", {}, t("development.history_none"))];
+  if (!changes.length) return [el("p", {}, t("development.history_empty", { since: day(since) }))];
   return [
-    el("h3", {}, `Verändert seit ${day(since)}`),
+    el("h3", {}, t("development.history_since", { since: day(since) })),
     el("ul", { class: "changes" }, changes.map((change) => {
       const step = change.to - change.from;
-      return el("li", {}, el("b", { class: step > 0 ? "good" : "low" }, `${step > 0 ? "+" : "−"}${Math.abs(step)}`), el("strong", {}, change.attribute), el("span", {}, `von ${change.from} auf ${change.to}`), el("small", {}, `bemerkt am ${day(change.date)}`));
+      return el("li", {}, el("b", { class: step > 0 ? "good" : "low" }, `${step > 0 ? "+" : "−"}${Math.abs(step)}`), el("strong", {}, skill({ name: change.attribute, attribute_id: skills.get(change.attribute) })), el("span", {}, t("development.step", change)), el("small", {}, t("development.noticed", { date: day(change.date) })));
     }))];
 }
 
@@ -180,9 +184,9 @@ const nameButton = (player) => el("button", { type: "button", class: "plain", on
 
 // Opens over the page, so the list behind keeps its place.
 async function develop(player) {
-  const body = el("div", {}, el("p", {}, "Lade Entwicklung …"));
+  const body = el("div", {}, el("p", {}, t("development.loading")));
   const panel = el("dialog", { class: "panel", "aria-label": show(player.name) },
-    el("button", { type: "button", class: "close", onclick: () => panel.close() }, "Schließen"), el("h2", {}, show(player.name)), body);
+    el("button", { type: "button", class: "close", onclick: () => panel.close() }, t("common.close")), el("h2", {}, show(player.name)), body);
   panel.addEventListener("click", (event) => { if (event.target === panel) panel.close(); });
   panel.addEventListener("close", () => panel.remove());
   document.body.append(panel);
@@ -191,8 +195,8 @@ async function develop(player) {
     const data = await read(`player?id=${player.id}`);
     const all = Object.values(data.attributes).flat();
     const trend = (title, kind, items) => (items.length ? el("section", { class: `trend ${kind}` }, el("h3", {}, title), el("ul", {}, items.map(attribute))) : null);
-    const past = el("section", { class: "past" }, el("p", { class: "soft" }, "Lade den Verlauf …"));
-    history(player).then((parts) => past.replaceChildren(...parts), (error) => past.replaceChildren(el("p", { class: "soft" }, `Der Verlauf ließ sich nicht lesen: ${error.message}`)));
+    const past = el("section", { class: "past" }, el("p", { class: "soft" }, t("development.history_loading")));
+    history(player).then((parts) => past.replaceChildren(...parts), (error) => past.replaceChildren(el("p", { class: "soft" }, t("development.history_unreadable", { error: error.message }))));
     const better = all.filter((item) => item.improvement_level > 0);
     const worse = all.filter((item) => item.improvement_level < 0);
     body.replaceChildren(...[
@@ -200,17 +204,16 @@ async function develop(player) {
       data.observation ? el("p", {}, data.observation) : null,
       past,
       better.length || worse.length
-        ? el("div", { class: "trends" }, trend("Wird besser", "good", better), trend("Lässt nach", "low", worse))
-        : el("p", {}, "Das Spiel zeigt gerade bei keinem Attribut eine Veränderung."),
-      el("div", { class: "attributes" }, Object.entries(data.attributes).map(([group, items]) => el("section", {}, el("h3", {}, GROUPS[group] || group), el("ul", {}, items.map(attribute))))),
-      askButton("In Claude fragen", `Wie sollte ich ${player.name} einsetzen und weiterentwickeln?`)].filter(Boolean));
+        ? el("div", { class: "trends" }, trend(t("development.better"), "good", better), trend(t("development.worse"), "low", worse))
+        : el("p", {}, t("development.no_trend")),
+      el("div", { class: "attributes" }, Object.entries(data.attributes).map(([group, items]) => el("section", {}, el("h3", {}, term("groups", group)), el("ul", {}, items.map(attribute))))),
+      askButton(t("ask.button"), t("development.question", { player: player.name }))].filter(Boolean));
   } catch (error) {
-    body.replaceChildren(el("p", {}, `Die Entwicklung ließ sich nicht lesen: ${error.message}`));
+    body.replaceChildren(el("p", {}, t("development.unreadable", { error: error.message })));
   }
 }
 
-const POSITIONS = { GK: "TW", SW: "Libero", DR: "VR", DL: "VL", DC: "VZ", WBR: "FVR", WBL: "FVL", DM: "DM", MR: "MR", ML: "ML", MC: "MZ", AMR: "OMR", AML: "OML", AMC: "OMZ", ST: "ST" };
-const position = (name) => (name ? name.replace(/^\w+/, (key) => POSITIONS[key] || key).replace("(left)", "links").replace("(right)", "rechts") : EMPTY);
+const position = (name) => (name ? name.replace(/^\w+/, (key) => term("positions", key)).replace("(left)", t("common.left")).replace("(right)", t("common.right")) : EMPTY);
 
 // Where a position stands on a pitch of 100 by 100, attacking upwards.
 const PLACES = { GK: [50, 92], SW: [50, 83], DR: [89, 70], DC: [50, 76], DL: [11, 70], WBR: [88, 61], WBL: [12, 61], DM: [50, 60], MR: [86, 44], MC: [50, 45], ML: [14, 44], AMR: [84, 25], AMC: [50, 28], AML: [16, 25], ST: [50, 11] };
@@ -252,7 +255,7 @@ function pitch(tactic, players) {
   const spots = tactic.lineup.map((player) => {
     const state = players && players.get(player.id);
     const missing = state && (state.injury || state.bans.length);
-    return el("li", { class: missing ? "missing" : "" }, el("b", {}), el("span", {}, show(player.name && player.name.replace(/^\S+ /, ""))), missing ? el("small", {}, state.injury ? "verletzt" : "gesperrt") : null);
+    return el("li", { class: missing ? "missing" : "" }, el("b", {}), el("span", {}, show(player.name && player.name.replace(/^\S+ /, ""))), missing ? el("small", {}, t(state.injury ? "common.injured" : "common.banned")) : null);
   });
   const formation = el("strong", {});
   const place = (phase) => {
@@ -272,7 +275,7 @@ function pitch(tactic, players) {
   const option = (label, phase, checked) => el("label", {}, el("input", { type: "radio", name: choice, onchange: () => place(phase), ...(checked ? { checked: "" } : {}) }), el("span", {}, label));
   place("in_possession");
   return [
-    el("div", { class: "bar" }, el("div", { class: "switch", role: "group", "aria-label": "Spielphase" }, option("Mit Ball", "in_possession", true), option("Ohne Ball", "out_of_possession", false)), formation),
+    el("div", { class: "bar" }, el("div", { class: "switch", role: "group", "aria-label": t("common.phase") }, option(t("common.in_possession"), "in_possession", true), option(t("common.out_of_possession"), "out_of_possession", false)), formation),
     el("div", { class: "pitch" }, drawing, el("ul", {}, spots)),
   ];
 }
@@ -284,77 +287,78 @@ async function matchesView() {
   const mean = (field) => decimal(counted.reduce((sum, match) => sum + (match[field] ?? 0), 0) / counted.length);
   const points = counted.reduce((sum, match) => sum + (match.goals_for > match.goals_against ? 3 : match.goals_for === match.goals_against ? 1 : 0), 0);
   return [
-    el("h1", {}, "Taktik und Spiele"),
-    card(`Deine Taktik: ${show(tactic.name)}`,
+    el("h1", {}, t("matches.title")),
+    card(t("matches.tactic", tactic),
       el("div", { class: "columns" },
         el("div", {}, pitch(tactic)),
         el("div", {},
-          el("p", {}, `Mentalität: ${show(tactic.mentality)}. Stil: ${show(tactic.style)}.`),
-          table(["Spieler", "Mit Ball", "Ohne Ball"], tactic.lineup.map((player) => [show(player.name), ...[player.position_in_possession, player.position_out_of_possession].map((name) => el("span", { class: `spot ${line(name)}` }, position(name)))]))))),
-    later("Wen du besser aufstellen könntest", "planning", suggestionList),
-    card("Pflichtspiele",
+          el("p", {}, t("matches.style", tactic)),
+          table([t("common.player"), t("common.in_possession"), t("common.out_of_possession")], tactic.lineup.map((player) => [show(player.name), ...[player.position_in_possession, player.position_out_of_possession].map((name) => el("span", { class: `spot ${line(name)}` }, position(name)))]))))),
+    later(t("matches.better"), "planning", suggestionList),
+    card(t("matches.competitive"),
       el("p", {}, counted.length
-        ? `${counted.length} Spiele, ${decimal(points / counted.length)} Punkte pro Spiel. Erwartete Tore (xG) pro Spiel: ${mean("xg_for")} für dich, ${mean("xg_against")} für den Gegner.${counted.length < 8 ? " Bei so wenigen Spielen ist das nur eine Tendenz." : ""}`
-        : "In dieser Saison noch kein Pflichtspiel. Testspiele sagen wenig über deine Taktik."),
-      askButton("In Claude fragen, was du ändern kannst", "Wie effektiv ist meine Taktik bisher und was sollte ich ändern?")),
-    later("Was die Patches für deine Taktik bedeuten", "patches", patchView),
-    card("Alle Ergebnisse", matches.played.length ? table(["Gegner", "Datum", "Wettbewerb", "Ergebnis", "xG", "Schüsse"],
+        ? [t("matches.summary", { count: counted.length, points: points / counted.length, xg_for: mean("xg_for"), xg_against: mean("xg_against") }), ...(counted.length < 8 ? [t("matches.few")] : [])].join(" ")
+        : t("matches.none_competitive")),
+      askButton(t("matches.ask"), t("matches.question"))),
+    later(t("matches.patches"), "patches", patchView),
+    card(t("matches.all"), matches.played.length ? table([t("matches.opponent"), t("matches.date"), t("matches.competition"), t("matches.result"), "xG", t("matches.shots")],
       [...matches.played].reverse().map((match) => [
-        `${show(match.opponent)} (${match.venue === "home" ? "H" : "A"})`, day(match.date), match.friendly ? "Testspiel" : show(match.competition),
-        score(match), `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`, `${show(match.shots_for)} : ${show(match.shots_against)}`])) : el("p", {}, "Noch keine Spiele.")),
+        t(match.venue === "home" ? "matches.home" : "matches.away", match), day(match.date), match.friendly ? t("common.friendly") : show(match.competition),
+        score(match), `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`, `${show(match.shots_for)} : ${show(match.shots_against)}`])) : el("p", {}, t("matches.none"))),
   ];
 }
 
 function week(plan) {
   return el("div", { class: "scroll" }, el("ol", { class: "week" }, plan.days.map((entry) => el("li", { class: entry.today ? "today" : entry.passed ? "passed" : "" },
-    el("strong", {}, entry.today ? "Heute" : weekday(entry.date)),
-    entry.match ? el("span", { class: "match" }, entry.match.opponent ? `Spiel gegen ${entry.match.opponent}` : "Spiel") : null,
-    entry.sessions.map((name) => el("span", { class: name === "Pause" ? "rest" : "" }, show(name)))))));
+    el("strong", {}, entry.today ? t("training.today") : weekday(entry.date)),
+    entry.match ? el("span", { class: "match" }, entry.match.opponent ? t("training.match_against", entry.match) : t("training.match")) : null,
+    entry.sessions.map((name) => el("span", { class: ["Pause", "Rest"].includes(name) ? "rest" : "" }, show(name)))))));
 }
 
-const LEVELS = { rest: ["Pause", "low"], ease: ["Schonen", "low"], watch: ["Beobachten", "fair"], match_practice: ["Spielpraxis", "fair"] };
+const LEVELS = { rest: "low", ease: "low", watch: "fair", match_practice: "fair" };
 const urgent = (check) => check.players.filter((player) => ["rest", "ease"].includes(player.level));
 const noticed = (player) => el("li", {}, nameButton(player),
-  el("span", { class: `tag ${LEVELS[player.level][1]}` }, LEVELS[player.level][0]),
-  el("small", {}, `${player.reasons.join(". ")}. ${player.advice}`));
+  el("span", { class: `tag ${LEVELS[player.level]}` }, term("levels", player.level)),
+  el("small", {}, `${player.reasons.map((reason) => t(`workload.reasons.${reason.code}`, reason)).join(". ")}. ${t(`workload.advice.${player.half_intensity ? "half_intensity" : player.level}`)}`));
 
 function spareList(check) {
   const players = urgent(check);
-  return players.length ? el("ul", { class: "people" }, players.map(noticed)) : el("p", {}, "Niemand ist gerade überlastet.");
+  return players.length ? el("ul", { class: "people" }, players.map(noticed)) : el("p", {}, t("workload.nobody_overloaded"));
 }
 
 function workloadView(check) {
-  const { many_minutes: many, tired, rusty, short_break_days: days } = check.limits;
+  const { many_minutes: minutes, tired, rusty, short_break_days: days } = check.limits;
   const short = check.breaks.filter((entry) => entry.short);
   return [
-    check.players.length ? el("ul", { class: "people" }, check.players.map(noticed)) : el("p", {}, "Kein Spieler fällt auf."),
-    el("h3", {}, "Pausen zwischen den Spielen"),
-    el("p", {}, short.length ? short.map((entry) => `Vor dem Spiel gegen ${show(entry.opponent)} am ${day(entry.to)} liegen nur ${entry.days} Tage.`).join(" ") : "Zwischen den nächsten Spielen liegt genug Zeit."),
-    el("h3", {}, "Trainingsplan"),
-    check.plan === null ? el("p", {}, "Die Einheiten in deinem Plan versteht der Co-Trainer in dieser Spielsprache nicht.")
-      : check.plan.length ? el("ul", { class: "people" }, check.plan.map((entry) => el("li", {}, el("strong", {}, show(entry.problem)), el("span", {}, day(entry.date)), el("small", {}, `${entry.sessions && entry.sessions.length ? `Geplant: ${[entry.sessions].flat().join(", ")}. ` : ""}${show(entry.advice)}`))))
-        : el("p", {}, "Am Plan ist nichts auffällig."),
-    el("p", { class: "soft" }, `Die Grenzen sind Richtwerte des Co-Trainers, nicht des Spiels: ab ${many} Minuten in 14 Tagen, unter ${tired} % Kondition, unter ${rusty} % Spielpraxis ohne Einsatz oder weniger als ${days} Tage zwischen zwei Spielen.`),
+    check.players.length ? el("ul", { class: "people" }, check.players.map(noticed)) : el("p", {}, t("workload.nobody")),
+    el("h3", {}, t("workload.breaks")),
+    el("p", {}, short.length ? short.map((entry) => t("workload.short_break", { opponent: entry.opponent, date: day(entry.to), count: entry.days })).join(" ") : t("workload.enough")),
+    el("h3", {}, t("workload.plan")),
+    check.plan === null ? el("p", {}, t("workload.plan_unknown"))
+      : check.plan.length ? el("ul", { class: "people" }, check.plan.map((entry) => el("li", {}, el("strong", {}, t(`workload.problems.${entry.problem}`)), el("span", {}, day(entry.date)), el("small", {}, `${t("workload.planned", { sessions: entry.sessions.join(", ") })} ${t(`workload.remedies.${entry.problem}`)}`))))
+        : el("p", {}, t("workload.plan_fine")),
+    el("p", { class: "soft" }, t("workload.limits", { minutes, tired, rusty, days })),
   ];
 }
 
-// Names a player with a position in the game's keys, e.g. "Anna Muster (DR)" or "Anna Muster (DC (left))".
-const touched = (text) => text.replace(/ \(([A-Z]+(?: \(\w+\))?)\)$/, (_, key) => ` (${position(key)})`);
+const touched = ({ instruction, name, position: place }) => (instruction ? t(`patches.instructions.${instruction}`) : `${name || t("common.vacant")} (${position(place)})`);
 
 function patchView(check) {
   const latest = check.checked[0];
+  // These texts come from the server, which may not have the page's language yet.
+  const own = (words) => words[document.documentElement.lang] || words.en;
   const item = (entry) => el("li", {},
-    el("strong", {}, entry.change), el("span", {}, `Patch ${entry.version}`),
-    el("small", {}, `Betrifft bei dir: ${entry.touches.map(touched).join(", ")}.`),
-    el("small", {}, `Einschätzung des Co-Trainers: ${entry.check}`));
+    el("strong", {}, own(entry.change)), el("span", {}, t("patches.patch", entry)),
+    el("small", {}, t("patches.touches", { what: entry.touches.map(touched).join(", ") })),
+    el("small", {}, t("patches.view", { text: own(entry.check) })));
   const [open, fine] = ["check", "helps"].map((effect) => check.changes.filter((entry) => entry.effect === effect));
   return [
-    check.newer_than_known ? el("p", {}, `Dein Spiel läuft mit ${show(check.game_version)}. Diese Version kennt der Co-Trainer noch nicht, ausgewertet ist nur bis ${latest.version}.`) : null,
-    open.length ? el("h3", {}, "Das solltest du prüfen") : null, open.length ? el("ul", { class: "people" }, open.map(item)) : null,
-    fine.length ? el("h3", {}, "Das hilft deiner Taktik") : null, fine.length ? el("ul", { class: "people" }, fine.map(item)) : null,
-    check.changes.length ? null : el("p", {}, "Keine der bekannten Änderungen betrifft deine Taktik."),
-    el("p", { class: "soft" }, "Die Änderungen stammen aus den Ankündigungen von Sports Interactive, hier in eigenen Worten. Quellen: ",
-      check.checked.flatMap((entry, i) => [i ? ", " : "", el("a", { href: entry.source, target: "_blank", rel: "noopener noreferrer" }, `${entry.version} vom ${day(entry.date)}`)]), "."),
+    check.newer_than_known ? el("p", {}, t("patches.unknown", { version: check.game_version, latest: latest.version })) : null,
+    open.length ? el("h3", {}, t("patches.check")) : null, open.length ? el("ul", { class: "people" }, open.map(item)) : null,
+    fine.length ? el("h3", {}, t("patches.helps")) : null, fine.length ? el("ul", { class: "people" }, fine.map(item)) : null,
+    check.changes.length ? null : el("p", {}, t("patches.none")),
+    el("p", { class: "soft" }, t("patches.sources"),
+      check.checked.flatMap((entry, i) => [i ? ", " : "", el("a", { href: entry.source, target: "_blank", rel: "noopener noreferrer" }, t("patches.source", { version: entry.version, date: day(entry.date) }))]), "."),
   ].filter(Boolean);
 }
 
@@ -362,59 +366,61 @@ async function trainingView() {
   const training = await read("training");
   const rated = [...training.players].sort((a, b) => (a.training_rating ?? 99) - (b.training_rating ?? 99));
   return [
-    el("h1", {}, "Training"),
-    later("Belastung prüfen", "workload", workloadView),
-    training.weeks.map((entry, i) => card(i ? "Nächste Woche" : "Diese Woche", week(entry))),
-    card("Spieler, schwächste Trainingsnote zuerst",
-      askButton("In Claude fragen, wo du nachsteuern solltest", "Wie gut ist mein Training und wo muss ich nachsteuern?"),
-      table(["Spieler", "Note", "Belastung", "Intensität", "Rolle im Training", "Zusätzlicher Schwerpunkt"], rated.map((player) => [
-        nameButton(player), typeof player.training_rating === "number" ? el("b", { class: `mark ${level(player.training_rating, 7, 6.5)}` }, player.training_rating.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : EMPTY, show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
+    el("h1", {}, t("training.title")),
+    later(t("training.check"), "workload", workloadView),
+    training.weeks.map((entry, i) => card(t(i ? "training.next_week" : "training.this_week"), week(entry))),
+    card(t("training.players"),
+      askButton(t("training.ask"), t("training.question")),
+      table([t("common.player"), ...["rating", "workload", "intensity", "role", "focus"].map((name) => t(`training.${name}`))], rated.map((player) => [
+        nameButton(player), typeof player.training_rating === "number" ? el("b", { class: `mark ${level(player.training_rating, 7, 6.5)}` }, player.training_rating.toLocaleString(texts.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : EMPTY, show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
   ];
 }
 
-const stars = (value) => (typeof value === "number" ? `${value.toLocaleString("de-DE", { maximumFractionDigits: 1 })} ${value === 1 ? "Stern" : "Sterne"}` : "keine Sterne bekannt");
+const stars = (value) => (typeof value === "number" ? t("lineup.stars", { count: Math.round(value * 10) / 10 }) : t("lineup.no_stars"));
 const surname = (player) => show(player && player.name && player.name.replace(/^\S+ /, ""));
 
 // What speaks for a player and against them, compared with who holds the place now.
 function compare(option, current) {
   const pro = [], contra = [];
-  const weigh = (field, step, name, unit) => {
+  const weigh = (field, step) => {
     const [ours, theirs] = [option[field], current && current[field]];
     if (typeof ours !== "number" || typeof theirs !== "number" || Math.abs(ours - theirs) < step) return;
-    const text = (value) => value.toLocaleString("de-DE", { maximumFractionDigits: field === "stars" ? 1 : 2 });
-    (ours > theirs ? pro : contra).push(`${name} ${text(ours)} statt ${text(theirs)}${unit}`);
+    const [mine, yours] = [ours, theirs].map((value) => (field === "stars" ? Math.round(value * 10) / 10 : value));
+    (ours > theirs ? pro : contra).push(t(`lineup.than_${field}`, { ours: mine, theirs: yours }));
   };
-  weigh("stars", 0.25, "Eignung", " Sterne");
-  weigh("sharpness", 10, "Spielpraxis", " %");
-  weigh("condition", 5, "Kondition", " %");
-  weigh("average_rating", 0.2, "Note", "");
+  weigh("stars", 0.25);
+  weigh("sharpness", 10);
+  weigh("condition", 5);
+  weigh("average_rating", 0.2);
   if (typeof option.morale_value === "number" && current && typeof current.morale_value === "number" && Math.abs(option.morale_value - current.morale_value) >= 4) {
-    (option.morale_value > current.morale_value ? pro : contra).push(`Moral ${show(option.morale)} statt ${show(current.morale)}`);
+    (option.morale_value > current.morale_value ? pro : contra).push(t("lineup.than_morale", { ours: option.morale, theirs: current.morale }));
   }
   return { pro, contra };
 }
 
+const sentence = (text) => text.charAt(0).toLocaleUpperCase(texts.locale) + text.slice(1);
+
 function suggested(place) {
   const [first, ...others] = place.better;
-  const { pro, contra } = place.current_available ? compare(first, place.current) : { pro: [`${surname(place.current)} kann nicht spielen`, stars(first.stars)], contra: [] };
+  const { pro, contra } = place.current_available ? compare(first, place.current) : { pro: [t("lineup.unavailable", { player: surname(place.current) }), stars(first.stars)], contra: [] };
   return el("li", {},
     el("span", { class: `spot ${line(place.position)}` }, position(place.position)),
     el("div", {},
-      el("strong", {}, `${first.name} statt ${show(place.current && place.current.name)}`),
-      el("small", {}, `${pro.join(", ")}.${contra.length ? ` Dagegen: ${contra.join(", ")}.` : ""}`),
-      others.length ? el("small", {}, `Auch möglich: ${others.map((player) => player.name).join(", ")}.`) : null));
+      el("strong", {}, t("lineup.instead", { player: first.name, current: place.current && place.current.name })),
+      el("small", {}, `${sentence(pro.join(", "))}.${contra.length ? ` ${t("lineup.against", { reasons: contra.join(", ") })}` : ""}`),
+      others.length ? el("small", {}, t("lineup.also", { players: others.map((player) => player.name).join(", ") })) : null));
 }
 
 function rivals(places) {
   const close = places.filter((place) => !place.better.length && place.on_par.length);
   if (!close.length) return [];
   return [
-    el("h3", {}, "Fast gleichauf"),
+    el("h3", {}, t("lineup.level")),
     el("ul", { class: "changes" }, close.map((place) => el("li", {},
       el("span", { class: `spot ${line(place.position)}` }, position(place.position)),
       el("div", {},
         el("strong", {}, place.on_par.map((player) => player.name).join(", ")),
-        el("small", {}, `Gute Kandidaten neben ${place.current.name}, etwa zum Rotieren.`))))),
+        el("small", {}, t("lineup.rotate", { player: place.current.name })))))),
   ];
 }
 
@@ -423,18 +429,62 @@ function suggestionList(data) {
   const stuck = data.places.filter((place) => !place.current_available && !place.better.length);
   // The game doesn't rate everyone; saying nothing would look like praise.
   const unrated = data.places.filter((place) => place.current_available && typeof place.current.stars !== "number");
-  if (unrated.length === data.places.length) return el("p", {}, "Das Spiel zeigt für deine Startelf gerade keine Sterne, deshalb gibt es keinen Vorschlag.");
+  if (unrated.length === data.places.length) return el("p", {}, t("lineup.no_stars_at_all"));
   const often = new Map();
   for (const place of changes) often.set(place.better[0].name, (often.get(place.better[0].name) || 0) + 1);
   const twice = [...often].filter(([, count]) => count > 1).map(([name]) => name);
   return [
-    changes.length ? el("ul", { class: "changes" }, changes.map(suggested)) : el("p", {}, "Deine Startelf passt. Niemand aus deinem Kader wäre klar besser."),
+    changes.length ? el("ul", { class: "changes" }, changes.map(suggested)) : el("p", {}, t("lineup.fine")),
     ...rivals(data.places),
-    stuck.length ? el("p", {}, `Kein Ersatz gefunden für: ${stuck.map((place) => `${show(place.current && place.current.name)} (${position(place.position)})`).join(", ")}.`) : null,
-    unrated.length ? el("p", {}, `Ohne Sterne im Spiel und deshalb nicht verglichen: ${unrated.map((place) => place.current.name).join(", ")}.`) : null,
-    twice.length ? el("p", {}, `${twice.join(", ")} steht mehrfach in der Liste, kann aber nur einen Platz übernehmen.`) : null,
-    el("p", { class: "soft" }, "Ein berechneter Vorschlag aus Sternen, Kondition, Spielpraxis, Note und Moral. Verletzte, gesperrte und verliehene Spieler sind ausgenommen."),
+    stuck.length ? el("p", {}, t("lineup.stuck", { players: stuck.map((place) => `${show(place.current && place.current.name)} (${position(place.position)})`).join(", ") })) : null,
+    unrated.length ? el("p", {}, t("lineup.unrated", { players: unrated.map((place) => place.current.name).join(", ") })) : null,
+    twice.length ? el("p", {}, t("lineup.twice", { count: twice.length, players: together(twice) })) : null,
+    el("p", { class: "soft" }, t("lineup.basis")),
   ].filter(Boolean);
+}
+
+// For answers that keep the game busy for a while: read only when asked for.
+function onDemand(label, waiting, name, build) {
+  const place = el("div", {});
+  const load = async () => {
+    place.replaceChildren(el("p", { class: "soft" }, waiting));
+    try {
+      place.replaceChildren(...[build(await read(name))].flat());
+    } catch (error) {
+      place.replaceChildren(el("p", {}, t("common.unreadable", { error: error.message })), button());
+    }
+  };
+  const button = () => el("p", {}, el("button", { type: "button", onclick: load }, label));
+  place.append(button());
+  return place;
+}
+
+// What to set in the game's own player search for a place in the tactic.
+function searchProfiles(found, thin) {
+  const missing = Object.keys(found.missing_roles).length ? el("p", {}, t("planning.search_missing")) : null;
+  if (!found.profiles.length) return missing || el("p", {}, t("planning.search_none"));
+  const key = (name) => (name || "").split(" ")[0];
+  const first = Math.max(0, found.profiles.findIndex((profile) => thin.some((entry) => entry.position === key(profile.position_in_possession))));
+  const result = el("div", {});
+  const wanted = (attribute) => el("li", {},
+    attribute.floor === null ? skill(attribute) : t("planning.search_floor", { attribute: skill(attribute), floor: attribute.floor }),
+    attribute.phases.length === 1 ? el("small", {}, ` ${t(`planning.search_${attribute.phases[0]}`)}`) : null);
+  const draw = () => {
+    const profile = found.profiles[Number(select.value)];
+    const [keys, useful] = ["key", "useful"].map((kind) => profile.attributes.filter((attribute) => attribute.importance === kind));
+    result.replaceChildren(...[
+      el("h3", {}, t("planning.search_keys")),
+      el("p", {}, t("planning.search_match", { least: profile.match_at_least, count: keys.length })),
+      el("ul", { class: "keys" }, keys.map(wanted)),
+      useful.length ? el("h3", {}, t("planning.search_useful")) : null,
+      useful.length ? el("ul", { class: "keys" }, useful.map(wanted)) : null,
+      el("p", { class: "soft" }, profile.based_on.length ? t("planning.search_basis", { players: together(profile.based_on) }) : t("planning.search_no_basis")),
+    ].filter(Boolean));
+  };
+  const select = el("select", { onchange: draw }, found.profiles.map((profile, i) => el("option", { value: i, ...(i === first ? { selected: "" } : {}) },
+    `${position(profile.position_in_possession)}, ${t("planning.search_now", { player: show(profile.player) })}`)));
+  draw();
+  return [missing, el("label", {}, t("planning.search_place"), select), result].filter(Boolean);
 }
 
 async function planningView() {
@@ -443,49 +493,31 @@ async function planningView() {
   const rows = [...depth.positions].sort((a, b) => a.players.length / a.wanted - b.players.length / b.wanted);
   const gaps = rows.filter(thin).map((entry) => position(entry.position));
   return [
-    el("h1", {}, "Kaderplanung"),
-    card(gaps.length ? `Dünn besetzt: ${gaps.join(", ")}` : "Jede Position ist doppelt besetzt",
-      table(["Position", "Besetzung", "Spieler", "Auch einsetzbar"], rows.map((entry) => [
+    el("h1", {}, t("planning.title")),
+    card(gaps.length ? t("planning.thin", { positions: gaps.join(", ") }) : t("planning.covered"),
+      table([t("planning.position"), t("planning.cover"), t("common.player"), t("planning.elsewhere")], rows.map((entry) => [
         el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)),
-        el("span", { class: `tag ${entry.players.length < entry.places ? "low" : thin(entry) ? "fair" : "good"}` }, `${entry.players.length} von ${entry.wanted}`),
+        el("span", { class: `tag ${entry.players.length < entry.places ? "low" : thin(entry) ? "fair" : "good"}` }, t("planning.count", { have: entry.players.length, wanted: entry.wanted })),
         el("ul", { class: "cover" }, entry.players.map((player) => el("li", {}, nameButton(player),
-          el("small", {}, [stars(player.stars), `${show(player.age)} Jahre`, player.injured ? "verletzt" : null, player.borrowed ? "nur geliehen" : null].filter(Boolean).join(", "))))),
+          el("small", {}, [stars(player.stars), t("planning.age", { count: player.age }), player.injured ? t("common.injured") : null, player.borrowed ? t("planning.borrowed") : null].filter(Boolean).join(", "))))),
         entry.elsewhere.length ? el("small", { class: "soft" }, entry.elsewhere.map((player) => player.name).join(", ")) : ""])),
-      el("p", { class: "soft" }, "Gewünscht sind zwei Spieler pro Platz in deiner Taktik. Gezählt wird, wer höchstens einen halben Stern hinter den Besten auf der Position liegt. Jeder Spieler zählt nur einmal, auch wenn er mehrere Positionen kann."),
-      askButton("In Claude fragen, wo du verstärken solltest", "Auf welchen Positionen ist mein Kader zu dünn besetzt und worauf sollte ich bei Verstärkungen achten?")),
-    card("Kandidaten von anderen Vereinen", el("p", {}, "Neue Spieler und Mitarbeiter kann der Co-Trainer noch nicht vorschlagen. Dafür fehlt ein Weg, der deine Suche im Spiel nicht verändert.")),
+      el("p", { class: "soft" }, t("planning.basis")),
+      askButton(t("planning.ask"), t("planning.question"))),
+    card(t("planning.search"), el("p", {}, t("planning.search_intro")), onDemand(t("planning.search_load"), t("planning.search_loading"), "profiles", (found) => searchProfiles(found, rows.filter(thin)))),
   ];
 }
 
-// As the German game names them.
-const ATTRIBUTES = {
-  adaptability: "Anpassungsfähigkeit", analysing_data: "Datenanalyse", attacking: "Offensive", authority: "Autorität",
-  defending: "Defensive", determination: "Zielstrebigkeit", fitness: "Athletik", goalkeeping: "Torhüter",
-  judging_ability: "Spielerfähigkeiten beurteilen", judging_potential: "Spielerpotenzial beurteilen",
-  judging_staff: "Mitarbeiterbeurteilung", motivating: "Motivationsfähigkeit", negotiating: "Verhandlungsgeschick",
-  people_management: "Führungsqualitäten", physiotherapy: "Physiotherapie", possession: "Ballbesitz", set_pieces: "Standards",
-  sports_science: "Sportwissenschaft", tactical: "Taktik", tactical_knowledge: "Taktische Kenntnisse", technical: "Techniken",
-  working_with_youngsters: "Nachwuchsarbeit",
-};
 // Jobs nobody at the club has come with an English name.
-const JOBS = {
-  "Manager": "Trainer", "Assistant Manager": "Co-Trainer", "Coach": "Assistenztrainer", "Goalkeeping Coach": "Torwarttrainer",
-  "Fitness Coach": "Athletiktrainer", "Set Piece Coach": "Standardtrainer", "Head of Youth Development": "Jugendabteilungsleiter",
-  "Loan Manager": "Leihkoordinator", "Director of Football": "Sportdirektor", "Technical Director": "Technischer Leiter",
-  "Chief Scout": "Chefscout", "Head Performance Analyst": "Chefleistungsanalyst", "Performance Analyst": "Leistungsanalyst",
-  "Recruitment Analyst": "Spieleranalyst", "Head Physio": "Chefphysiotherapeut", "Physio": "Physiotherapeut",
-  "Head of Sports Science": "Chefsportwissenschaftler", "Sports Scientist": "Sportwissenschaftler",
-};
-const jobName = (job) => JOBS[job.job] || job.job;
+const jobName = (job) => term("jobs", job.job);
 let chosenJob = null;
 
 async function staffView() {
   const people = (await read("staff")).staff;
   return [
-    el("h1", {}, "Mitarbeiter"),
-    later("Worauf es bei einem Job ankommt", "key-attributes", (keys) => {
-      const jobs = keys.jobs.filter((job) => job.attributes.length).sort((a, b) => jobName(a).localeCompare(jobName(b), "de"));
-      if (!jobs.length) return el("p", {}, "Das Spiel zeigt gerade keine Schlüsselattribute.");
+    el("h1", {}, t("staff.title")),
+    later(t("staff.job_title"), "key-attributes", (keys) => {
+      const jobs = keys.jobs.filter((job) => job.attributes.length).sort((a, b) => jobName(a).localeCompare(jobName(b), texts.locale));
+      if (!jobs.length) return el("p", {}, t("staff.no_keys"));
       const result = el("div", {});
       const draw = () => {
         const job = jobs.find((entry) => entry.job_type === chosenJob) || jobs[0];
@@ -494,37 +526,39 @@ async function staffView() {
       const select = el("select", { onchange: (event) => { chosenJob = Number(event.target.value); draw(); } },
         jobs.map((job) => el("option", { value: job.job_type, ...(job.job_type === chosenJob ? { selected: "" } : {}) }, jobName(job))));
       draw();
-      return [el("label", {}, "Job", select), result];
+      return [el("label", {}, t("staff.job"), select), result];
     }),
-    later("Wer am besten was trainiert", "best-assignment", assignment),
-    later("Was ein neuer Trainer bringt", "training-stars", (training) => newCoach(training, people)),
+    later(t("staff.assignment"), "best-assignment", assignment),
+    later(t("staff.new_coach"), "training-stars", (training) => newCoach(training, people)),
   ];
 }
 
-const AREAS = {
-  attacking_tactical: "Offensive taktisch", attacking_technical: "Offensive technisch", defending_tactical: "Defensive taktisch",
-  defending_technical: "Defensive technisch", possession_tactical: "Ballbesitz taktisch", possession_technical: "Ballbesitz technisch",
-  goalkeeping: "Torhüter", fitness: "Athletik", set_pieces: "Standards",
-};
-const WORKLOADS = { low: "gering", normal: "normal" };
+const areaName = (key) => term("areas", key);
 const COACHING = ["attacking", "defending", "possession", "tactical", "technical", "tactical_knowledge", "goalkeeping", "fitness", "set_pieces", "determination", "authority", "motivating"];
+
+// The numbers behind the game's words for staff attributes.
+const RATINGS = { unsuited: [1, 3], poor: [4, 6], fair: [7, 9], average: [10, 11], good: [12, 14], very_good: [15, 17], outstanding: [18, 19], elite: [20, 20] };
+const rating = (name, value) => `${term("ratings", name)} (${value})`;
 
 // The game has no preview for this, so the server estimates it from the coach's attributes.
 function newCoach(training, people) {
   const coaches = new Map(training.areas.flatMap((area) => area.coaches.map((coach) => [coach.id, coach.name])));
   const result = el("div", {}, coachTable(training.areas));
   const option = (value, text) => el("option", { value }, text);
-  const areas = () => Object.entries(AREAS).map(([key, name]) => option(key, name));
-  const numbers = Object.fromEntries(COACHING.map((key) => [key, el("input", { type: "number", name: key, min: 1, max: 20, required: "", inputmode: "numeric" })]));
+  const areas = () => Object.entries(texts.areas).map(([key, name]) => option(key, name));
+  const numbers = Object.fromEntries(COACHING.map((key) => [key, el("select", { required: "" }, option("", EMPTY), Object.entries(RATINGS).map(([name, [low, high]]) => option(Math.round((low + high) / 2), low === high ? rating(name, low) : t("coaching.level_range", { level: term("ratings", name), low, high }))))]));
+  const candidates = new Map();
   const known = people.filter((person) => !coaches.has(person.id) && COACHING.every((key) => typeof person.attributes[key] === "number"))
-    .sort((a, b) => a.name.localeCompare(b.name, "de"));
-  const typed = el("div", { class: "numbers", hidden: "" }, COACHING.map((key) => el("label", {}, ATTRIBUTES[key], numbers[key])));
+    .sort((a, b) => a.name.localeCompare(b.name, texts.locale));
+  const typed = el("div", { class: "numbers", hidden: "" }, COACHING.map((key) => el("label", {}, term("attributes", key), numbers[key])));
   let asked = 0;
   const compare = async () => {
     const mine = ++asked;
-    if (!form.checkValidity()) return result.replaceChildren(coachTable(training.areas));
-    const query = new URLSearchParams([...new FormData(form)].filter(([, value]) => value));
-    result.replaceChildren(el("p", { class: "soft" }, "Rechne …"));
+    if (!newcomer.value || (newcomer.value === "typed" && !COACHING.every((key) => numbers[key].value))) return result.replaceChildren(coachTable(training.areas));
+    const person = candidates.get(newcomer.value);
+    const values = COACHING.map((key) => [key, person ? person.attributes[key] : numbers[key].value]);
+    const query = new URLSearchParams([...values, ...[...new FormData(form)].filter(([, value]) => value)]);
+    result.replaceChildren(el("p", { class: "soft" }, t("coaching.calculating")));
     let content;
     try {
       const response = await fetch(`/api/new-coach?${query}`);
@@ -532,68 +566,104 @@ function newCoach(training, people) {
       if (!response.ok) throw new Error(body.error);
       content = estimated(body);
     } catch (error) {
-      content = [el("p", {}, `Das ließ sich nicht berechnen: ${error.message}`)];
+      content = [el("p", {}, t("coaching.failed", { error: error.message }))];
     }
     // A later choice may have overtaken this answer.
     if (mine === asked) result.replaceChildren(...content);
   };
-  const newcomer = el("select", { onchange: () => {
-    const person = known.find((entry) => String(entry.id) === newcomer.value);
-    for (const key of COACHING) numbers[key].value = person ? person.attributes[key] : "";
-    typed.hidden = newcomer.value !== "typed";
-  } }, option("", "Bitte wählen"), el("optgroup", { label: "Aus deinem Verein" }, known.map((person) => option(person.id, `${person.name}, ${show(person.job)}`))), option("typed", "Anderer Verein: Werte selbst eintragen"));
+  const offer = (label, group) => el("optgroup", { label }, group.map((person) => {
+    candidates.set(String(person.id), person);
+    return option(person.id, `${person.name}, ${show(person.job)}`);
+  }));
+  const typing = option("typed", t("coaching.typed"));
+  const newcomer = el("select", { onchange: () => { typed.hidden = newcomer.value !== "typed"; } }, option("", t("coaching.choose")), offer(t("coaching.own"), known), typing);
+  const choose = (person) => {
+    newcomer.value = person.id;
+    typed.hidden = true;
+    compare();
+    form.scrollIntoView({ behavior: "smooth" });
+  };
   const form = el("form", { class: "newcoach", onchange: compare, onsubmit: (event) => event.preventDefault() },
-    el("p", {}, "Wähl einen Trainer aus. Seine Werte holt der Co-Trainer aus dem Spiel. Trainer anderer Vereine kann er noch nicht lesen."),
+    el("p", {}, t("coaching.intro")),
     el("div", { class: "choices" },
-      el("label", {}, "Neuer Trainer", newcomer),
-      el("label", {}, "Dafür geht", el("select", { name: "leaving" }, option("", "Niemand"), [...coaches].map(([id, name]) => option(id, name)))),
-      el("label", {}, "Trainiert", el("select", { name: "area" }, option("", "Wo es am meisten bringt"), areas())),
-      el("label", {}, "Zweiter Bereich", el("select", { name: "area" }, option("", "Keiner"), areas()))),
+      el("label", {}, t("coaching.newcomer"), newcomer),
+      el("label", {}, t("coaching.leaving"), el("select", { name: "leaving" }, option("", t("coaching.nobody")), [...coaches].map(([id, name]) => option(id, name)))),
+      el("label", {}, t("coaching.area"), el("select", { name: "area" }, option("", t("coaching.best_area")), areas())),
+      el("label", {}, t("coaching.second_area"), el("select", { name: "area" }, option("", t("coaching.no_area")), areas()))),
     typed);
-  return [form, result];
+  return [form, result, otherClubs(training, (staff) => {
+    const clubs = Map.groupBy(staff, (person) => show(person.club));
+    typing.before(...[...clubs].sort(([a], [b]) => a.localeCompare(b, texts.locale)).map(([club, group]) => offer(club, group.sort((a, b) => a.name.localeCompare(b.name, texts.locale)))));
+  }, choose)];
 }
 
-const areaNames = (areas) => areas.map((area) => AREAS[area] || area).join(" und ");
+// Reading all the other clubs takes the game about ten seconds, so only on request.
+function otherClubs(training, loaded, choose) {
+  const now = new Map(training.areas.map((area) => [area.category, area.stars]));
+  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "rivals", ({ staff }) => {
+    loaded(staff);
+    const list = el("div", {});
+    const draw = () => {
+      const [wanted, present] = [select.value, now.get(select.value)];
+      const best = [...staff].sort((a, b) => b.stars[wanted] - a.stars[wanted] || a.name.localeCompare(b.name, texts.locale)).slice(0, 10);
+      list.replaceChildren(
+        el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) })),
+        table(["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), best.map((person) => [
+          el("button", { type: "button", class: "plain", onclick: () => choose(person) }, person.name),
+          el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted])),
+          show(person.job), show(person.club), day(person.contract_ends)])),
+        el("p", { class: "soft" }, t("coaching.rivals_basis", { total: staff.length })));
+    };
+    // The weakest area first: that's where a new coach helps most.
+    const weakest = [...training.areas].sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0))[0].category;
+    const select = el("select", { onchange: draw }, Object.entries(texts.areas).map(([key, name]) => el("option", { value: key, ...(key === weakest ? { selected: "" } : {}) }, name)));
+    draw();
+    return [el("label", {}, t("coaching.rivals_area"), select), list];
+  }));
+}
+
+const areaNames = (areas) => together(areas.map(areaName));
 
 function assignment(best) {
-  if (!best.changes.length) return el("p", {}, "Deine Trainer sind schon so eingeteilt, wie es am meisten Sterne bringt.");
+  if (!best.changes.length) return el("p", {}, t("coaching.best_already"));
   const total = (field) => best.areas.reduce((sum, area) => sum + (area[field] ?? 0), 0);
   return [
-    el("p", {}, `Mit ${best.changes.length === 1 ? "dieser Änderung" : "diesen Änderungen"} kämst du auf ${decimal(total("stars"))} statt ${decimal(total("stars_before"))} Sterne über alle Bereiche:`),
+    el("p", {}, t("coaching.total", { count: best.changes.length, after: total("stars"), before: total("stars_before") })),
     el("ul", { class: "people" }, best.changes.map((change) => el("li", {},
       el("strong", {}, change.name),
-      el("small", {}, `${change.to.length ? `Trainiert künftig ${areaNames(change.to)}` : "Trainiert keinen Bereich mehr"}${change.from.length ? `, bisher ${areaNames(change.from)}` : ""}.`)))),
+      el("small", {}, t(`coaching.now_${change.to.length ? "trains" : "nothing"}${change.from.length ? "_before" : ""}`, { areas: areaNames(change.to), before: areaNames(change.from) }))))),
     coachTable(best.areas),
-    el("p", { class: "soft" }, "Das ist eine Schätzung. Je Bereich zählt der beste Trainer, und mehrere Bereiche kosten einen Trainer Sterne. Ändern musst du die Einteilung selbst im Spiel."),
+    el("p", { class: "soft" }, t("coaching.assignment_basis")),
   ];
 }
 
 function coachTable(areas) {
   const change = (area) => (area.stars ?? 0) - (area.stars_before ?? 0);
+  const rating = (value) => (value === null ? t("coaching.vacant") : stars(value));
+  const workload = (key) => (key ? term("workloads", key) : EMPTY);
   const compared = areas.some((area) => "stars_before" in area);
-  return table(["Trainingsbereich", ...(compared ? ["Jetzt", "Nachher"] : ["Jetzt"]), "Arbeitsbelastung", "Trainer"], areas.map((area) => [
-    AREAS[area.category] || area.category,
-    ...(compared ? [area.stars_before === null ? "nicht besetzt" : stars(area.stars_before)] : []),
-    el("span", compared && change(area) ? { class: `tag ${change(area) > 0 ? "good" : "low"}` } : {}, area.stars === null ? "nicht besetzt" : stars(area.stars)),
-    `${WORKLOADS[area.workload] || EMPTY}${"workload_before" in area && area.workload_before !== area.workload ? `, bisher ${WORKLOADS[area.workload_before] || "nicht besetzt"}` : ""}`,
-    area.coaches.map((coach) => `${coach.id === null ? "Neuer Trainer" : coach.name} (${coach.stars === null ? EMPTY : decimal(coach.stars)})`).join(", ") || EMPTY]));
+  return table(["area", "now", ...(compared ? ["after"] : []), "workload", "coaches"].map((name) => t(`coaching.column_${name}`)), areas.map((area) => [
+    areaName(area.category),
+    ...(compared ? [rating(area.stars_before)] : []),
+    el("span", compared && change(area) ? { class: `tag ${change(area) > 0 ? "good" : "low"}` } : {}, rating(area.stars)),
+    "workload_before" in area && area.workload_before !== area.workload ? t("coaching.workload_before", { now: workload(area.workload), before: area.workload_before ? workload(area.workload_before) : t("coaching.vacant") }) : workload(area.workload),
+    area.coaches.map((coach) => `${coach.id === null ? t("coaching.newcomer") : coach.name} (${coach.stars === null ? EMPTY : decimal(coach.stars)})`).join(", ") || EMPTY]));
 }
 
 function estimated(answer) {
-  const names = (areas) => areas.map((area) => AREAS[area.category]).join(", ");
+  const names = (areas) => areas.map((area) => areaName(area.category)).join(", ");
   const gains = answer.areas.filter((area) => (area.stars ?? 0) > (area.stars_before ?? 0));
   const losses = answer.areas.filter((area) => (area.stars ?? 0) < (area.stars_before ?? 0));
-  const place = answer.new_coach.areas.map((area) => AREAS[area]).join(" und ");
   return [
-    el("h3", {}, `Geschätzt mit dem neuen Trainer für ${place}`),
-    el("p", {}, [gains.length ? `Besser wird: ${names(gains)}.` : "Kein Bereich bekommt mehr Sterne.", losses.length ? `Schlechter wird: ${names(losses)}.` : null].filter(Boolean).join(" ")),
+    el("h3", {}, t("coaching.estimated", { areas: areaNames(answer.new_coach.areas) })),
+    el("p", {}, [gains.length ? t("coaching.gains", { areas: names(gains) }) : t("coaching.no_gains"), losses.length ? t("coaching.losses", { areas: names(losses) }) : null].filter(Boolean).join(" ")),
     coachTable(answer.areas),
-    el("p", { class: "soft" }, "Das ist eine Schätzung, das Spiel zeigt dafür keine Vorschau. An 14 Trainern geprüft, lag sie 13-mal genau richtig und einmal einen halben Stern zu hoch. Je Bereich zählt der beste Trainer. Ein zweiter Bereich kostet einen Trainer in beiden Bereichen einen Stern."),
+    el("p", { class: "soft" }, t("coaching.estimate_basis")),
   ];
 }
 
 function jobView(job, people) {
-  const names = job.attributes.map((key) => ATTRIBUTES[key] || key);
+  const names = job.attributes.map((key) => term("attributes", key));
   const rated = people.map((person) => {
     const known = job.attributes.map((key) => person.attributes[key]).filter((value) => typeof value === "number");
     return { person, holds: person.job === job.job || String(person.job).endsWith(`-${job.job}`), mean: known.length === job.attributes.length ? known.reduce((sum, value) => sum + value, 0) / known.length : null, weakest: known.length ? Math.min(...known) : 0 };
@@ -602,36 +672,36 @@ function jobView(job, people) {
   const order = (a, b) => b.weakest - a.weakest || (b.mean ?? 0) - (a.mean ?? 0);
   const listed = [...rated.filter((entry) => entry.holds).sort(order), ...rated.filter((entry) => !entry.holds && entry.mean !== null).sort(order).slice(0, 8)];
   return [
-    el("h3", {}, "Wichtigste Attribute"),
+    el("h3", {}, t("staff.keys")),
     el("ul", { class: "keys" }, names.map((name) => el("li", {}, name))),
-    el("h3", {}, "So schneiden deine Mitarbeiter darin ab"),
-    listed.length ? table(["Mitarbeiter", "Job", "Schnitt", ...names], listed.map(({ person, holds, mean }) => [
+    el("h3", {}, t("staff.ranking")),
+    listed.length ? table([t("staff.person"), t("staff.job"), t("staff.mean"), ...names], listed.map(({ person, holds, mean }) => [
       show(person.name), holds ? el("span", { class: "tag good" }, show(person.job)) : show(person.job),
-      el("strong", {}, mean === null ? EMPTY : mean.toLocaleString("de-DE", { maximumFractionDigits: 1 })),
-      ...job.attributes.map((key) => (typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, `${person.attributes[key]}`) : EMPTY))])) : el("p", {}, "Für diese Attribute zeigt das Spiel bei deinen Mitarbeitern keine Werte."),
-    el("p", { class: "soft" }, "Die Schlüsselattribute markiert das Spiel selbst im Mitarbeiterprofil. Oben stehen in Grün die Mitarbeiter, die den Job schon haben. Danach folgen die anderen, sortiert nach ihrem schwächsten Wert."),
-    askButton("In Claude fragen, wen du brauchst", `Wie gut bin ich beim Job ${jobName(job)} aufgestellt und welche Werte sollte ein neuer Mitarbeiter dort mitbringen?`),
+      el("strong", {}, mean === null ? EMPTY : mean.toLocaleString(texts.locale, { maximumFractionDigits: 1 })),
+      ...job.attributes.map((key) => (typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, rating(person.levels[key], person.attributes[key])) : EMPTY))])) : el("p", {}, t("staff.no_values")),
+    el("p", { class: "soft" }, t("staff.basis")),
+    askButton(t("staff.ask"), t("staff.question", { job: jobName(job) })),
   ];
 }
 
 // The game can take another club's team for the manager's; the server then refuses to read anything.
 function wrongTeam(status) {
   return [
-    el("h1", {}, "Das Spiel nennt gerade ein fremdes Team"),
+    el("h1", {}, t("problem.wrong_team")),
     card(null,
-      el("p", {}, `Als deine Mannschaft meldet das Spiel ${show(status.team)}, dein Verein ist aber ${show(status.club)}. Damit hier keine falschen Werte stehen, liest der Co-Trainer nichts mehr aus.`),
-      el("p", {}, "Prüfe im Spiel, ob deine eigene Mannschaft angezeigt wird, und klicke danach auf „Neu aus dem Spiel laden“."),
-      el("p", { class: "soft" }, `Technische Meldung: ${status.warning}`)),
+      el("p", {}, t("problem.wrong_team_why", status)),
+      el("p", {}, t("problem.wrong_team_help")),
+      el("p", { class: "soft" }, t("common.technical", { error: status.warning }))),
   ];
 }
 
 function problem(error) {
   const missing = error.status === 503 || error.status === undefined;
   return [
-    el("h1", {}, missing ? "Der Co-Trainer erreicht dein Spiel nicht" : "Das Spiel hat unerwartet geantwortet"),
+    el("h1", {}, t(missing ? "problem.unreachable" : "problem.unexpected")),
     card(null,
-      el("p", {}, missing ? "Starte FM27 über Steam, lade deine Karriere und klicke dann auf „Neu aus dem Spiel laden“." : "Das kann nach einem Spielupdate passieren. Andere Bereiche funktionieren vielleicht trotzdem."),
-      el("p", { class: "soft" }, `Technische Meldung: ${error.message}`)),
+      el("p", {}, t(missing ? "problem.unreachable_help" : "problem.unexpected_help")),
+      el("p", { class: "soft" }, t("common.technical", { error: error.message }))),
   ];
 }
 
@@ -647,21 +717,21 @@ async function draw() {
   }
   document.body.dataset.section = section;
   view.parentElement.before(ask);
-  view.replaceChildren(el("p", { class: "loading" }, "Lade Daten aus dem Spiel …"));
+  view.replaceChildren(el("p", { class: "loading" }, t("common.loading")));
   let content;
   try {
     const status = await read("status");
-    if (mine === drawing) connection.textContent = status.career_loaded ? `${status.club}, ${day(status.game_date)}` : "Keine Karriere geladen";
+    if (mine === drawing) connection.textContent = status.career_loaded ? `${status.club}, ${day(status.game_date)}` : t("connection.no_career");
     if (status.warning) {
       answers = new Map();
       content = wrongTeam(status);
     } else if (status.career_loaded) content = await SECTIONS[section]();
     else {
       answers.delete("status");
-      content = [el("h1", {}, "Lade deine Karriere"), card(null, el("p", {}, "FM27 läuft, aber es ist kein Spielstand offen. Lade deine Karriere und klicke dann auf „Neu aus dem Spiel laden“."))];
+      content = [el("h1", {}, t("problem.no_career")), card(null, el("p", {}, t("problem.no_career_help")))];
     }
   } catch (error) {
-    if (mine === drawing && !answers.has("status")) connection.textContent = "Nicht verbunden";
+    if (mine === drawing && !answers.has("status")) connection.textContent = t("connection.none");
     // The team can change while the page is open. A kept status wouldn't know.
     if (error.status === 503) answers.delete("status");
     const status = error.status === 503 ? await read("status").catch(() => ({})) : {};
@@ -681,4 +751,36 @@ ask.addEventListener("submit", (event) => {
 });
 document.getElementById("refresh").addEventListener("click", () => { answers = new Map(); draw(); });
 window.addEventListener("hashchange", draw);
-draw();
+
+// The choices behind the gear. Private windows may refuse to store anything; a choice then lasts until the page closes.
+function choice(name, preferred, apply) {
+  const options = [...document.querySelectorAll(`#settings [name=${name}]`)];
+  const pick = (value) => { options.find((option) => option.value === value).checked = true; return apply(value); };
+  const known = (value) => options.some((option) => option.value === value);
+  let kept = null;
+  try { kept = localStorage.getItem(name); } catch { /* see above */ }
+  for (const option of options) {
+    option.addEventListener("change", () => {
+      pick(option.value);
+      try { localStorage.setItem(name, option.value); } catch { /* see above */ }
+    });
+  }
+  pick([kept, ...preferred].find(known));
+}
+
+let wanted;
+async function speak(language) {
+  wanted = language;
+  const loaded = await (await fetch(`/lang/${language}.json`)).json();
+  if (wanted !== language) return;
+  texts = loaded;
+  document.documentElement.lang = language;
+  for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+  for (const node of document.querySelectorAll("[data-t-label]")) node.setAttribute("aria-label", t(node.dataset.tLabel));
+  connection.textContent = t("connection.connecting");
+  question.placeholder = t("ask.example");
+  await draw();
+}
+
+choice("look", ["flutlicht"], (look) => { document.documentElement.dataset.look = look; });
+choice("language", [...navigator.languages.map((language) => language.slice(0, 2)), "en"], speak);

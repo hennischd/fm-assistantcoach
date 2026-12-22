@@ -12,10 +12,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
 
-from . import coaching, condition, game, history, matches, patches, planning, staff, tactics, training, workload
+from . import coaching, condition, game, history, matches, patches, planning, profile, staff, tactics, training, workload
 from .bridge import Bridge, BridgeError
 
 PORT = 5128
+_PAGE = resources.files(__package__) / "page"
 _FILES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
@@ -23,7 +24,18 @@ _FILES = {
     "/stadium.webp": ("stadium.webp", "image/webp"),
     **{f"/{name}": (name, "font/woff2") for name in (
         "text-latin.woff2", "text-latin-ext.woff2", "display-latin.woff2", "display-latin-ext.woff2")},
+    # One file per language, so a translation needs no change here.
+    **{f"/lang/{file.name}": (f"lang/{file.name}", "application/json") for file in (_PAGE / "lang").iterdir() if file.name.endswith(".json")},
 }
+
+
+def _rivals(bridge: Bridge) -> dict[str, Any]:
+    """The coaches one could sign from the other clubs in the division, with the stars we'd expect in each area."""
+    found = [person | {"stars": coaching.expected_stars(person["attributes"])}
+             for person in staff.division_staff(bridge)["staff"] if person["job_type"] != staff.MANAGER]
+    return {"staff": [person for person in found if person["stars"]]}
+
+
 def _record(bridge: Bridge) -> dict[str, Any]:
     history.record(bridge)
     return {"recorded": True}
@@ -39,6 +51,8 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/planning": planning.planning,
     "/api/staff": staff.club_staff,
     "/api/key-attributes": staff.key_attributes,
+    "/api/rivals": _rivals,
+    "/api/profiles": profile.search_profiles,
     "/api/training-stars": coaching.training_stars,
     "/api/best-assignment": coaching.best_assignment,
     "/api/workload": workload.workload_check,
@@ -73,7 +87,7 @@ class _Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlsplit(self.path)
         if url.path in _FILES:
             name, kind = _FILES[url.path]
-            return self._send(200, kind, (resources.files(__package__) / "page" / name).read_bytes())
+            return self._send(200, kind, (_PAGE / name).read_bytes())
         if url.path in _PLAYER_READS:
             player_id = urllib.parse.parse_qs(url.query).get("id", [""])[0]
             if not player_id.isdecimal():

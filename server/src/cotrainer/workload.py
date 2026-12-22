@@ -1,7 +1,7 @@
 """Who needs a rest, who needs match practice, and where the next matches come close together.
 
 The game gives condition, sharpness, minutes and its injury risk factor. The limits below are the
-co-trainer's own guide values, not the game's. The texts are shown to the user, hence German."""
+co-trainer's own guide values, not the game's. The result holds codes and numbers; whoever shows it words them."""
 
 import re
 from datetime import date
@@ -25,12 +25,8 @@ _FITNESS = ("konditionstraining", "conditioning")
 _LIGHT = ("leicht", "light")
 _HALF = ("halb", "half")
 
-_ADVICE = {
-    "rest": "Ein bis zwei Tage Pause geben.",
-    "ease": "Intensität halbieren oder im nächsten Spiel schonen.",
-    "watch": "Im Auge behalten und nicht zusätzlich belasten.",
-    "match_practice": "Braucht Spielpraxis, am besten erst mit Kurzeinsätzen.",
-}
+# The most urgent first.
+_LEVELS = ["rest", "ease", "watch", "match_practice"]
 
 
 def workload_check(bridge: Bridge) -> dict[str, Any]:
@@ -43,9 +39,8 @@ def workload_check(bridge: Bridge) -> dict[str, Any]:
     individual = {player["id"]: player for player in trained["players"]}
     here = [player for player in states["players"] if player["id"] not in away]
     found = [result for player in here if (result := _judge(player, individual.get(player["id"], {})))]
-    order = list(_ADVICE)
     result = {
-        "players": sorted(found, key=lambda player: order.index(player["level"])),
+        "players": sorted(found, key=lambda player: _LEVELS.index(player["level"])),
         "injured": [{"id": player["id"], "name": player["name"], **player["injury"]} for player in here if player["injury"]],
         "breaks": _breaks(matches.matches(bridge)),
         "plan": _plan(trained["weeks"]),
@@ -79,17 +74,16 @@ def _judge(player: dict[str, Any], own_training: dict[str, Any]) -> dict[str, An
 
     reasons = []
     if tired:
-        reasons.append(f"Kondition nur {fitness} %")
+        reasons.append({"code": "condition", "condition": fitness})
     if played >= MANY_MINUTES:
-        reasons.append(f"{played} Minuten in 14 Tagen")
+        reasons.append({"code": "minutes", "minutes": played})
     if rusty:
-        reasons.append(f"Spielfitness {sharpness} %, kein Einsatz in 14 Tagen")
+        reasons.append({"code": "no_match", "sharpness": sharpness})
     if risk:
-        reasons.append(f"Risikofaktor laut Spiel: {risk}")
-    advice = _ADVICE[level]
-    if level == "ease" and _says(own_training.get("intensity"), _HALF):
-        advice = "Trainiert schon mit halber Intensität. So lassen und im nächsten Spiel schonen."
-    return {"id": player["id"], "name": player["name"], "level": level, "reasons": reasons, "advice": advice,
+        reasons.append({"code": "game_risk", "text": risk})
+    return {"id": player["id"], "name": player["name"], "level": level, "reasons": reasons,
+            # Then there's nothing left to halve.
+            "half_intensity": _says(own_training.get("intensity"), _HALF),
             "condition": fitness, "sharpness": sharpness, "minutes_14_days": minutes}
 
 
@@ -107,13 +101,11 @@ def _plan(weeks: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
         if before.get("match") and not after["passed"] and not after.get("match"):
             hard = [session for session in after["sessions"] if session not in _RECOVERY]
             if hard:
-                found.append({"date": after["date"], "problem": "Am Tag nach dem Spiel steht Training an.", "sessions": hard,
-                              "advice": "Durch Erholung oder Pause ersetzen."})
+                found.append({"date": after["date"], "problem": "training_after_match", "sessions": hard})
         if after.get("match") and not before["passed"] and not before.get("match"):
             hard = [session for session in before["sessions"] if _says(session, _FITNESS) and not _says(session, _LIGHT)]
             if hard:
-                found.append({"date": before["date"], "problem": "Am Tag vor dem Spiel steht Konditionstraining an.",
-                              "sessions": hard, "advice": "In die Wochenmitte legen."})
+                found.append({"date": before["date"], "problem": "conditioning_before_match", "sessions": hard})
     return found
 
 
