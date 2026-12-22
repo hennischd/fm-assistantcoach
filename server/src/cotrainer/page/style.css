@@ -64,9 +64,9 @@ button:hover { background: var(--row); }
 button.strong { border-color: transparent; background: var(--accent); color: var(--on-accent); }
 button.strong:hover { filter: brightness(1.1); }
 button.plain { padding: 0; border: 0; text-align: left; text-decoration: underline; text-decoration-color: var(--soft); text-underline-offset: 4px; }
-input[type="text"], input[type="search"] { width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--field); color: var(--field-ink); font: inherit; }
+input[type="text"], input[type="search"], select { width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--field); color: var(--field-ink); font: inherit; }
 input::placeholder { color: inherit; opacity: .68; }
-input[type="search"] { display: block; max-width: 420px; margin: 6px 0 18px; border-color: var(--soft); }
+input[type="search"], select { display: block; max-width: 420px; margin: 6px 0 18px; border-color: var(--soft); }
 
 #ask { margin-top: 14px; }
 #ask label { font-weight: 650; }
@@ -153,6 +153,8 @@ footer.bar { justify-content: space-between; padding-top: 12px; padding-bottom: 
 .changes li:first-child { border-top: 0; padding-top: 0; }
 .changes .spot { text-align: center; padding-inline: 4px; }
 .changes strong, .changes small, .cover small { display: block; }
+.keys { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.keys li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; }
 .cover { display: flex; flex-wrap: wrap; gap: 8px 28px; white-space: normal; }
 
 /* Flutlicht: the stadium stands still while the page moves over it. */
@@ -163,7 +165,7 @@ footer.bar { justify-content: space-between; padding-top: 12px; padding-bottom: 
 /* Away from the start page the lights hide behind the head, or they would outshine the text there. */
 [data-look="flutlicht"] body:not([data-section="start"])::before { top: -10vh; }
 [data-look="flutlicht"] :is(.hero, h1, #ask) { text-shadow: 0 2px 22px #0a0e30; }
-[data-look="flutlicht"] :is(input, button) { text-shadow: none; }
+[data-look="flutlicht"] :is(input, select, button) { text-shadow: none; }
 [data-look="flutlicht"] #ask small { color: #fff; }
 
 /* FM hell: grey ground, white cards, everything in the head as pills. */

@@ -376,6 +376,69 @@ async function planningView() {
   ];
 }
 
+// As the German game names them.
+const ATTRIBUTES = {
+  adaptability: "Anpassungsfähigkeit", analysing_data: "Datenanalyse", attacking: "Offensive", authority: "Autorität",
+  defending: "Defensive", determination: "Zielstrebigkeit", fitness: "Athletik", goalkeeping: "Torhüter",
+  judging_ability: "Spielerfähigkeiten beurteilen", judging_potential: "Spielerpotenzial beurteilen",
+  judging_staff: "Mitarbeiterbeurteilung", motivating: "Motivationsfähigkeit", negotiating: "Verhandlungsgeschick",
+  people_management: "Führungsqualitäten", physiotherapy: "Physiotherapie", possession: "Ballbesitz", set_pieces: "Standards",
+  sports_science: "Sportwissenschaft", tactical: "Taktik", tactical_knowledge: "Taktische Kenntnisse", technical: "Techniken",
+  working_with_youngsters: "Nachwuchsarbeit",
+};
+// Jobs nobody at the club has come with an English name.
+const JOBS = {
+  "Manager": "Trainer", "Assistant Manager": "Co-Trainer", "Coach": "Assistenztrainer", "Goalkeeping Coach": "Torwarttrainer",
+  "Fitness Coach": "Athletiktrainer", "Set Piece Coach": "Standardtrainer", "Head of Youth Development": "Jugendabteilungsleiter",
+  "Loan Manager": "Leihkoordinator", "Director of Football": "Sportdirektor", "Technical Director": "Technischer Direktor",
+  "Chief Scout": "Chefscout", "Head Performance Analyst": "Chefleistungsanalyst", "Performance Analyst": "Leistungsanalyst",
+  "Recruitment Analyst": "Rekrutierungsanalyst", "Head Physio": "Chefphysiotherapeut", "Physio": "Physiotherapeut",
+  "Head of Sports Science": "Leiter Sportwissenschaft", "Sports Scientist": "Sportwissenschaftler",
+};
+const jobName = (job) => JOBS[job.job] || job.job;
+let chosenJob = null;
+
+async function staffView() {
+  const people = (await read("staff")).staff;
+  return [
+    el("h1", {}, "Mitarbeiter"),
+    later("Worauf es bei einem Job ankommt", "key-attributes", (keys) => {
+      const jobs = keys.jobs.filter((job) => job.attributes.length).sort((a, b) => jobName(a).localeCompare(jobName(b), "de"));
+      if (!jobs.length) return el("p", {}, "Das Spiel zeigt gerade keine Schlüsselattribute.");
+      const result = el("div", {});
+      const draw = () => {
+        const job = jobs.find((entry) => entry.job_type === chosenJob) || jobs[0];
+        result.replaceChildren(...jobView(job, people));
+      };
+      const select = el("select", { onchange: (event) => { chosenJob = Number(event.target.value); draw(); } },
+        jobs.map((job) => el("option", { value: job.job_type, ...(job.job_type === chosenJob ? { selected: "" } : {}) }, jobName(job))));
+      draw();
+      return [el("label", {}, "Job", select), result];
+    }),
+  ];
+}
+
+function jobView(job, people) {
+  const names = job.attributes.map((key) => ATTRIBUTES[key] || key);
+  const rated = people.map((person) => {
+    const known = job.attributes.map((key) => person.attributes[key]).filter((value) => typeof value === "number");
+    return { person, holds: person.job === job.job, mean: known.length === job.attributes.length ? known.reduce((sum, value) => sum + value, 0) / known.length : null };
+  }).sort((a, b) => (b.mean ?? 0) - (a.mean ?? 0));
+  // The best ten, and whoever has the job even if they are further down.
+  const listed = rated.filter((entry, i) => entry.holds || (i < 10 && entry.mean !== null));
+  return [
+    el("h3", {}, "Wichtigste Attribute"),
+    el("ul", { class: "keys" }, names.map((name) => el("li", {}, name))),
+    el("h3", {}, "So schneiden deine Mitarbeiter darin ab"),
+    listed.length ? table(["Mitarbeiter", "Job", "Schnitt", ...names], listed.map(({ person, holds, mean }) => [
+      show(person.name), holds ? el("span", { class: "tag good" }, show(person.job)) : show(person.job),
+      el("strong", {}, mean === null ? EMPTY : mean.toLocaleString("de-DE", { maximumFractionDigits: 1 })),
+      ...job.attributes.map((key) => (typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, `${person.attributes[key]}`) : EMPTY))])) : el("p", {}, "Für diese Attribute zeigt das Spiel bei deinen Mitarbeitern keine Werte."),
+    el("p", { class: "soft" }, "Die Schlüsselattribute markiert das Spiel selbst im Mitarbeiterprofil. Steht der Job in Grün, hat der Mitarbeiter ihn schon. Der Schnitt gewichtet alle Attribute gleich."),
+    askButton("In Claude fragen, wen du brauchst", `Wie gut bin ich beim Job ${jobName(job)} aufgestellt und welche Werte sollte ein neuer Mitarbeiter dort mitbringen?`),
+  ];
+}
+
 function problem(error) {
   const missing = error.status === 503 || error.status === undefined;
   return [
@@ -386,7 +449,7 @@ function problem(error) {
   ];
 }
 
-const SECTIONS = { start, kader: squadView, spiele: matchesView, training: trainingView, planung: planningView };
+const SECTIONS = { start, kader: squadView, spiele: matchesView, training: trainingView, planung: planningView, mitarbeiter: staffView };
 const ask = document.getElementById("ask");
 let drawing = 0;
 async function draw() {
