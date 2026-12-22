@@ -80,6 +80,14 @@ Spiele) und `fm_get_match`.
 | `fm_query_transfer_offers` | zu prüfen |  |
 | `fm_report_simultaneous_bench_cover` | bekannt | von uns berechnet aus Aufstellung und Positionen |
 
+## Danach: Mitarbeiter vergleichen
+
+Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für meine Mitarbeiter?
+
+- Eigene Mitarbeiter mit Aufgabe, Vertrag und sichtbaren Attributen lesen (dafür zieht `fm_get_club_staff` aus Stufe 5 vor).
+- Kandidaten aus der Mitarbeitersuche des Spiels lesen und je Aufgabe vergleichen. Zu prüfen: ob die Trefferliste ohne
+  Eingabe im Spiel zu lesen ist.
+
 ## Stufe 4: Liga und Gegner
 
 | Tool bei FMCP 27 | Stand | Umfang bei uns |
