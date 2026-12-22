@@ -170,3 +170,7 @@ def test_uses_the_plan_of_the_user(monkeypatch):
     given = chat.environment()
     assert not any(name.startswith("ANTHROPIC_") for name in given)
     assert given["COTRAINER_URL"] == "kept"
+
+
+def test_waits_for_the_tools():
+    assert chat.environment()["MCP_CONNECTION_NONBLOCKING"] == "0"

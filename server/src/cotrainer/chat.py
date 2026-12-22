@@ -195,7 +195,9 @@ def program() -> str:
 
 def environment() -> dict[str, str]:
     """Without settings that send Claude Code somewhere else or bill it differently: the page promises the user's plan."""
-    return {name: value for name, value in os.environ.items() if not name.startswith(("ANTHROPIC_", "CLAUDE_CODE_", "CLAUDECODE"))}
+    own = {name: value for name, value in os.environ.items() if not name.startswith(("ANTHROPIC_", "CLAUDE_CODE_", "CLAUDECODE"))}
+    # Older versions (seen with 2.1.220) otherwise ask the model before the co-trainer's tools are there.
+    return own | {"MCP_CONNECTION_NONBLOCKING": "0", "MCP_CONNECT_TIMEOUT_MS": "60000"}
 
 
 def sign_in() -> None:
