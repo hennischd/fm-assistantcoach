@@ -25,9 +25,10 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_managed_squad() -> dict[str, Any]:
         """The user's squad: name, age, positions, best role, condition, sharpness, injury, morale, rating, club.
 
-        first_team_squad is false for players of the club's other teams who are available to the first team.
-        on_loan covers both directions: with the user's club as club the player is borrowed, with another club they play
-        there and aren't available.
+        club is the team a player is kept in, contract_club who owns the contract. If both are the user's club, it's an
+        ordinary player. club = the user's second team: their own player, usable in the first team
+        (first_team_squad is false). on_loan with another contract_club: borrowed. on_loan with another club: loaned
+        out, not available.
         """
         return game.squad(bridge)
 

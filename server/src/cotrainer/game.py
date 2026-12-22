@@ -19,11 +19,12 @@ SQUAD_FIELDS = {
     "morale": "MoraleString",
     "average_rating": "AverageRating",
     "club": "Club.Name",
+    "contract_club": "ContractClub.Name",
     "on_loan": "LoanContract.IsValid",
 }
 
-# Two lists make up the squad screen. Team.Players is the registered squad, players out on loan included. The screen's
-# own list adds players of the club's other teams who are available to the first team, but it may follow the filter
+# Two lists make up the squad screen. Team.Players is the first team, players out on loan included. The screen's own
+# list adds players the game keeps in the club's second team but offers for the first, but it may follow the filter
 # set on the screen, so neither is enough alone. The id is the game's "SquadFilter".
 SQUAD_LISTS = {
     "first_team": ("Team.Players", []),
