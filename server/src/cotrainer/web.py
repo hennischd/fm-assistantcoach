@@ -1,4 +1,4 @@
-"""The local page: shows the career in the browser, computed here without any AI. Questions go to the Claude app."""
+"""The local page: shows the career in the browser, computed here without any AI. Questions go to the user's Claude Code."""
 
 import json
 import os
@@ -14,6 +14,7 @@ from typing import Any
 
 from . import coaching, condition, game, history, matches, patches, planning, profile, staff, tactics, training, workload
 from .bridge import Bridge, BridgeError
+from .chat import Chat, ChatError, sign_in
 
 PORT = 5128
 _PAGE = resources.files(__package__) / "page"
@@ -27,13 +28,6 @@ _FILES = {
     # One file per language, so a translation needs no change here.
     **{f"/lang/{file.name}": (f"lang/{file.name}", "application/json") for file in (_PAGE / "lang").iterdir() if file.name.endswith(".json")},
 }
-
-
-def _rivals(bridge: Bridge) -> dict[str, Any]:
-    """The coaches one could sign from the other clubs in the division, with the stars we'd expect in each area."""
-    found = [person | {"stars": coaching.expected_stars(person["attributes"])}
-             for person in staff.division_staff(bridge)["staff"] if person["job_type"] != staff.MANAGER]
-    return {"staff": [person for person in found if person["stars"]]}
 
 
 def _record(bridge: Bridge) -> dict[str, Any]:
@@ -51,7 +45,7 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/planning": planning.planning,
     "/api/staff": staff.club_staff,
     "/api/key-attributes": staff.key_attributes,
-    "/api/rivals": _rivals,
+    "/api/market": coaching.market,
     "/api/profiles": profile.search_profiles,
     "/api/training-stars": coaching.training_stars,
     "/api/best-assignment": coaching.best_assignment,
@@ -75,6 +69,7 @@ class PageServer(ThreadingHTTPServer):
         self.bridge = bridge
         # The game answers on its main thread: ask one thing at a time.
         self.game_lock = threading.Lock()
+        self.chat = Chat()
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -82,7 +77,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         # Another website could point its own name at this machine to read the career; its Host header gives it away.
-        if self.headers.get("Host") not in {f"{name}:{self.server.server_port}" for name in ("localhost", "127.0.0.1")}:
+        if not self._own_host():
             return self._send(403, "text/plain", b"Forbidden")
         url = urllib.parse.urlsplit(self.path)
         if url.path in _FILES:
@@ -95,9 +90,62 @@ class _Handler(BaseHTTPRequestHandler):
             return self._read(lambda bridge: _PLAYER_READS[url.path](bridge, int(player_id)))
         if url.path == "/api/new-coach":
             return self._new_coach(urllib.parse.parse_qs(url.query))
+        if url.path == "/api/chat":
+            return self._json(200, {"messages": self.server.chat.messages()})
         if url.path in _READS:
             return self._read(_READS[url.path])
         return self._json(404, {"error": "Not found"})
+
+    def do_POST(self) -> None:
+        # A question costs the user some of their plan, so only the page itself may ask one.
+        if not self._own_host() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}":
+            return self._send(403, "text/plain", b"Forbidden")
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(size)) if 0 < size <= 20_000 else {}
+        except ValueError:
+            body = {}
+        try:
+            if self.path == "/api/chat":
+                question = body.get("question") if isinstance(body, dict) else None
+                if not isinstance(question, str) or not question.strip():
+                    return self._json(400, {"error": "question is missing"})
+                return self._answer(question.strip())
+            if self.path == "/api/chat/new":
+                self.server.chat.reset()
+            elif self.path == "/api/chat/sign-in":
+                sign_in()
+            else:
+                return self._json(404, {"error": "Not found"})
+        except ChatError as error:
+            return self._json(503, {"error": str(error), "code": error.code})
+        return self._json(200, {})
+
+    def _own_host(self) -> bool:
+        return self.headers.get("Host") in {f"{name}:{self.server.server_port}" for name in ("localhost", "127.0.0.1")}
+
+    def _answer(self, question: str) -> None:
+        """One JSON object per line, as the answer grows."""
+        self._head(200, "application/x-ndjson")
+        listening = True
+
+        def tell(event: dict[str, str]) -> None:
+            nonlocal listening
+            try:
+                if listening:
+                    self.wfile.write(json.dumps(event, ensure_ascii=False).encode() + b"\n")
+            except OSError:
+                listening = False  # the page was closed; the answer is kept for its next visit
+
+        try:
+            for event in self.server.chat.ask(question):
+                tell(event)
+            tell({"done": "yes"})
+        except ChatError as error:
+            tell({"error": str(error), "code": error.code})
+        except Exception as error:
+            self.log_error("%r", error)
+            tell({"error": repr(error), "code": "failed"})
 
     def _new_coach(self, query: dict[str, list[str]]) -> None:
         """Attributes as numbers by name, the areas to coach and optionally who leaves for the new coach."""
@@ -125,9 +173,14 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(status, "application/json", json.dumps(body, ensure_ascii=False).encode())
 
     def _send(self, status: int, kind: str, body: bytes) -> None:
+        self._head(status, kind, len(body))
+        self.wfile.write(body)
+
+    def _head(self, status: int, kind: str, size: int | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", f"{kind}; charset=utf-8" if kind.startswith(("text/", "application/")) else kind)
-        self.send_header("Content-Length", str(len(body)))
+        if size is not None:
+            self.send_header("Content-Length", str(size))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
@@ -136,7 +189,6 @@ class _Handler(BaseHTTPRequestHandler):
             "form-action 'none'; "
             "frame-ancestors 'none'; base-uri 'none'")
         self.end_headers()
-        self.wfile.write(body)
 
     def log_request(self, code: Any = "-", size: Any = "-") -> None:
         pass

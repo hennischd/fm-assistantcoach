@@ -146,12 +146,18 @@ def test_hands_a_new_coach_to_the_estimate(page, monkeypatch):
     assert page("/api/new-coach?attacking=x")[0] == page("/api/new-coach?area=nowhere")[0] == 400
 
 
-def test_rates_the_coaches_of_other_clubs(page, monkeypatch):
+def test_rates_the_coaches_one_could_sign(page, monkeypatch):
     values = dict.fromkeys(web.staff.ATTRIBUTES, 20)
-    monkeypatch.setattr(web.staff, "division_staff", lambda bridge: {"staff": [
-        {"id": 1, "job_type": 2, "attributes": values},
-        {"id": 2, "job_type": 2, "attributes": dict.fromkeys(values)},  # a doctor: the game shows no attributes
-        {"id": 3, "job_type": web.staff.MANAGER, "attributes": values}]})
-    coaches = json.loads(page("/api/rivals")[1])["staff"]
-    assert [coach["id"] for coach in coaches] == [1]
-    assert coaches[0]["stars"] == dict.fromkeys(web.coaching.AREAS, 5)
+    manager = {"job_type": web.staff.MANAGER, "attributes": values}
+    monkeypatch.setattr(web.coaching, "people", lambda bridge: {"staff": [{"id": 1}]})
+    monkeypatch.setattr(web.coaching, "search_staff", lambda bridge: {"staff": [
+        {"id": 1, "job_type": 2, "free": False, "attributes": values},  # already works for the user
+        {"id": 2, "job_type": 2, "free": True, "attributes": values},
+        {"id": 3, "job_type": 2, "free": True, "attributes": dict.fromkeys(values)},  # a doctor: the game shows no attributes
+        manager | {"id": 4, "free": False}, manager | {"id": 5, "free": True}]})
+    monkeypatch.setattr(web.coaching, "division_staff", lambda bridge: {"staff": [
+        {"id": 2, "job_type": 2, "free": True, "attributes": values}, {"id": 6, "job_type": 2, "free": False, "attributes": values}]})
+    answer = json.loads(page("/api/market")[1])
+    assert [coach["id"] for coach in answer["staff"]] == [2, 5, 6]
+    assert answer["staff"][0]["stars"] == dict.fromkeys(web.coaching.AREAS, 5)
+    assert answer["looked_at"] == {"staff_search": 5, "division": 2}

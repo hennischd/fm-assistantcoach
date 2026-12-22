@@ -20,9 +20,9 @@
   "ask": {
     "title": "Ask your assistant",
     "example": "Who should I start up front in the next match?",
-    "button": "Ask in Claude",
-    "hint": "Opens the Claude app with your question. All you do there is send it.",
-    "opening": "Use the fm-cotrainer tools for my current FM27 career. {question}"
+    "button": "Ask Claude",
+    "hint": "Claude answers right here on the page, straight from your running game.",
+    "opening": "Answer my question only with the fm-cotrainer tools, which read my current FM27 career. Don't search the web. If you lack the tools or the data, tell me instead of guessing. {question}"
   },
   "common": {
     "refresh": "Reload from the game",
@@ -40,7 +40,8 @@
     "left": "left",
     "right": "right",
     "percent": "{value}%",
-    "vacant": "Vacant"
+    "vacant": "Vacant",
+    "again": "Read again"
   },
   "connection": {
     "connecting": "Connecting …",
@@ -326,10 +327,10 @@
   "coaching": {
     "calculating": "Calculating …",
     "failed": "This couldn't be calculated: {error}",
-    "choose": "Please choose",
+    "choose": "Search for a coach",
     "own": "From your club",
     "typed": "Another coach: enter the attributes yourself",
-    "intro": "Pick a coach. The co-trainer gets their attributes from the game. You can load coaches from the other clubs in your league below. For free agents and other leagues, enter the levels from their profile yourself, which makes the estimate a little less exact.",
+    "intro": "Type a name, or search below by area and stars. The co-trainer gets the attributes from the game. If you can't find someone there, enter the levels from their profile yourself, which makes the estimate a little less exact.",
     "newcomer": "New coach",
     "leaving": "Replaces",
     "nobody": "Nobody",
@@ -354,15 +355,15 @@
     "column_coaches": "Coaches",
     "vacant": "vacant",
     "workload_before": "{now}, until now {before}",
-    "estimated": "Estimate with the new coach for {areas}",
+    "estimated": "Estimate with {name} for {areas}",
     "gains": "Gets better: {areas}.",
     "no_gains": "No area gains stars.",
     "losses": "Gets worse: {areas}.",
     "estimate_basis": "This is an estimate, as the game offers no preview for it. Checked against 14 coaches, it was exactly right 13 times and half a star too high once. The best coach counts in each area. A second area costs a coach one star in both areas.",
     "level_range": "{level} ({low} to {high})",
-    "rivals": "Coaches at the other clubs in your league",
-    "rivals_load": "Load coaches",
-    "rivals_loading": "Loading the staff of the other clubs. This takes about ten seconds …",
+    "rivals": "Search for new coaches",
+    "rivals_load": "Search the game now",
+    "rivals_loading": "Reading the game's staff search and the clubs in your league. This takes about a minute, and the other sections wait as well. Please leave the staff search in the game alone meanwhile …",
     "rivals_area": "Where do you need help?",
     "area_now": "You have {stars} there now.",
     "area_vacant": "Nobody at your club coaches this area at the moment.",
@@ -370,8 +371,25 @@
     "rival_stars": "Estimated stars",
     "rival_job": "Job",
     "rival_club": "Club",
-    "rival_contract": "Contract until",
-    "rivals_basis": "The ten best of {total} staff, estimated as above. Click a name to compare them with your coaches. Whether someone would move only shows when you talk to them in the game."
+    "rival_contract": "Contract",
+    "rivals_basis": "Up to ten of {total} coaches, estimated as above and read from the game just now. Click a name to compare them with your coaches. Whether someone would move only shows when you talk to them in the game.",
+    "goal": "How many stars do you want there?",
+    "goal_any": "As many as possible",
+    "goal_reached": "You have already reached your goal.",
+    "goal_found": {
+      "one": "One coach would get you to at least {stars}, if this is their only area.",
+      "other": "{count} coaches would get you to at least {stars}, if this is their only area."
+    },
+    "goal_none": "None of them gets you to {stars}. These are the best:",
+    "goal_top": "It can't get any better. Another coach would only lighten the workload there.",
+    "goal_needs": "This is what counts by our estimate, most important first: {attributes}.",
+    "free": "Free agent",
+    "only_free": "Free agents only",
+    "by_name": "Name",
+    "nobody_found": "Nobody matches this.",
+    "search_failed": "That didn't work. Open the staff search in the game once, wait a moment and search here again.",
+    "search_all": "Search the whole game",
+    "search_all_time": "Takes about a minute"
   },
   "areas": {
     "attacking_tactical": "Attacking tactical",
@@ -490,5 +508,25 @@
     "44": "Strength",
     "45": "Jumping reach",
     "46": "Natural fitness"
+  },
+  "chat": {
+    "title": "Conversation with Claude",
+    "earlier": "Open the earlier conversation",
+    "more": "Follow up or ask something new",
+    "send": "Send",
+    "new": "New conversation",
+    "retry": "Try again",
+    "basis": "Claude answers only from your running game. Every question counts towards the limits of your Claude plan. The conversation stays on this computer until you start a new one.",
+    "thinking": "Claude is thinking …",
+    "reading": "Claude is looking things up in your game …",
+    "missing": "This needs Claude Code on this computer. Install it from claude.com/claude-code or ask in the Claude app.",
+    "signed_out": "Sign in once with your Claude account. After that Claude answers right here.",
+    "sign_in": "Sign in",
+    "signing_in": "The sign-in opens in your browser. Once you're done, try again here.",
+    "limit": "You have reached the limit of your Claude plan for now. Try again later.",
+    "tools": "Claude can't reach the co-trainer. Restart the page and try again.",
+    "busy": "Claude is still answering another question. Wait a moment and try again.",
+    "failed": "Claude couldn't answer.",
+    "app": "Ask in the Claude app"
   }
 }

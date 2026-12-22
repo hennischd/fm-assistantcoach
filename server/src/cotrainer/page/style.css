@@ -77,6 +77,8 @@ button.plain { padding: 0; border: 0; text-align: left; text-decoration: underli
 input[type="text"], input[type="search"], input[type="number"], select { width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--field); color: var(--field-ink); font: inherit; }
 input::placeholder { color: inherit; opacity: .68; }
 input[type="search"], select { display: block; max-width: 420px; margin: 6px 0 18px; border-color: var(--soft); }
+.check { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.check input { width: 19px; height: 19px; margin: 0; accent-color: var(--accent); }
 
 #ask { margin-top: 14px; }
 #ask label { font-weight: 650; }
@@ -142,6 +144,12 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px 14px 8px 10px; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
 thead th { border-bottom: 1px solid var(--line); color: var(--soft); font-size: 15px; font-weight: 600; }
 tbody th { font-weight: 650; }
+thead th { padding-right: 6px; }
+button.sort { min-height: 32px; padding: 0; border: 0; color: inherit; font-weight: inherit; }
+button.sort:hover, [aria-sort] button.sort { background: none; color: var(--ink); }
+button.sort::after { content: "↕"; margin-left: 3px; font-size: 13px; opacity: .45; }
+[aria-sort] button.sort::after { content: "↑"; opacity: 1; }
+[aria-sort="descending"] button.sort::after { content: "↓"; }
 tbody tr:nth-child(even) { background: var(--row); }
 .tag { font-weight: 600; }
 
@@ -187,7 +195,13 @@ footer.bar { justify-content: space-between; padding-top: 12px; padding-bottom: 
 .numbers[hidden] { display: none; }
 .numbers label, .choices label { display: flex; flex-direction: column; justify-content: end; gap: 6px; font-size: 15px; }
 .choices { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.choices select { margin: 0; max-width: none; }
+.choices :is(select, input) { margin: 0; max-width: none; }
+.finder { position: relative; display: grid; align-items: end; }
+.picks { position: absolute; z-index: 2; top: calc(100% + 6px); left: 0; width: max(100%, min(420px, 100vw - 80px)); max-height: 420px; overflow-y: auto; padding: 6px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); box-shadow: 0 12px 40px #0006; }
+.picks[hidden] { display: none; }
+.picks button { width: 100%; padding: 6px 12px; border: 0; text-align: left; }
+.picks button small { display: block; }
+.picks .soft { padding: 8px 12px; }
 .cover { display: flex; flex-wrap: wrap; gap: 8px 28px; white-space: normal; }
 
 /* Flutlicht: the stadium stands still while the page moves over it. */
@@ -229,3 +243,17 @@ footer.bar { justify-content: space-between; padding-top: 12px; padding-bottom: 
   .pitch li span { padding: 2px 5px 1px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .pitch li { transition: none; } }
+
+.chat { display: none; flex-direction: column; gap: 14px; width: min(860px, calc(100% - 24px)); height: min(860px, calc(100dvh - 32px)); }
+.chat[open] { display: flex; }
+.chat .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.chat .top h2 { flex: 1; margin: 0; font-size: 32px; }
+.chat .field { display: flex; gap: 8px; }
+.chat .field button { flex: none; }
+.chat button:disabled { opacity: .5; cursor: default; }
+.said { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.said > div { max-width: 92%; }
+.said .user { align-self: flex-end; padding: 2px 16px; border-radius: 14px; background: var(--row); }
+.said :is(p, ul) { max-width: none; margin: 10px 0; }
+.said ul { padding-left: 22px; list-style: disc; }
+.trouble { padding: 4px 16px; border: 1.5px solid var(--edge); border-radius: 10px; }

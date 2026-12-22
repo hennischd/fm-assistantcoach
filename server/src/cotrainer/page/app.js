@@ -32,14 +32,51 @@ const day = (value) => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLoc
 const weekday = (value, length = "long") => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString(texts.locale, { weekday: length }) : EMPTY);
 const card = (title, ...children) => el("section", { class: "card" }, title ? el("h2", {}, title) : null, children);
 
+// Every table sorts by a click on a column: once, the other way round, back to the page's own order.
+// Cells sort by what they say, or by the value given here, when that reads differently than it sorts.
+const by = (value, content) => ({ value, content });
+const sortings = new Map(); // kept while a table is drawn again
 function table(heads, rows) {
-  return el("div", { class: "scroll" }, el("table", {},
-    el("thead", {}, el("tr", {}, heads.map((head) => el("th", { scope: "col" }, head)))),
-    el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((cell, i) => el(i ? "td" : "th", i ? {} : { scope: "row" }, cell)))))));
+  const name = heads.join();
+  const lines = rows.map((cells) => {
+    const parts = cells.map((cell) => (cell !== null && typeof cell === "object" && "content" in cell && !(cell instanceof Node) ? cell : { content: cell }));
+    const node = el("tr", {}, parts.map(({ content }, i) => el(i ? "td" : "th", i ? {} : { scope: "row" }, content)));
+    const values = parts.map((part, i) => ("value" in part ? part.value : [EMPTY, ""].includes(node.children[i].textContent) ? null : node.children[i].textContent));
+    return { node, values };
+  });
+  const body = el("tbody", {});
+  const compare = new Intl.Collator(texts.locale, { numeric: true }).compare;
+  const draw = () => {
+    const { column, down } = sortings.get(name) || {};
+    const missing = (line) => line.values[column] === null || line.values[column] === undefined;
+    body.append(...(column === undefined ? lines : [...lines].sort((a, b) => {
+      if (missing(a) || missing(b)) return missing(a) - missing(b);
+      const [one, other] = [a.values[column], b.values[column]];
+      return (down ? -1 : 1) * (typeof one === "number" && typeof other === "number" ? one - other : compare(one, other));
+    })).map((line) => line.node));
+    columns.forEach((head, i) => (i === column ? head.setAttribute("aria-sort", down ? "descending" : "ascending") : head.removeAttribute("aria-sort")));
+  };
+  const columns = heads.map((head, column) => el("th", { scope: "col" }, el("button", { type: "button", class: "sort", onclick: () => {
+    // Of numbers one wants the highest first.
+    const first = lines.some((line) => typeof line.values[column] === "number");
+    const now = sortings.get(name);
+    if (!now || now.column !== column) sortings.set(name, { column, down: first });
+    else if (now.down === first) sortings.set(name, { column, down: !first });
+    else sortings.delete(name);
+    draw();
+  } }, head)));
+  draw();
+  return el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, columns)), body));
 }
 
-// Answers are kept until the reload button is used, so changing the section doesn't ask the game again.
+// Answers live only in this page, and only while its section is open: every section shows the game as it is now.
 let answers = new Map();
+const answered = new WeakSet();
+// Questions still on their way stay, so clicking around doesn't pile them up in the game.
+// Today's attributes need recording only once per game day.
+function outdate(only) {
+  for (const [name, answer] of answers) if ((only ? name === only : name !== "record") && answered.has(answer)) answers.delete(name);
+}
 function read(name) {
   if (!answers.has(name)) {
     const answer = fetch(`/api/${name}`).then(async (response) => {
@@ -48,14 +85,119 @@ function read(name) {
       return body;
     });
     answers.set(name, answer);
-    answer.catch(() => answers.delete(name));
+    answer.then(() => answered.add(answer), () => answers.delete(name));
   }
   return answers.get(name);
 }
 
-function openQuestion(text) {
-  window.location.href = "claude://claude.ai/new?q=" + encodeURIComponent(t("ask.opening", { question: text }));
+// Only bold text, lists and paragraphs, built as nodes: an answer is never read as HTML.
+function formatted(text) {
+  const inline = (line) => line.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? el("strong", {}, part) : part));
+  const blocks = [];
+  let items = null;
+  for (const line of text.split("\n")) {
+    const item = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/);
+    if (item) {
+      if (!items) blocks.push(items = el("ul", {}));
+      items.append(el("li", {}, inline(item[1])));
+    } else if (line.trim()) {
+      items = null;
+      blocks.push(el("p", {}, inline(line.replace(/^#+\s*/, ""))));
+    }
+  }
+  return blocks;
 }
+
+const send = (path, body = {}) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+// The conversation with Claude, over the page. It goes on where it was left until a new one is started.
+let talking = null;
+async function openChat(first) {
+  if (talking) return talking.focus(first);
+  const said = el("div", { class: "said", role: "log" });
+  const input = el("input", { type: "text", autocomplete: "off", "aria-label": t("ask.title"), placeholder: t("chat.more") });
+  const submit = el("button", { class: "strong" }, t("chat.send"));
+  const again = el("button", { type: "button" }, t("chat.new"));
+  const form = el("form", { class: "field" }, input, submit);
+  const panel = el("dialog", { class: "panel chat", "aria-label": t("chat.title") },
+    el("div", { class: "top" }, el("h2", {}, t("chat.title")), again, el("button", { type: "button", onclick: () => panel.close() }, t("common.close"))), said, form,
+    el("small", {}, t("chat.basis")));
+  let busy = false;
+  const waiting = (state) => { busy = state; submit.disabled = again.disabled = state; };
+  const say = (from, text) => {
+    const bubble = el("div", { class: from }, formatted(text));
+    said.append(bubble);
+    bubble.scrollIntoView({ block: "nearest" });
+    return bubble;
+  };
+  const trouble = (code, detail, text) => {
+    const known = ["missing", "signed_out", "limit", "tools", "busy"].includes(code);
+    const retry = () => { note.remove(); ask(text, true); };
+    const signIn = async () => { const answer = await send("/api/chat/sign-in"); if (answer.ok) note.prepend(el("p", {}, t("chat.signing_in"))); };
+    const note = el("div", { class: "trouble" }, el("p", {}, t(`chat.${known ? code : "failed"}`)),
+      !known && detail ? el("p", { class: "soft" }, t("common.technical", { error: detail })) : null,
+      el("p", {}, code === "signed_out" ? el("button", { type: "button", class: "strong", onclick: signIn }, t("chat.sign_in")) : null, " ",
+        el("button", { type: "button", onclick: retry }, t("chat.retry")), " ",
+        code === "missing" ? el("button", { type: "button", onclick: () => { window.location.href = `claude://claude.ai/new?q=${encodeURIComponent(t("ask.opening", { question: text }))}`; } }, t("chat.app")) : null));
+    said.append(note);
+    note.scrollIntoView({ block: "nearest" });
+  };
+  const ask = async (text, repeated) => {
+    if (busy) return;
+    waiting(true);
+    if (!repeated) say("user", text);
+    const bubble = say("claude", "");
+    const state = el("p", { class: "soft" }, t("chat.thinking"));
+    bubble.append(state);
+    let answer = "";
+    let failed = { code: "failed", error: "" };
+    const take = (event) => {
+      if (event.text) { answer += event.text; bubble.replaceChildren(...formatted(answer)); }
+      if (event.reading) { state.textContent = t("chat.reading"); bubble.append(state); }
+      if (event.done) failed = null;
+      if (event.code) failed = event;
+      bubble.scrollIntoView({ block: "end" });
+    };
+    try {
+      const reader = (await send("/api/chat", { question: text })).body.pipeThrough(new TextDecoderStream()).getReader();
+      let rest = "";
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        const lines = (rest + part.value).split("\n");
+        rest = lines.pop();
+        for (const line of lines) if (line) take(JSON.parse(line));
+      }
+    } catch (error) {
+      failed = { code: "failed", error: error.message };
+    }
+    state.remove();
+    if (failed) {
+      if (!answer) bubble.remove();
+      trouble(failed.code, failed.error, text);
+    }
+    waiting(false);
+  };
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text || busy) return;
+    input.value = "";
+    ask(text);
+  });
+  again.addEventListener("click", async () => { if ((await send("/api/chat/new")).ok) said.replaceChildren(); });
+  panel.addEventListener("click", (event) => { if (event.target === panel) panel.close(); });
+  document.body.append(panel);
+  // Closing only hides it, so an answer on its way still arrives.
+  talking = { focus: (text) => { panel.showModal(); input.focus(); if (text && busy) input.value = text; else if (text) ask(text); },
+    forget: () => { panel.remove(); talking = null; } };
+  waiting(true);
+  panel.showModal();
+  const earlier = await fetch("/api/chat").then((response) => response.json()).catch(() => ({ messages: [] }));
+  for (const message of earlier.messages) say(message.from, message.text);
+  waiting(false);
+  input.focus();
+  if (first) ask(first);
+}
+const openQuestion = (text) => openChat(text);
 const askButton = (label, text) => el("p", {}, el("button", { type: "button", onclick: () => openQuestion(text) }, label));
 
 // The page's security rules forbid style attributes; setting properties from here is allowed.
@@ -139,8 +281,8 @@ async function squadView() {
       [t("common.player"), ...["position", "age", "status", "condition", "sharpness", "morale", "rating"].map((name) => t(`squad.${name}`))],
       found.map((player) => [
         nameButton(player),
-        el("span", { class: `spot ${line(player.positions)}` }, show(player.positions)), show(player.age), state(player), meter(player.condition), meter(player.sharpness),
-        show(player.morale), decimal(player.average_rating)])) : el("p", {}, t("squad.nothing")));
+        el("span", { class: `spot ${line(player.positions)}` }, show(player.positions)), by(player.age, show(player.age)), state(player), by(player.condition, meter(player.condition)), by(player.sharpness, meter(player.sharpness)),
+        show(player.morale), by(player.average_rating, decimal(player.average_rating))])) : el("p", {}, t("squad.nothing")));
   };
   draw();
   return [
@@ -303,8 +445,8 @@ async function matchesView() {
     later(t("matches.patches"), "patches", patchView),
     card(t("matches.all"), matches.played.length ? table([t("matches.opponent"), t("matches.date"), t("matches.competition"), t("matches.result"), "xG", t("matches.shots")],
       [...matches.played].reverse().map((match) => [
-        t(match.venue === "home" ? "matches.home" : "matches.away", match), day(match.date), match.friendly ? t("common.friendly") : show(match.competition),
-        score(match), `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`, `${show(match.shots_for)} : ${show(match.shots_against)}`])) : el("p", {}, t("matches.none"))),
+        t(match.venue === "home" ? "matches.home" : "matches.away", match), by(match.date && Date.parse(match.date.slice(0, 10)), day(match.date)), match.friendly ? t("common.friendly") : show(match.competition),
+        by(match.goals_for - match.goals_against, score(match)), by(match.xg_for, `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`), by(match.shots_for, `${show(match.shots_for)} : ${show(match.shots_against)}`)])) : el("p", {}, t("matches.none"))),
   ];
 }
 
@@ -372,7 +514,7 @@ async function trainingView() {
     card(t("training.players"),
       askButton(t("training.ask"), t("training.question")),
       table([t("common.player"), ...["rating", "workload", "intensity", "role", "focus"].map((name) => t(`training.${name}`))], rated.map((player) => [
-        nameButton(player), typeof player.training_rating === "number" ? el("b", { class: `mark ${level(player.training_rating, 7, 6.5)}` }, player.training_rating.toLocaleString(texts.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : EMPTY, show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
+        nameButton(player), by(player.training_rating, typeof player.training_rating === "number" ? el("b", { class: `mark ${level(player.training_rating, 7, 6.5)}` }, player.training_rating.toLocaleString(texts.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : EMPTY), show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
   ];
 }
 
@@ -444,17 +586,17 @@ function suggestionList(data) {
 }
 
 // For answers that keep the game busy for a while: read only when asked for.
-function onDemand(label, waiting, name, build) {
+function onDemand(label, waiting, name, build, hint = "") {
   const place = el("div", {});
   const load = async () => {
     place.replaceChildren(el("p", { class: "soft" }, waiting));
     try {
-      place.replaceChildren(...[build(await read(name))].flat());
+      place.replaceChildren(...[build(await read(name))].flat(), button(t("common.again")));
     } catch (error) {
-      place.replaceChildren(el("p", {}, t("common.unreadable", { error: error.message })), button());
+      place.replaceChildren(...(hint ? [el("p", {}, hint)] : []), el("p", { class: hint ? "soft" : "" }, t("common.unreadable", { error: error.message })), button());
     }
   };
-  const button = () => el("p", {}, el("button", { type: "button", onclick: load }, label));
+  const button = (text = label) => el("p", {}, el("button", { type: "button", onclick: () => { outdate(name); load(); } }, text));
   place.append(button());
   return place;
 }
@@ -497,7 +639,7 @@ async function planningView() {
     card(gaps.length ? t("planning.thin", { positions: gaps.join(", ") }) : t("planning.covered"),
       table([t("planning.position"), t("planning.cover"), t("common.player"), t("planning.elsewhere")], rows.map((entry) => [
         el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)),
-        el("span", { class: `tag ${entry.players.length < entry.places ? "low" : thin(entry) ? "fair" : "good"}` }, t("planning.count", { have: entry.players.length, wanted: entry.wanted })),
+        by(entry.players.length / entry.wanted, el("span", { class: `tag ${entry.players.length < entry.places ? "low" : thin(entry) ? "fair" : "good"}` }, t("planning.count", { have: entry.players.length, wanted: entry.wanted }))),
         el("ul", { class: "cover" }, entry.players.map((player) => el("li", {}, nameButton(player),
           el("small", {}, [stars(player.stars), t("planning.age", { count: player.age }), player.injured ? t("common.injured") : null, player.borrowed ? t("planning.borrowed") : null].filter(Boolean).join(", "))))),
         entry.elsewhere.length ? el("small", { class: "soft" }, entry.elsewhere.map((player) => player.name).join(", ")) : ""])),
@@ -547,15 +689,14 @@ function newCoach(training, people) {
   const option = (value, text) => el("option", { value }, text);
   const areas = () => Object.entries(texts.areas).map(([key, name]) => option(key, name));
   const numbers = Object.fromEntries(COACHING.map((key) => [key, el("select", { required: "" }, option("", EMPTY), Object.entries(RATINGS).map(([name, [low, high]]) => option(Math.round((low + high) / 2), low === high ? rating(name, low) : t("coaching.level_range", { level: term("ratings", name), low, high }))))]));
-  const candidates = new Map();
   const known = people.filter((person) => !coaches.has(person.id) && COACHING.every((key) => typeof person.attributes[key] === "number"))
     .sort((a, b) => a.name.localeCompare(b.name, texts.locale));
   const typed = el("div", { class: "numbers", hidden: "" }, COACHING.map((key) => el("label", {}, term("attributes", key), numbers[key])));
   let asked = 0;
   const compare = async () => {
     const mine = ++asked;
-    if (!newcomer.value || (newcomer.value === "typed" && !COACHING.every((key) => numbers[key].value))) return result.replaceChildren(coachTable(training.areas));
-    const person = candidates.get(newcomer.value);
+    if (!chosen || (chosen === "typed" && !COACHING.every((key) => numbers[key].value))) return result.replaceChildren(coachTable(training.areas));
+    const person = chosen === "typed" ? null : chosen;
     const values = COACHING.map((key) => [key, person ? person.attributes[key] : numbers[key].value]);
     const query = new URLSearchParams([...values, ...[...new FormData(form)].filter(([, value]) => value)]);
     result.replaceChildren(el("p", { class: "soft" }, t("coaching.calculating")));
@@ -564,62 +705,110 @@ function newCoach(training, people) {
       const response = await fetch(`/api/new-coach?${query}`);
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
-      content = estimated(body);
+      content = estimated(body, person ? person.name : t("coaching.newcomer"));
     } catch (error) {
       content = [el("p", {}, t("coaching.failed", { error: error.message }))];
     }
     // A later choice may have overtaken this answer.
     if (mine === asked) result.replaceChildren(...content);
   };
-  const offer = (label, group) => el("optgroup", { label }, group.map((person) => {
-    candidates.set(String(person.id), person);
-    return option(person.id, `${person.name}, ${show(person.job)}`);
-  }));
-  const typing = option("typed", t("coaching.typed"));
-  const newcomer = el("select", { onchange: () => { typed.hidden = newcomer.value !== "typed"; } }, option("", t("coaching.choose")), offer(t("coaching.own"), known), typing);
-  const choose = (person) => {
-    newcomer.value = person.id;
-    typed.hidden = true;
+  // Finds people at the club at once, and everyone else once the game's own search has been read.
+  let chosen = null;
+  let everyone = [];
+  const pick = (choice, name) => {
+    chosen = choice;
+    newcomer.value = name;
+    typed.hidden = choice !== "typed";
+    picks.hidden = true;
     compare();
+  };
+  const row = (text, detail, onclick) => el("li", {}, el("button", { type: "button", onclick }, text, detail ? el("small", {}, detail) : null));
+  const suggest = () => {
+    const name = chosen ? "" : newcomer.value.trim().toLocaleLowerCase(texts.locale);
+    const own = new Set(known.map((person) => person.id));
+    const others = name ? everyone.filter((person) => !own.has(person.id) && !coaches.has(person.id)) : [];
+    const found = [...known, ...others].filter((person) => show(person.name).toLocaleLowerCase(texts.locale).includes(name))
+      .slice(0, !name ? known.length : everyone.length ? 20 : 4); // a few, so that the wider search below them is in sight
+    picks.replaceChildren(
+      ...found.map((person) => row(person.name, [person.job, own.has(person.id) ? t("coaching.own") : person.free ? t("coaching.free") : person.club].filter(Boolean).join(", "), () => pick(person, person.name))),
+      ...(found.length ? [] : [el("li", { class: "soft" }, t("coaching.nobody_found"))]),
+      ...(everyone.length ? [] : [row(t("coaching.search_all"), t("coaching.search_all_time"), searchAll)]),
+      row(t("coaching.typed"), null, () => pick("typed", t("coaching.typed"))));
+    picks.hidden = false;
+  };
+  const searchAll = async () => {
+    picks.replaceChildren(el("li", { class: "soft" }, t("coaching.rivals_loading")));
+    try {
+      everyone = (await read("market")).staff;
+      if (!chosen) suggest();
+    } catch {
+      picks.replaceChildren(el("li", {}, t("coaching.search_failed")), row(t("common.again"), null, searchAll));
+    }
+  };
+  const newcomer = el("input", { type: "search", autocomplete: "off", placeholder: t("coaching.choose"), onfocus: () => { newcomer.select(); suggest(); }, oninput: () => { chosen = null; typed.hidden = true; suggest(); },
+    onkeydown: (event) => {
+      if (event.key === "Escape") picks.hidden = true;
+      if (event.key === "Enter") picks.querySelector("button")?.click();
+    } });
+  // Pressing the mouse keeps the focus in the field; otherwise the list would be gone before the click arrives.
+  const picks = el("ul", { class: "picks", hidden: "", onmousedown: (event) => event.preventDefault() });
+  const finder = el("div", { class: "finder", onfocusout: (event) => { if (!finder.contains(event.relatedTarget)) picks.hidden = true; } }, el("label", {}, t("coaching.newcomer"), newcomer), picks);
+  const choose = (person) => {
+    pick(person, person.name);
     form.scrollIntoView({ behavior: "smooth" });
   };
   const form = el("form", { class: "newcoach", onchange: compare, onsubmit: (event) => event.preventDefault() },
     el("p", {}, t("coaching.intro")),
     el("div", { class: "choices" },
-      el("label", {}, t("coaching.newcomer"), newcomer),
+      finder,
       el("label", {}, t("coaching.leaving"), el("select", { name: "leaving" }, option("", t("coaching.nobody")), [...coaches].map(([id, name]) => option(id, name)))),
       el("label", {}, t("coaching.area"), el("select", { name: "area" }, option("", t("coaching.best_area")), areas())),
       el("label", {}, t("coaching.second_area"), el("select", { name: "area" }, option("", t("coaching.no_area")), areas()))),
     typed);
-  return [form, result, otherClubs(training, (staff) => {
-    const clubs = Map.groupBy(staff, (person) => show(person.club));
-    typing.before(...[...clubs].sort(([a], [b]) => a.localeCompare(b, texts.locale)).map(([club, group]) => offer(club, group.sort((a, b) => a.name.localeCompare(b.name, texts.locale)))));
-  }, choose)];
+  return [form, result, market(training, choose)];
 }
 
 // Reading all the other clubs takes the game about ten seconds, so only on request.
-function otherClubs(training, loaded, choose) {
+// The search in the game lists thousands of people and takes about a minute, so it only runs when asked for.
+function market(training, choose) {
   const now = new Map(training.areas.map((area) => [area.category, area.stars]));
-  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "rivals", ({ staff }) => {
-    loaded(staff);
+  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "market", ({ staff, needed }) => {
     const list = el("div", {});
     const draw = () => {
       const [wanted, present] = [select.value, now.get(select.value)];
-      const best = [...staff].sort((a, b) => b.stars[wanted] - a.stars[wanted] || a.name.localeCompare(b.name, texts.locale)).slice(0, 10);
+      const least = Number(goal.value);
+      const name = search.value.trim().toLocaleLowerCase(texts.locale);
+      const ranked = staff.filter((person) => (!free.checked || person.free) && (!name || show(person.name).toLocaleLowerCase(texts.locale).includes(name)))
+        .sort((a, b) => b.ranks[wanted] - a.ranks[wanted]);
+      const fitting = ranked.filter((person) => person.stars[wanted] >= least);
+      const best = (fitting.length && !name ? fitting : ranked).slice(0, 10);
+      const outcome = !ranked.length ? t("coaching.nobody_found")
+        : name ? null
+        : present >= 5 ? t("coaching.goal_top")
+        : present !== null && present >= least ? t("coaching.goal_reached")
+        : fitting.length ? t("coaching.goal_found", { count: fitting.length, stars: stars(least) }) : t("coaching.goal_none", { stars: stars(least) });
       list.replaceChildren(
-        el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) })),
-        table(["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), best.map((person) => [
+        el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) }), " ", least || !ranked.length ? outcome : null),
+        el("p", {}, t("coaching.goal_needs", { attributes: together(needed[wanted].map((key) => term("attributes", key))) })),
+        table([...["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), ...needed[wanted].map((key) => term("attributes", key))], best.map((person) => [
           el("button", { type: "button", class: "plain", onclick: () => choose(person) }, person.name),
-          el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted])),
-          show(person.job), show(person.club), day(person.contract_ends)])),
+          by(person.ranks[wanted], el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted]))),
+          show(person.job), show(person.club), by(person.free ? Infinity : person.contract_ends ? Date.parse(person.contract_ends.slice(0, 10)) : null, person.free ? el("span", { class: "tag good" }, t("coaching.free")) : day(person.contract_ends)),
+          ...needed[wanted].map((key) => by(person.attributes[key], rating(person.levels[key], person.attributes[key])))])),
         el("p", { class: "soft" }, t("coaching.rivals_basis", { total: staff.length })));
     };
     // The weakest area first: that's where a new coach helps most.
     const weakest = [...training.areas].sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0))[0].category;
-    const select = el("select", { onchange: draw }, Object.entries(texts.areas).map(([key, name]) => el("option", { value: key, ...(key === weakest ? { selected: "" } : {}) }, name)));
+    const select = el("select", { onchange: () => { aim(); draw(); } }, Object.entries(texts.areas).map(([key, name]) => el("option", { value: key, ...(key === weakest ? { selected: "" } : {}) }, name)));
+    const goal = el("select", { onchange: draw }, el("option", { value: 0 }, t("coaching.goal_any")), [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map((value) => el("option", { value }, stars(value))));
+    const free = el("input", { type: "checkbox", onchange: draw });
+    const search = el("input", { type: "search", oninput: draw });
+    // Half a star more than now is the next step up.
+    const aim = () => { goal.value = Math.min((now.get(select.value) ?? 0) + 0.5, 5); };
+    aim();
     draw();
-    return [el("label", {}, t("coaching.rivals_area"), select), list];
-  }));
+    return [el("div", { class: "choices" }, el("label", {}, t("coaching.rivals_area"), select), el("label", {}, t("coaching.goal"), goal), el("label", {}, t("coaching.by_name"), search)), el("label", { class: "check" }, free, t("coaching.only_free")), list];
+  }, t("coaching.search_failed")));
 }
 
 const areaNames = (areas) => together(areas.map(areaName));
@@ -637,27 +826,27 @@ function assignment(best) {
   ];
 }
 
-function coachTable(areas) {
+function coachTable(areas, newcomer) {
   const change = (area) => (area.stars ?? 0) - (area.stars_before ?? 0);
   const rating = (value) => (value === null ? t("coaching.vacant") : stars(value));
   const workload = (key) => (key ? term("workloads", key) : EMPTY);
   const compared = areas.some((area) => "stars_before" in area);
   return table(["area", "now", ...(compared ? ["after"] : []), "workload", "coaches"].map((name) => t(`coaching.column_${name}`)), areas.map((area) => [
     areaName(area.category),
-    ...(compared ? [rating(area.stars_before)] : []),
-    el("span", compared && change(area) ? { class: `tag ${change(area) > 0 ? "good" : "low"}` } : {}, rating(area.stars)),
+    ...(compared ? [by(area.stars_before, rating(area.stars_before))] : []),
+    by(area.stars, el("span", compared && change(area) ? { class: `tag ${change(area) > 0 ? "good" : "low"}` } : {}, rating(area.stars))),
     "workload_before" in area && area.workload_before !== area.workload ? t("coaching.workload_before", { now: workload(area.workload), before: area.workload_before ? workload(area.workload_before) : t("coaching.vacant") }) : workload(area.workload),
-    area.coaches.map((coach) => `${coach.id === null ? t("coaching.newcomer") : coach.name} (${coach.stars === null ? EMPTY : decimal(coach.stars)})`).join(", ") || EMPTY]));
+    area.coaches.map((coach) => `${coach.id === null ? newcomer : coach.name} (${coach.stars === null ? EMPTY : decimal(coach.stars)})`).join(", ") || EMPTY]));
 }
 
-function estimated(answer) {
+function estimated(answer, name) {
   const names = (areas) => areas.map((area) => areaName(area.category)).join(", ");
   const gains = answer.areas.filter((area) => (area.stars ?? 0) > (area.stars_before ?? 0));
   const losses = answer.areas.filter((area) => (area.stars ?? 0) < (area.stars_before ?? 0));
   return [
-    el("h3", {}, t("coaching.estimated", { areas: areaNames(answer.new_coach.areas) })),
+    el("h3", {}, t("coaching.estimated", { name, areas: areaNames(answer.new_coach.areas) })),
     el("p", {}, [gains.length ? t("coaching.gains", { areas: names(gains) }) : t("coaching.no_gains"), losses.length ? t("coaching.losses", { areas: names(losses) }) : null].filter(Boolean).join(" ")),
-    coachTable(answer.areas),
+    coachTable(answer.areas, name),
     el("p", { class: "soft" }, t("coaching.estimate_basis")),
   ];
 }
@@ -677,8 +866,8 @@ function jobView(job, people) {
     el("h3", {}, t("staff.ranking")),
     listed.length ? table([t("staff.person"), t("staff.job"), t("staff.mean"), ...names], listed.map(({ person, holds, mean }) => [
       show(person.name), holds ? el("span", { class: "tag good" }, show(person.job)) : show(person.job),
-      el("strong", {}, mean === null ? EMPTY : mean.toLocaleString(texts.locale, { maximumFractionDigits: 1 })),
-      ...job.attributes.map((key) => (typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, rating(person.levels[key], person.attributes[key])) : EMPTY))])) : el("p", {}, t("staff.no_values")),
+      by(mean, el("strong", {}, mean === null ? EMPTY : mean.toLocaleString(texts.locale, { maximumFractionDigits: 1 }))),
+      ...job.attributes.map((key) => by(person.attributes[key], typeof person.attributes[key] === "number" ? el("span", { class: `tag ${level(person.attributes[key], 15, 10)}` }, rating(person.levels[key], person.attributes[key])) : EMPTY))])) : el("p", {}, t("staff.no_values")),
     el("p", { class: "soft" }, t("staff.basis")),
     askButton(t("staff.ask"), t("staff.question", { job: jobName(job) })),
   ];
@@ -722,6 +911,7 @@ async function draw() {
   try {
     const status = await read("status");
     if (mine === drawing) connection.textContent = status.career_loaded ? `${status.club}, ${day(status.game_date)}` : t("connection.no_career");
+    shown = `${status.club} ${status.game_date} ${status.warning}`;
     if (status.warning) {
       answers = new Map();
       content = wrongTeam(status);
@@ -748,9 +938,24 @@ async function draw() {
 ask.addEventListener("submit", (event) => {
   event.preventDefault();
   openQuestion(question.value.trim() || question.placeholder);
+  question.value = "";
 });
+document.getElementById("earlier").addEventListener("click", () => openChat());
 document.getElementById("refresh").addEventListener("click", () => { answers = new Map(); draw(); });
-window.addEventListener("hashchange", draw);
+window.addEventListener("hashchange", () => { outdate(); draw(); });
+// Coming back from the game: the day may have moved on, or the career may be open by now.
+let shown = null;
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible") return;
+  const during = drawing;
+  answers.delete("status");
+  const status = await read("status").catch(() => ({}));
+  const now = `${status.club} ${status.game_date} ${status.warning}`;
+  if (during !== drawing || now === shown) return;
+  answers = new Map([["status", Promise.resolve(status)]]);
+  if (!status.club) answers.delete("status");
+  draw();
+});
 
 // The choices behind the gear. Private windows may refuse to store anything; a choice then lasts until the page closes.
 function choice(name, preferred, apply) {
@@ -774,6 +979,7 @@ async function speak(language) {
   const loaded = await (await fetch(`/lang/${language}.json`)).json();
   if (wanted !== language) return;
   texts = loaded;
+  talking?.forget(); // it is still in the old language; the next one loads the conversation again
   document.documentElement.lang = language;
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
   for (const node of document.querySelectorAll("[data-t-label]")) node.setAttribute("aria-label", t(node.dataset.tLabel));

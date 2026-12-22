@@ -87,12 +87,37 @@ def candidates(bridge: Bridge, area: str, target: float | None = None, limit: in
     now = next(entry["stars"] for entry in training_stars(bridge)["areas"] if entry["category"] == area)
     if target is None:
         target = min((now or 0) + 0.5, 5)
+    everyone, sources = _available(bridge)
+    chosen = suited(everyone, area, target, limit)
+    return {"estimate": True, "category": area, "stars_now": now, "looked_at": sources} | chosen
+
+
+def _available(bridge: Bridge) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Everyone outside the user's club we can read, and how many people each source gave."""
     found, division = search_staff(bridge)["staff"], division_staff(bridge)["staff"]
     own = {person["id"] for person in people(bridge)["staff"]}
     everyone = {person["id"]: person for person in [*found, *division] if person["id"] not in own}
-    sources = {"staff_search": len(found), "division": len(division)}
-    chosen = suited(list(everyone.values()), area, target, limit)
-    return {"estimate": True, "category": area, "stars_now": now, "looked_at": sources} | chosen
+    return list(everyone.values()), {"staff_search": len(found), "division": len(division)}
+
+
+def market(bridge: Bridge) -> dict[str, Any]:
+    """Everyone candidates() chooses from, with the stars we'd expect in each area, to choose by area without
+    asking the game again. "ranks" are the same estimates before rounding, to order equal stars."""
+    everyone, sources = _available(bridge)
+    needed = {area: _needed(area) for area in AREAS}
+    counting = sorted({name for names in needed.values() for name in names})  # thousands of people: leave the rest out
+    staff = []
+    for person in everyone:
+        if person["job_type"] == MANAGER and not person["free"]:
+            continue
+        try:
+            exact = {area: _halves(person["attributes"], area) for area in AREAS}
+        except BridgeError:  # the game shows no attributes for directors or doctors
+            continue
+        staff.append({name: person.get(name) for name in ("id", "name", "age", "club", "job", "contract_ends", "free")}
+                     | {key: {name: person.get(key, {}).get(name) for name in counting} for key in ("attributes", "levels")}
+                     | {"stars": {area: _rounded(value) for area, value in exact.items()}, "ranks": exact})
+    return {"looked_at": sources, "needed": needed, "staff": staff}
 
 
 def suited(staff: list[dict[str, Any]], area: str, target: float | None = None, limit: int = 10) -> dict[str, Any]:
@@ -216,14 +241,6 @@ def _stars(value: dict[str, Any] | None) -> float | None:
     """The game counts 11 to 20 for half a star to five."""
     high = (value or {}).get("MaxValue")
     return (high - 10) / 2 if high and high > 10 else None
-
-
-def expected_stars(attributes: dict[str, int | None]) -> dict[str, float] | None:
-    """Our estimate for each area coached alone, None if the game shows too few attributes for it."""
-    try:
-        return {area: _estimate(attributes, area) for area in AREAS}
-    except BridgeError:
-        return None
 
 
 def _estimate(attributes: dict[str, int], area: str) -> float:
