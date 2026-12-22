@@ -11,15 +11,11 @@
 <header>
   <div class="wide bar">
     <span class="brand">Co-Trainer</span>
-    <nav data-t-label="nav.label">
-      <a href="#start" data-t="nav.start"></a>
-      <a href="#kader" data-t="nav.squad"></a>
-      <a href="#spiele" data-t="nav.matches"></a>
-      <a href="#training" data-t="nav.training"></a>
-      <a href="#planung" data-t="nav.planning"></a>
-      <a href="#mitarbeiter" data-t="nav.staff"></a>
-    </nav>
-    <span id="connection" role="status"></span>
+    <nav id="menu" data-t-label="nav.label"></nav>
+    <div class="finder"><input id="find" type="search" autocomplete="off" data-t-label="nav.find"><ul id="hits" class="picks" hidden></ul></div>
+    <button id="refresh" class="gear" type="button" data-t-label="common.refresh">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 7.7 10h-2.3A5.8 5.8 0 1 1 12 6.200a5.800 5.800 0 0 1 4 1.700L13 11h8V3l-3.400 3.400A8 8 0 0 0 12 4Z"/></svg>
+    </button>
     <button class="gear" type="button" popovertarget="settings" data-t-label="settings.open">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.0 4.7L10.3 1.5L13.7 1.5L14.0 4.7L15.8 5.4L18.2 3.4L20.6 5.8L18.6 8.2L19.3 10.0L22.5 10.3L22.5 13.7L19.3 14.0L18.6 15.8L20.6 18.2L18.2 20.6L15.8 18.6L14.0 19.3L13.7 22.5L10.3 22.5L10.0 19.3L8.2 18.6L5.8 20.6L3.4 18.2L5.4 15.8L4.7 14.0L1.5 13.7L1.5 10.3L4.7 10.0L5.4 8.2L3.4 5.8L5.8 3.4L8.2 5.4ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg>
     </button>
@@ -36,21 +32,13 @@
         <label lang="en"><input type="radio" name="language" value="en">English</label>
       </fieldset>
     </div>
+    <span id="connection" role="status"></span>
+    <button id="chat" class="strong" type="button" data-t="ask.button"></button>
   </div>
+  <div class="wide sub"><nav id="submenu" data-t-label="nav.sub_label"></nav></div>
 </header>
-<form id="ask" class="wide">
-  <label for="question" data-t="ask.title"></label>
-  <div class="field">
-    <input id="question" type="text" autocomplete="off">
-    <button class="strong" data-t="ask.button"></button>
-  </div>
-  <small><span data-t="ask.hint"></span> <button id="earlier" class="plain" type="button" data-t="chat.earlier"></button></small>
-</form>
 <main class="wide">
   <div id="view" aria-live="polite"></div>
 </main>
-<footer class="wide bar">
-  <button id="refresh" type="button" data-t="common.refresh"></button>
-</footer>
 </body>
 </html>

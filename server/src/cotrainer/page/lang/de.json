@@ -1,12 +1,29 @@
 {
   "locale": "de-DE",
   "nav": {
-    "label": "Bereiche",
-    "start": "Start",
-    "squad": "Kader",
-    "matches": "Taktik und Spiele",
+    "label": "Hauptmenü",
+    "sub_label": "Unterpunkte",
+    "find": "Spieler suchen",
+    "portal": "Portal",
+    "squad": "Mannschaft",
+    "tactics": "Taktiken",
+    "recruitment": "Kaderplanung",
     "training": "Training",
-    "planning": "Kaderplanung",
+    "club": "Verein",
+    "player": "Spieler",
+    "overview": "Übersicht",
+    "schedule": "Termine",
+    "inbox": "Posteingang",
+    "contracts": "Verträge",
+    "loans": "Leihen",
+    "matches": "Spiele",
+    "patches": "Patches",
+    "search": "Spielersuche",
+    "hiring": "Anstellung von Mitarbeitern",
+    "individual": "Individuell",
+    "coaches": "Trainer",
+    "finances": "Finanzen",
+    "table": "Tabelle",
     "staff": "Mitarbeiter"
   },
   "settings": {
@@ -21,7 +38,6 @@
     "title": "Frag deinen Co-Trainer",
     "example": "Wen soll ich im nächsten Spiel im Sturm bringen?",
     "button": "Claude fragen",
-    "hint": "Claude antwortet hier auf der Seite, direkt aus deinem laufenden Spiel.",
     "opening": "Beantworte meine Frage nur mit den Werkzeugen von fm-cotrainer, die meine laufende FM27-Karriere lesen. Such nichts im Web. Fehlen dir die Werkzeuge oder diese Daten, sag mir das, statt zu raten. {question}"
   },
   "common": {
@@ -41,7 +57,8 @@
     "right": "rechts",
     "percent": "{value} %",
     "vacant": "Unbesetzt",
-    "again": "Neu lesen"
+    "again": "Neu lesen",
+    "nothing": "Dazu zeigt das Spiel gerade nichts."
   },
   "connection": {
     "connecting": "Verbinde …",
@@ -76,10 +93,7 @@
     "spare": "Schonen",
     "out": "Fällt aus",
     "nobody_out": "Keine Verletzten und keine Sperren.",
-    "ban_matches": {
-      "one": "{count} Spiel",
-      "other": "{count} Spiele"
-    },
+    "ban_matches": { "one": "{count} Spiel", "other": "{count} Spiele" },
     "ban": "Gesperrt: {scope}",
     "rusty": "Wenig Spielpraxis",
     "week": "Diese Woche",
@@ -89,7 +103,6 @@
     "draw": "Unentschieden"
   },
   "squad": {
-    "title": "Kader",
     "search": "Name oder Position",
     "nothing": "Kein Spieler passt zu dieser Suche.",
     "loaned_out": "Verliehen an {club}",
@@ -105,10 +118,6 @@
     "rating": "Note"
   },
   "development": {
-    "loading": "Lade Entwicklung …",
-    "unreadable": "Die Entwicklung ließ sich nicht lesen: {error}",
-    "better": "Wird besser",
-    "worse": "Lässt nach",
     "is_better": "wird besser",
     "is_worse": "lässt nach",
     "no_trend": "Das Spiel zeigt gerade bei keinem Attribut eine Veränderung.",
@@ -146,15 +155,11 @@
     "ST": "ST"
   },
   "matches": {
-    "title": "Taktik und Spiele",
     "tactic": "Deine Taktik: {name}",
     "style": "Mentalität: {mentality}. Stil: {style}.",
     "better": "Wen du besser aufstellen könntest",
     "competitive": "Pflichtspiele",
-    "summary": {
-      "one": "{count} Spiel, {points} Punkte. Erwartete Tore (xG): {xg_for} für dich, {xg_against} für den Gegner.",
-      "other": "{count} Spiele, {points} Punkte pro Spiel. Erwartete Tore (xG) pro Spiel: {xg_for} für dich, {xg_against} für den Gegner."
-    },
+    "summary": { "one": "{count} Spiel, {points} Punkte. Erwartete Tore (xG): {xg_for} für dich, {xg_against} für den Gegner.", "other": "{count} Spiele, {points} Punkte pro Spiel. Erwartete Tore (xG) pro Spiel: {xg_for} für dich, {xg_against} für den Gegner." },
     "few": "Bei so wenigen Spielen ist das nur eine Tendenz.",
     "none_competitive": "In dieser Saison noch kein Pflichtspiel. Testspiele sagen wenig über deine Taktik.",
     "ask": "Claude fragen, was du ändern kannst",
@@ -168,10 +173,10 @@
     "shots": "Schüsse",
     "home": "{opponent} (H)",
     "away": "{opponent} (A)",
-    "none": "Noch keine Spiele."
+    "none": "Noch keine Spiele.",
+    "penalties": "Elfmeterschützen"
   },
   "training": {
-    "title": "Training",
     "check": "Belastung prüfen",
     "this_week": "Diese Woche",
     "next_week": "Nächste Woche",
@@ -197,10 +202,7 @@
     "nobody_overloaded": "Niemand ist gerade überlastet.",
     "nobody": "Kein Spieler fällt auf.",
     "breaks": "Pausen zwischen den Spielen",
-    "short_break": {
-      "one": "Vor dem Spiel gegen {opponent} am {date} liegt nur {count} Tag.",
-      "other": "Vor dem Spiel gegen {opponent} am {date} liegen nur {count} Tage."
-    },
+    "short_break": { "one": "Vor dem Spiel gegen {opponent} am {date} liegt nur {count} Tag.", "other": "Vor dem Spiel gegen {opponent} am {date} liegen nur {count} Tage." },
     "enough": "Zwischen den nächsten Spielen liegt genug Zeit.",
     "plan": "Trainingsplan",
     "plan_unknown": "Die Einheiten in deinem Plan versteht der Co-Trainer in dieser Spielsprache nicht.",
@@ -249,10 +251,7 @@
     }
   },
   "lineup": {
-    "stars": {
-      "one": "{count} Stern",
-      "other": "{count} Sterne"
-    },
+    "stars": { "one": "{count} Stern", "other": "{count} Sterne" },
     "no_stars": "keine Sterne bekannt",
     "than_stars": "Eignung {ours} statt {theirs} Sterne",
     "than_sharpness": "Spielpraxis {ours} statt {theirs} %",
@@ -269,24 +268,17 @@
     "fine": "Deine Startelf passt. Niemand aus deinem Kader wäre klar besser.",
     "stuck": "Kein Ersatz gefunden für: {players}.",
     "unrated": "Ohne Sterne im Spiel und deshalb nicht verglichen: {players}.",
-    "twice": {
-      "one": "{players} steht mehrfach in der Liste, kann aber nur einen Platz übernehmen.",
-      "other": "{players} stehen mehrfach in der Liste, können aber jeweils nur einen Platz übernehmen."
-    },
+    "twice": { "one": "{players} steht mehrfach in der Liste, kann aber nur einen Platz übernehmen.", "other": "{players} stehen mehrfach in der Liste, können aber jeweils nur einen Platz übernehmen." },
     "basis": "Ein berechneter Vorschlag aus Sternen, Kondition, Spielpraxis, Note und Moral. Verletzte, gesperrte und verliehene Spieler sind ausgenommen."
   },
   "planning": {
-    "title": "Kaderplanung",
     "thin": "Dünn besetzt: {positions}",
     "covered": "Jede Position ist doppelt besetzt",
     "position": "Position",
     "cover": "Besetzung",
     "elsewhere": "Auch einsetzbar",
     "count": "{have} von {wanted}",
-    "age": {
-      "one": "{count} Jahr",
-      "other": "{count} Jahre"
-    },
+    "age": { "one": "{count} Jahr", "other": "{count} Jahre" },
     "borrowed": "nur geliehen",
     "basis": "Gewünscht sind zwei Spieler pro Platz in deiner Taktik. Gezählt wird, wer höchstens einen halben Stern hinter den Besten auf der Position liegt. Jeder Spieler zählt nur einmal, auch wenn er mehrere Positionen kann.",
     "ask": "Claude fragen, wo du verstärken solltest",
@@ -309,7 +301,6 @@
     "search_no_basis": "Welche Attribute zählen, sagt das Spiel für die Rolle. Für Richtwerte fehlen passende Spieler in deinem Kader."
   },
   "staff": {
-    "title": "Mitarbeiter",
     "job_title": "Worauf es bei einem Job ankommt",
     "no_keys": "Das Spiel zeigt gerade keine Schlüsselattribute.",
     "job": "Job",
@@ -339,10 +330,7 @@
     "second_area": "Zweiter Bereich",
     "no_area": "Keiner",
     "best_already": "Deine Trainer sind schon so eingeteilt, wie es am meisten Sterne bringt.",
-    "total": {
-      "one": "Mit dieser Änderung kämst du auf {after} statt {before} Sterne über alle Bereiche:",
-      "other": "Mit diesen Änderungen kämst du auf {after} statt {before} Sterne über alle Bereiche:"
-    },
+    "total": { "one": "Mit dieser Änderung kämst du auf {after} statt {before} Sterne über alle Bereiche:", "other": "Mit diesen Änderungen kämst du auf {after} statt {before} Sterne über alle Bereiche:" },
     "now_trains": "Trainiert künftig {areas}.",
     "now_trains_before": "Trainiert künftig {areas}, bisher {before}.",
     "now_nothing": "Trainiert keinen Bereich mehr.",
@@ -376,10 +364,7 @@
     "goal": "Wie viele Sterne willst du dort?",
     "goal_any": "So viele wie möglich",
     "goal_reached": "Damit ist dein Ziel schon erreicht.",
-    "goal_found": {
-      "one": "Ein Trainer brächte dich auf mindestens {stars}, wenn er nur diesen Bereich übernimmt.",
-      "other": "{count} Trainer brächten dich auf mindestens {stars}, wenn sie nur diesen Bereich übernehmen."
-    },
+    "goal_found": { "one": "Ein Trainer brächte dich auf mindestens {stars}, wenn er nur diesen Bereich übernimmt.", "other": "{count} Trainer brächten dich auf mindestens {stars}, wenn sie nur diesen Bereich übernehmen." },
     "goal_none": "Auf {stars} bringt dich niemand davon. Das sind die besten:",
     "goal_top": "Mehr geht nicht. Ein weiterer Trainer senkt dort nur die Arbeitsbelastung.",
     "goal_needs": "Darauf kommt es nach unserer Schätzung an, das Wichtigste zuerst: {attributes}.",
@@ -511,8 +496,6 @@
   },
   "chat": {
     "title": "Gespräch mit Claude",
-    "earlier": "Bisheriges Gespräch öffnen",
-    "more": "Nachfragen oder etwas Neues fragen",
     "send": "Senden",
     "new": "Neues Gespräch",
     "retry": "Noch einmal versuchen",
@@ -528,5 +511,164 @@
     "busy": "Claude beantwortet noch eine andere Frage. Warte kurz und versuch es noch einmal.",
     "failed": "Claude konnte nicht antworten.",
     "app": "In der Claude-App fragen"
+  },
+  "player": {
+    "unknown": "Diesen Spieler führt das Spiel gerade nicht in deinem Kader.",
+    "not_in_squad": "Dazu zeigt das Spiel nur Spieler deiner ersten Mannschaft.",
+    "attributes": "Attribute",
+    "arrows": "Die Pfeile zeigen, welche Attribute gerade steigen oder fallen.",
+    "web": "Stärken im Überblick",
+    "web_basis": "Jede Ecke ist ein Durchschnitt passender Attribute, berechnet vom Co-Trainer. Das Spiel kann leicht andere Werte zeigen.",
+    "state": "Zustand",
+    "average_rating": "Durchschnittsnote",
+    "load": "Einsätze",
+    "risk": "Verletzungsrisiko",
+    "development": "Entwicklung",
+    "place": "Rolle in deiner Mannschaft",
+    "starts": "Steht in deiner Startelf ({position}).",
+    "better_than": "Wäre auf {position} derzeit die bessere Wahl als {player}.",
+    "level_with": "Ist auf {position} fast gleichauf mit {player}.",
+    "reserve": "anderswo eingeplant",
+    "contract": "Vertrag und Marktwert",
+    "form": "Form und Karriere",
+    "last_five": "Schnitt der letzten fünf Spiele",
+    "career_appearances": "Einsätze in der Karriere",
+    "career_goals": "Tore in der Karriere",
+    "caps": "Länderspiele",
+    "matches": "Letzte Spiele",
+    "goals": "Tore",
+    "assists": "Vorlagen",
+    "seasons": "Saisons",
+    "season": "Saison",
+    "club": "Verein",
+    "league": "Liga",
+    "appearances": "Einsätze",
+    "interest": "Interessierte Vereine",
+    "kind": "Art",
+    "fee": "Ablöse"
+  },
+  "web": {
+    "defending": "Verteidigung",
+    "physical": "Physis",
+    "speed": "Tempo",
+    "vision": "Übersicht",
+    "attacking": "Angriff",
+    "technical": "Technik",
+    "aerial": "Luftspiel",
+    "mental": "Mental",
+    "shot_stopping": "Paraden",
+    "communication": "Kommunikation",
+    "eccentricity": "Exzentrizität",
+    "distribution": "Spielaufbau"
+  },
+  "schedule": {
+    "next": "Nächste Spiele",
+    "rules": "Regeln fürs nächste Spiel",
+    "squad_rules": "Kaderregeln der Liga",
+    "call_ups": "Rechnen mit einer Berufung ins Nationalteam"
+  },
+  "inbox": {
+    "title": "Ungelesene Nachrichten",
+    "subject": "Betreff",
+    "sender": "Absender",
+    "none": "Keine ungelesenen Nachrichten."
+  },
+  "contracts": {
+    "title": "Verträge, die bald enden, zuerst",
+    "until": "Vertrag bis",
+    "wage": "Gehalt",
+    "value": "Marktwert",
+    "playing_time": "Zugesagte Spielzeit",
+    "future_playing_time": "Spielzeit in Zukunft",
+    "transfer_status": "Transferstatus",
+    "interested": "Interessenten",
+    "offers": "Angebote",
+    "home_grown": "Ausbildung",
+    "call_up": "Nationalteam",
+    "loan_until": "Geliehen bis",
+    "loan_wage": "Gehaltsanteil des Leihvereins",
+    "loan_fee": "Leihgebühr im Monat",
+    "each_year": "Gehalt jedes Jahr",
+    "after_promotion": "Gehalt nach Aufstieg",
+    "after_relegation": "Gehalt nach Abstieg",
+    "extras": "Prämien und Klauseln"
+  },
+  "loans": {
+    "title": "Verliehene Spieler",
+    "until": "Bis",
+    "wage": "Gehaltsanteil",
+    "fee": "Gebühr im Monat",
+    "none": "Gerade ist niemand verliehen."
+  },
+  "club": {
+    "board": "Vorstand und Fans",
+    "overall": "Gesamturteil",
+    "vision": "Vereinsphilosophie",
+    "matches": "Spiele",
+    "squad": "Kader",
+    "tactics": "Taktik",
+    "transfers": "Transfers",
+    "supporters": "Fans",
+    "goals": "Ziele des Vorstands",
+    "this_season": "Diese Saison",
+    "final_year": "Am Ende des Plans",
+    "culture": "Vereinskultur",
+    "promises": "Deine Zusagen",
+    "facilities": "Anlagen",
+    "stadium": "Stadion",
+    "capacity": "Plätze",
+    "built": "Baujahr",
+    "works": "Geplante Arbeiten",
+    "training_ground": "Trainingsgelände",
+    "training": "Trainingsanlagen",
+    "youth": "Jugendanlagen",
+    "corporate": "Geschäftsbereich",
+    "youth_intake": "Verantwortlich für den Jugendjahrgang",
+    "teams": "Mannschaften"
+  },
+  "finances": {
+    "hidden": "Einen Teil der Finanzen zeigt dir das Spiel nicht, deshalb fehlt er auch hier.",
+    "budgets": "Kontostand und Budgets",
+    "balance": "Kontostand",
+    "transfer_budget": "Transferbudget",
+    "transfer_spending_this_season": "Transferausgaben diese Saison",
+    "wage_budget_per_week": "Gehaltsbudget pro Woche",
+    "wages_per_week": "Gehälter pro Woche",
+    "wages_committed_per_week": "Fest zugesagt pro Woche",
+    "wage_budget_left_per_week": "Noch frei pro Woche",
+    "income": "Einnahmen diese Saison",
+    "expenditure": "Ausgaben diese Saison",
+    "total": "Gesamt",
+    "projection": "Prognose",
+    "wages": "Gehälter nach Kaderstatus",
+    "status": "Status",
+    "players": "Spieler",
+    "average": "Im Schnitt",
+    "advised": "Empfohlen höchstens",
+    "debts": "Schulden",
+    "no_debts": "Keine Schulden.",
+    "kind": "Art",
+    "left": "Offen",
+    "per_month": "Pro Monat",
+    "ends": "Endet",
+    "clauses": "Klauseln und Raten aus Transfers",
+    "clause": "Klausel",
+    "amount": "Betrag",
+    "direction": "Wer zahlt",
+    "payments_left": "Offene Raten",
+    "we_pay": "Dein Verein",
+    "we_get": "Der andere Verein"
+  },
+  "league": {
+    "team": "Verein",
+    "played": "Sp.",
+    "won": "S",
+    "drawn": "U",
+    "lost": "N",
+    "goals": "Tore",
+    "points": "Punkte",
+    "hint": "Klick auf einen Verein, um seinen Kader zu sehen.",
+    "squad": "Kader von {team}",
+    "knowledge": "Scoutingwissen"
   }
 }

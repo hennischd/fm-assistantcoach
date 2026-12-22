@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
 
-from . import coaching, condition, game, history, matches, patches, planning, profile, staff, tactics, training, workload
+from . import club, coaching, condition, game, history, league, matches, patches, planning, player, profile, staff, tactics, training, workload
 from .bridge import Bridge, BridgeError
 from .chat import Chat, ChatError, sign_in
 
@@ -51,11 +51,22 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/best-assignment": coaching.best_assignment,
     "/api/workload": workload.workload_check,
     "/api/patches": patches.patch_check,
+    "/api/contracts": player.contracts,
+    "/api/out-on-loan": player.out_on_loan,
+    "/api/penalty-takers": tactics.penalty_takers,
+    "/api/upcoming": league.upcoming,
+    "/api/messages": league.unread_messages,
+    "/api/table": league.table,
+    "/api/finances": club.finances,
+    "/api/transfer-clauses": club.transfer_clauses,
+    "/api/board": club.board,
+    "/api/facilities": club.facilities,
     "/api/record": _record,
 }
 _PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {
     "/api/player": lambda bridge, player_id: condition.player_development(bridge, player_id),
     "/api/changes": lambda bridge, player_id: history.player_changes(bridge, player_id),
+    "/api/career": lambda bridge, player_id: player.record(bridge, player_id),
 }
 
 
@@ -88,6 +99,9 @@ class _Handler(BaseHTTPRequestHandler):
             if not player_id.isdecimal():
                 return self._json(400, {"error": "id is missing"})
             return self._read(lambda bridge: _PLAYER_READS[url.path](bridge, int(player_id)))
+        if url.path == "/api/rival":
+            team = urllib.parse.parse_qs(url.query).get("team", [""])[0]
+            return self._read(lambda bridge: league.rival_squad(bridge, team))
         if url.path == "/api/new-coach":
             return self._new_coach(urllib.parse.parse_qs(url.query))
         if url.path == "/api/chat":
