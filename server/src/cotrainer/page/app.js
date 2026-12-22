@@ -125,7 +125,6 @@ let search = "";
 async function squadView() {
   const status = await read("status");
   const squad = await read("squad");
-  const detail = el("div", {});
   const list = el("div", {});
   const state = (player) => {
     if (loanedOut(player, status.club)) return el("span", { class: "tag" }, `Verliehen an ${show(player.club)}`);
@@ -138,14 +137,13 @@ async function squadView() {
     list.replaceChildren(found.length ? table(
       ["Spieler", "Position", "Alter", "Status", "Kondition", "Spielpraxis", "Moral", "Note"],
       found.map((player) => [
-        el("button", { type: "button", class: "plain", onclick: () => develop(player, detail) }, show(player.name)),
+        nameButton(player),
         el("span", { class: `spot ${line(player.positions)}` }, show(player.positions)), show(player.age), state(player), meter(player.condition), meter(player.sharpness),
         show(player.morale), decimal(player.average_rating)])) : el("p", {}, "Kein Spieler passt zu dieser Suche."));
   };
   draw();
   return [
     el("h1", {}, "Kader"),
-    detail,
     card(null, el("label", {}, "Name oder Position", el("input", { type: "search", value: search, oninput: (event) => { search = event.target.value; draw(); } })), list),
   ];
 }
@@ -155,27 +153,39 @@ function attribute(item) {
   const value = parseInt(item.value, 10);
   const change = Math.sign(item.improvement_level || 0);
   return el("li", {}, show(item.name),
-    change ? el("span", { class: change > 0 ? "up" : "down", role: "img", "aria-label": change > 0 ? "wird besser" : "wird schlechter" }) : null,
+    change ? el("span", { class: change > 0 ? "up" : "down", role: "img", "aria-label": change > 0 ? "wird besser" : "lässt nach" }) : null,
     el("b", { class: value >= 15 ? "good" : value >= 10 ? "fair" : value < 7 ? "faint" : "" }, show(item.value)));
 }
 
-async function develop(player, detail) {
-  detail.replaceChildren(card(player.name, el("p", {}, "Lade Entwicklung …")));
-  detail.scrollIntoView({ block: "nearest" });
+const nameButton = (player) => el("button", { type: "button", class: "plain", onclick: () => develop(player) }, show(player.name));
+
+// Opens over the page, so the list behind keeps its place.
+async function develop(player) {
+  const body = el("div", {}, el("p", {}, "Lade Entwicklung …"));
+  const panel = el("dialog", { class: "panel", "aria-label": show(player.name) },
+    el("button", { type: "button", class: "close", onclick: () => panel.close() }, "Schließen"), el("h2", {}, show(player.name)), body);
+  panel.addEventListener("click", (event) => { if (event.target === panel) panel.close(); });
+  panel.addEventListener("close", () => panel.remove());
+  document.body.append(panel);
+  panel.showModal();
   try {
     const data = await read(`player?id=${player.id}`);
-    detail.replaceChildren(card(player.name,
+    const all = Object.values(data.attributes).flat();
+    const trend = (title, kind, items) => (items.length ? el("section", { class: `trend ${kind}` }, el("h3", {}, title), el("ul", {}, items.map(attribute))) : null);
+    const better = all.filter((item) => item.improvement_level > 0);
+    const worse = all.filter((item) => item.improvement_level < 0);
+    body.replaceChildren(...[
       el("p", {}, show(data.summary)),
       data.observation ? el("p", {}, data.observation) : null,
+      better.length || worse.length
+        ? el("div", { class: "trends" }, trend("Wird besser", "good", better), trend("Lässt nach", "low", worse))
+        : el("p", {}, "Das Spiel zeigt gerade bei keinem Attribut eine Veränderung."),
       el("div", { class: "attributes" }, Object.entries(data.attributes).map(([group, items]) => el("section", {}, el("h3", {}, GROUPS[group] || group), el("ul", {}, items.map(attribute))))),
-      askButton("In Claude fragen", `Wie sollte ich ${player.name} einsetzen und weiterentwickeln?`)));
+      askButton("In Claude fragen", `Wie sollte ich ${player.name} einsetzen und weiterentwickeln?`)].filter(Boolean));
   } catch (error) {
-    detail.replaceChildren(card(player.name, el("p", {}, `Die Entwicklung ließ sich nicht lesen: ${error.message}`)));
+    body.replaceChildren(el("p", {}, `Die Entwicklung ließ sich nicht lesen: ${error.message}`));
   }
 }
-
-const POSITIONS = { GK: "TW", SW: "Libero", DR: "VR", DL: "VL", DC: "VZ", WBR: "FVR", WBL: "FVL", DM: "DM", MR: "MR", ML: "ML", MC: "MZ", AMR: "OMR", AML: "OML", AMC: "OMZ", ST: "ST" };
-const position = (name) => (name ? name.replace(/^\w+/, (key) => POSITIONS[key] || key).replace("(left)", "links").replace("(right)", "rechts") : EMPTY);
 
 // Where a position stands on a pitch of 100 by 100, attacking upwards.
 const PLACES = { GK: [50, 92], SW: [50, 83], DR: [89, 70], DC: [50, 76], DL: [11, 70], WBR: [88, 61], WBL: [12, 61], DM: [50, 60], MR: [86, 44], MC: [50, 45], ML: [14, 44], AMR: [84, 25], AMC: [50, 28], AML: [16, 25], ST: [50, 11] };
@@ -284,7 +294,7 @@ async function trainingView() {
     card("Spieler, schwächste Trainingsnote zuerst",
       askButton("In Claude fragen, wo du nachsteuern solltest", "Wie gut ist mein Training und wo muss ich nachsteuern?"),
       table(["Spieler", "Note", "Belastung", "Intensität", "Rolle im Training", "Zusätzlicher Schwerpunkt"], rated.map((player) => [
-        show(player.name), typeof player.training_rating === "number" ? el("b", { class: `mark ${level(player.training_rating, 7, 6.5)}` }, player.training_rating.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : EMPTY, show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
+        nameButton(player), typeof player.training_rating === "number" ? el("b", { class: `mark ${level(player.training_rating, 7, 6.5)}` }, player.training_rating.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : EMPTY, show(player.workload), show(player.intensity), show(player.role_in_possession), show(player.additional_focus)]))),
   ];
 }
 
