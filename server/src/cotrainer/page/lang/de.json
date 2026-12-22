@@ -40,7 +40,8 @@
     "left": "links",
     "right": "rechts",
     "percent": "{value} %",
-    "vacant": "Unbesetzt"
+    "vacant": "Unbesetzt",
+    "again": "Neu lesen"
   },
   "connection": {
     "connecting": "Verbinde …",
@@ -329,7 +330,7 @@
     "choose": "Bitte wählen",
     "own": "Aus deinem Verein",
     "typed": "Anderer Trainer: Werte selbst angeben",
-    "intro": "Wähl einen Trainer aus. Seine Werte holt der Co-Trainer aus dem Spiel. Trainer anderer Vereine deiner Liga kannst du unten laden. Bei Vereinslosen und anderen Ligen gibst du die Stufen aus dem Profil selbst an, dann ist die Schätzung etwas ungenauer.",
+    "intro": "Wähl einen Trainer aus oder such unten einen neuen. Die Werte holt der Co-Trainer aus dem Spiel. Findest du jemanden dort nicht, gibst du die Stufen aus dem Profil selbst an, dann ist die Schätzung etwas ungenauer.",
     "newcomer": "Neuer Trainer",
     "leaving": "Dafür geht",
     "nobody": "Niemand",
@@ -360,9 +361,9 @@
     "losses": "Schlechter wird: {areas}.",
     "estimate_basis": "Das ist eine Schätzung, das Spiel zeigt dafür keine Vorschau. An 14 Trainern geprüft, lag sie 13-mal genau richtig und einmal einen halben Stern zu hoch. Je Bereich zählt der beste Trainer. Ein zweiter Bereich kostet einen Trainer in beiden Bereichen einen Stern.",
     "level_range": "{level} ({low} bis {high})",
-    "rivals": "Trainer der anderen Vereine deiner Liga",
-    "rivals_load": "Trainer laden",
-    "rivals_loading": "Lade die Mitarbeiter der anderen Vereine. Das dauert etwa zehn Sekunden …",
+    "rivals": "Neue Trainer suchen",
+    "rivals_load": "Jetzt im Spiel suchen",
+    "rivals_loading": "Lese die Mitarbeitersuche des Spiels und die Vereine deiner Liga. Das dauert etwa eine Minute, so lange warten auch die anderen Bereiche. Lass die Mitarbeitersuche im Spiel dabei in Ruhe …",
     "rivals_area": "Wo brauchst du Verstärkung?",
     "area_now": "Dort hast du jetzt {stars}.",
     "area_vacant": "Diesen Bereich trainiert bei dir gerade niemand.",
@@ -370,8 +371,8 @@
     "rival_stars": "Geschätzte Sterne",
     "rival_job": "Job",
     "rival_club": "Verein",
-    "rival_contract": "Vertrag bis",
-    "rivals_basis": "Die zehn besten von {total} Mitarbeitern, geschätzt wie oben. Klick auf einen Namen, um ihn mit deinen Trainern zu vergleichen. Ob jemand wechseln würde, zeigt erst das Gespräch im Spiel.",
+    "rival_contract": "Vertrag",
+    "rivals_basis": "Höchstens zehn von {total} Trainern, geschätzt wie oben und gerade erst aus dem Spiel gelesen. Klick auf einen Namen, um ihn mit deinen Trainern zu vergleichen. Ob jemand wechseln würde, zeigt erst das Gespräch im Spiel.",
     "goal": "Wie viele Sterne willst du dort?",
     "goal_any": "So viele wie möglich",
     "goal_reached": "Damit ist dein Ziel schon erreicht.",
@@ -379,9 +380,17 @@
       "one": "Ein Trainer brächte dich auf mindestens {stars}, wenn er nur diesen Bereich übernimmt.",
       "other": "{count} Trainer brächten dich auf mindestens {stars}, wenn sie nur diesen Bereich übernehmen."
     },
-    "goal_none": "Auf {stars} bringt dich in deiner Liga niemand. Das sind die besten:",
+    "goal_none": "Auf {stars} bringt dich niemand davon. Das sind die besten:",
     "goal_top": "Mehr geht nicht. Ein weiterer Trainer senkt dort nur die Arbeitsbelastung.",
-    "goal_needs": "Darauf kommt es nach unserer Schätzung an, das Wichtigste zuerst: {attributes}."
+    "goal_needs": "Darauf kommt es nach unserer Schätzung an, das Wichtigste zuerst: {attributes}.",
+    "free": "Vereinslos",
+    "only_free": "Nur Vereinslose",
+    "by_name": "Name",
+    "nobody_found": "Dazu gibt es niemanden.",
+    "search_short": {
+      "one": "Die Mitarbeitersuche hat nur {count} Person geliefert. Öffne sie einmal im Spiel und such dann hier erneut.",
+      "other": "Die Mitarbeitersuche hat nur {count} Personen geliefert. Öffne sie einmal im Spiel und such dann hier erneut."
+    }
   },
   "areas": {
     "attacking_tactical": "Offensive taktisch",

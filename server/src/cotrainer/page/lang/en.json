@@ -40,7 +40,8 @@
     "left": "left",
     "right": "right",
     "percent": "{value}%",
-    "vacant": "Vacant"
+    "vacant": "Vacant",
+    "again": "Read again"
   },
   "connection": {
     "connecting": "Connecting …",
@@ -329,7 +330,7 @@
     "choose": "Please choose",
     "own": "From your club",
     "typed": "Another coach: enter the attributes yourself",
-    "intro": "Pick a coach. The co-trainer gets their attributes from the game. You can load coaches from the other clubs in your league below. For free agents and other leagues, enter the levels from their profile yourself, which makes the estimate a little less exact.",
+    "intro": "Pick a coach or search for a new one below. The co-trainer gets the attributes from the game. If you can't find someone there, enter the levels from their profile yourself, which makes the estimate a little less exact.",
     "newcomer": "New coach",
     "leaving": "Replaces",
     "nobody": "Nobody",
@@ -360,9 +361,9 @@
     "losses": "Gets worse: {areas}.",
     "estimate_basis": "This is an estimate, as the game offers no preview for it. Checked against 14 coaches, it was exactly right 13 times and half a star too high once. The best coach counts in each area. A second area costs a coach one star in both areas.",
     "level_range": "{level} ({low} to {high})",
-    "rivals": "Coaches at the other clubs in your league",
-    "rivals_load": "Load coaches",
-    "rivals_loading": "Loading the staff of the other clubs. This takes about ten seconds …",
+    "rivals": "Search for new coaches",
+    "rivals_load": "Search the game now",
+    "rivals_loading": "Reading the game's staff search and the clubs in your league. This takes about a minute, and the other sections wait as well. Please leave the staff search in the game alone meanwhile …",
     "rivals_area": "Where do you need help?",
     "area_now": "You have {stars} there now.",
     "area_vacant": "Nobody at your club coaches this area at the moment.",
@@ -370,8 +371,8 @@
     "rival_stars": "Estimated stars",
     "rival_job": "Job",
     "rival_club": "Club",
-    "rival_contract": "Contract until",
-    "rivals_basis": "The ten best of {total} staff, estimated as above. Click a name to compare them with your coaches. Whether someone would move only shows when you talk to them in the game.",
+    "rival_contract": "Contract",
+    "rivals_basis": "Up to ten of {total} coaches, estimated as above and read from the game just now. Click a name to compare them with your coaches. Whether someone would move only shows when you talk to them in the game.",
     "goal": "How many stars do you want there?",
     "goal_any": "As many as possible",
     "goal_reached": "You have already reached your goal.",
@@ -379,9 +380,17 @@
       "one": "One coach would get you to at least {stars}, if this is their only area.",
       "other": "{count} coaches would get you to at least {stars}, if this is their only area."
     },
-    "goal_none": "Nobody in your league gets you to {stars}. These are the best:",
+    "goal_none": "None of them gets you to {stars}. These are the best:",
     "goal_top": "It can't get any better. Another coach would only lighten the workload there.",
-    "goal_needs": "This is what counts by our estimate, most important first: {attributes}."
+    "goal_needs": "This is what counts by our estimate, most important first: {attributes}.",
+    "free": "Free agent",
+    "only_free": "Free agents only",
+    "by_name": "Name",
+    "nobody_found": "Nobody matches this.",
+    "search_short": {
+      "one": "The staff search gave only {count} person. Open it once in the game, then search here again.",
+      "other": "The staff search gave only {count} people. Open it once in the game, then search here again."
+    }
   },
   "areas": {
     "attacking_tactical": "Attacking tactical",

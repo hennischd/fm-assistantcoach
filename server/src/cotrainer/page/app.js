@@ -43,8 +43,8 @@ let answers = new Map();
 const answered = new WeakSet();
 // Questions still on their way stay, so clicking around doesn't pile them up in the game.
 // Today's attributes need recording only once per game day.
-function outdate() {
-  for (const [name, answer] of answers) if (name !== "record" && answered.has(answer)) answers.delete(name);
+function outdate(only) {
+  for (const [name, answer] of answers) if ((only ? name === only : name !== "record") && answered.has(answer)) answers.delete(name);
 }
 function read(name) {
   if (!answers.has(name)) {
@@ -455,12 +455,12 @@ function onDemand(label, waiting, name, build) {
   const load = async () => {
     place.replaceChildren(el("p", { class: "soft" }, waiting));
     try {
-      place.replaceChildren(...[build(await read(name))].flat());
+      place.replaceChildren(...[build(await read(name))].flat(), button(t("common.again")));
     } catch (error) {
       place.replaceChildren(el("p", {}, t("common.unreadable", { error: error.message })), button());
     }
   };
-  const button = () => el("p", {}, el("button", { type: "button", onclick: load }, label));
+  const button = (text = label) => el("p", {}, el("button", { type: "button", onclick: () => { outdate(name); load(); } }, text));
   place.append(button());
   return place;
 }
@@ -584,6 +584,7 @@ function newCoach(training, people) {
   const typing = option("typed", t("coaching.typed"));
   const newcomer = el("select", { onchange: () => { typed.hidden = newcomer.value !== "typed"; } }, option("", t("coaching.choose")), offer(t("coaching.own"), known), typing);
   const choose = (person) => {
+    if (!candidates.has(String(person.id))) typing.before(offer(person.club || t("coaching.free"), [person]));
     newcomer.value = person.id;
     typed.hidden = true;
     compare();
@@ -597,46 +598,50 @@ function newCoach(training, people) {
       el("label", {}, t("coaching.area"), el("select", { name: "area" }, option("", t("coaching.best_area")), areas())),
       el("label", {}, t("coaching.second_area"), el("select", { name: "area" }, option("", t("coaching.no_area")), areas()))),
     typed);
-  return [form, result, otherClubs(training, (staff) => {
-    const clubs = Map.groupBy(staff, (person) => show(person.club));
-    typing.before(...[...clubs].sort(([a], [b]) => a.localeCompare(b, texts.locale)).map(([club, group]) => offer(club, group.sort((a, b) => a.name.localeCompare(b.name, texts.locale)))));
-  }, choose)];
+  return [form, result, market(training, choose)];
 }
 
 // Reading all the other clubs takes the game about ten seconds, so only on request.
-function otherClubs(training, loaded, choose) {
+// The search in the game lists thousands of people and takes about a minute, so it only runs when asked for.
+function market(training, choose) {
   const now = new Map(training.areas.map((area) => [area.category, area.stars]));
-  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "rivals", ({ staff, needed }) => {
-    loaded(staff);
+  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "market", ({ staff, needed, looked_at: sources }) => {
     const list = el("div", {});
     const draw = () => {
       const [wanted, present] = [select.value, now.get(select.value)];
       const least = Number(goal.value);
-      const ranked = [...staff].sort((a, b) => b.stars[wanted] - a.stars[wanted] || a.name.localeCompare(b.name, texts.locale));
+      const name = search.value.trim().toLocaleLowerCase(texts.locale);
+      const ranked = staff.filter((person) => (!free.checked || person.free) && (!name || show(person.name).toLocaleLowerCase(texts.locale).includes(name)))
+        .sort((a, b) => b.ranks[wanted] - a.ranks[wanted]);
       const fitting = ranked.filter((person) => person.stars[wanted] >= least);
-      const best = (fitting.length ? fitting : ranked).slice(0, 10);
-      const outcome = present >= 5 ? t("coaching.goal_top")
+      const best = (fitting.length && !name ? fitting : ranked).slice(0, 10);
+      const outcome = !ranked.length ? t("coaching.nobody_found")
+        : name ? null
+        : present >= 5 ? t("coaching.goal_top")
         : present !== null && present >= least ? t("coaching.goal_reached")
         : fitting.length ? t("coaching.goal_found", { count: fitting.length, stars: stars(least) }) : t("coaching.goal_none", { stars: stars(least) });
       list.replaceChildren(
-        el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) }), " ", least ? outcome : null),
+        el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) }), " ", least || !ranked.length ? outcome : null),
         el("p", {}, t("coaching.goal_needs", { attributes: together(needed[wanted].map((key) => term("attributes", key))) })),
         table([...["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), ...needed[wanted].map((key) => term("attributes", key))], best.map((person) => [
           el("button", { type: "button", class: "plain", onclick: () => choose(person) }, person.name),
           el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted])),
-          show(person.job), show(person.club), day(person.contract_ends),
+          show(person.job), show(person.club), person.free ? el("span", { class: "tag good" }, t("coaching.free")) : day(person.contract_ends),
           ...needed[wanted].map((key) => rating(person.levels[key], person.attributes[key]))])),
-        el("p", { class: "soft" }, t("coaching.rivals_basis", { total: staff.length })));
+        el("p", { class: "soft" }, t("coaching.rivals_basis", { total: staff.length })),
+        ...(sources.staff_search <= 100 ? [el("p", {}, t("coaching.search_short", { count: sources.staff_search }))] : []));
     };
     // The weakest area first: that's where a new coach helps most.
     const weakest = [...training.areas].sort((a, b) => (a.stars ?? 0) - (b.stars ?? 0))[0].category;
     const select = el("select", { onchange: () => { aim(); draw(); } }, Object.entries(texts.areas).map(([key, name]) => el("option", { value: key, ...(key === weakest ? { selected: "" } : {}) }, name)));
     const goal = el("select", { onchange: draw }, el("option", { value: 0 }, t("coaching.goal_any")), [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map((value) => el("option", { value }, stars(value))));
+    const free = el("input", { type: "checkbox", onchange: draw });
+    const search = el("input", { type: "search", oninput: draw });
     // Half a star more than now is the next step up.
     const aim = () => { goal.value = Math.min((now.get(select.value) ?? 0) + 0.5, 5); };
     aim();
     draw();
-    return [el("div", { class: "choices" }, el("label", {}, t("coaching.rivals_area"), select), el("label", {}, t("coaching.goal"), goal)), list];
+    return [el("div", { class: "choices" }, el("label", {}, t("coaching.rivals_area"), select), el("label", {}, t("coaching.goal"), goal), el("label", {}, t("coaching.by_name"), search)), el("label", { class: "check" }, free, t("coaching.only_free")), list];
   }));
 }
 
