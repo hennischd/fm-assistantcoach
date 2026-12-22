@@ -338,8 +338,8 @@ function workloadView(check) {
   ];
 }
 
-// Names a player with position or role in the game's keys, e.g. "Anna Muster (DR)".
-const touched = (text) => text.replace(/ \((\w+)\)$/, (_, key) => (POSITIONS[key] ? ` (${POSITIONS[key]})` : ""));
+// Names a player with a position in the game's keys, e.g. "Anna Muster (DR)" or "Anna Muster (DC (left))".
+const touched = (text) => text.replace(/ \(([A-Z]+(?: \(\w+\))?)\)$/, (_, key) => ` (${position(key)})`);
 
 function patchView(check) {
   const latest = check.checked[0];
