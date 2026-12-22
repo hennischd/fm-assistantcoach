@@ -5,8 +5,8 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, matches, mentoring, opponent, patches, planning, player, profile, scouting, staff, tactics,
-    training, workload)
+    club, coaching, condition, game, history, league, matches, mentoring, opponent, patches, planning, player, profile, schedule, scouting, staff,
+    tactics, training, workload)
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -265,6 +265,16 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """The training plan of this and next week day by day, and every player's individual training: position, roles,
         additional focus, intensity, workload and training rating. No rating (null) is common for injured players."""
         return training.managed_training(bridge)
+
+    @server.tool()
+    def fm_suggest_training_plan() -> dict[str, Any]:
+        """A training plan for the next four weeks from the user's fixtures, tactic and starting eleven, three sessions a day.
+        Sessions have the game's English names in snake_case; use the names in the user's language. areas are the tactical
+        sessions with the starters' average in the attributes behind them, the lowest first; weak ones get more places, except
+        left_out ones, which this tactic hardly uses. same_as names an earlier week with the same sessions. match_assumed: no
+        fixture is known that far ahead, so a match on Saturday is assumed. These are our own guide values, not the game's: say
+        so. Nothing is changed in the game; the user enters the plan there."""
+        return schedule.training_plan(bridge)
 
     @server.tool()
     def fm_get_squad_condition() -> dict[str, Any]:

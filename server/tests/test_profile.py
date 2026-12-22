@@ -27,7 +27,7 @@ def profiles(monkeypatch, tmp_path):
     players = [star(1, [4, 4], [3, 3]), star(2, [3, 3], [3, 3]), star(3, [2, 2], [2, 2]), star(4, [1, 1], [1, 1]), star(5, [5, 5], None)]
     monkeypatch.setattr(tactics, "managed_tactic", lambda bridge: {"lineup": [SLOT, OTHER]})
     monkeypatch.setattr(lineup, "suitability", lambda bridge: {"slots": [{"players": players}] * 2})
-    monkeypatch.setattr(profile, "_attributes", lambda bridge: {
+    monkeypatch.setattr(profile, "squad_attributes", lambda bridge: {
         number: {"name": f"P{number}", "names": NAMES, "values": {1: tempo, 2: 12, 3: 11, 4: mut}}
         for number, tempo, mut in [(1, 16, 9), (2, 14, "8-12"), (3, 13, 10), (4, 1, 1), (5, 20, 20)]})
     return profile.search_profiles(None)
@@ -47,7 +47,7 @@ def test_attributes_are_told_apart_by_number_in_every_language(monkeypatch, name
     raw = {"UniqueId": 1, "Name": "A", "AttributesTechnical": [
         {"AttributeTypeInfo": {"ID": 13, "Name": name}, "AttributeValues": {"AttributeMinValue": 14, "AttributeMaxValue": 14}}]}
     monkeypatch.setattr(profile, "squad_rows", lambda *args: ([(None, raw)], []))
-    assert profile._attributes(None) == {1: {"name": "A", "names": {13: name}, "values": {13: 14}}}
+    assert profile.squad_attributes(None) == {1: {"name": "A", "names": {13: name}, "values": {13: 14}}}
 
 
 def test_says_which_roles_are_missing(profiles):
