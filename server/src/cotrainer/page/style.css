@@ -399,3 +399,8 @@ td select { width: 290px; min-height: 28px; margin: 0; }
 .duel { scroll-margin-top: 100px; }
 .fewer .good { color: var(--low); }
 .fewer .low { color: var(--good); }
+.budget { margin: 12px 0; }
+.budget .check { margin: 0 0 8px; }
+.budget .filter { align-items: center; }
+.steps { display: inline-flex; align-items: center; gap: 8px; }
+.amount { min-width: 92px; text-align: center; }

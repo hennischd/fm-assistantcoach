@@ -6,7 +6,7 @@ ratings and the training rating. How much each of them counts is our own guide v
 import time
 from typing import Any
 
-from . import condition, history, lineup, planning, player, profile, scouting, tactics, training, values
+from . import club, condition, history, lineup, planning, player, profile, scouting, tactics, training, values
 from .bridge import Bridge, BridgeError
 from .game import squad, squad_rows, status
 from .matches import number
@@ -174,14 +174,17 @@ def rate_scouted(bridge: Bridge) -> dict[str, Any]:
     roles, stars = _role_stars(bridge, _positions([one["positions"] for one in players]), marks, source)
     unread: list[str] = []
     numbers = _newer(lambda: _per_90(bridge, source, ["Minutes", "Appearances", "AverageRating"]), {}, unread, "per_90")
-    return _compared(own, [one | {"per_90": {}} | numbers.get(one["id"], {}) for one in players], roles, stars) | {"unread": unread}
+    prices = _budget(bridge, players)
+    return _compared(own, [one | {"per_90": {}} | numbers.get(one["id"], {}) for one in players], roles, stars) | {"unread": unread} | prices
 
 
 def rate_league(bridge: Bridge) -> dict[str, Any]:
     """The same for the other clubs of the league. The game shows no stars for their roles, so only attributes count."""
     own = _own(bridge)
     roles = {(role["phase"], role["position"], role["role"]): role for role in own["roles"]}
-    return _compared(own, scouting.league_players(bridge), roles, None)
+    players = scouting.league_players(bridge)
+    prices = _budget(bridge, players)
+    return _compared(own, players, roles, None) | prices
 
 
 def best_roles(rated: dict[str, Any], position: str | None = None, role: str | None = None, phase: str = "in_possession", count: int = 3) -> dict[str, Any]:
@@ -197,6 +200,15 @@ def best_roles(rated: dict[str, Any], position: str | None = None, role: str | N
             players.append({key: value for key, value in one.items() if key != "attributes"} | {"roles": found[:count]})
     players.sort(key=lambda one: -one["roles"][0]["index"])
     return {"weights": WEIGHTS, "roles_without_attributes": rated["roles_without_attributes"], "players": players}
+
+
+def _budget(bridge: Bridge, players: list[dict[str, Any]]) -> dict[str, Any]:
+    """The transfer budget, and on each player the upper end of the value, both in the user's currency."""
+    budget, currency, rate = club.transfer_budget(bridge)
+    for one in players:
+        pounds = one.pop("pounds")
+        one["value_up_to"] = None if pounds is None else round(pounds * rate)
+    return {"transfer_budget": budget, "currency": currency}
 
 
 def _compared(own: dict[str, Any], players: list[dict[str, Any]], roles: dict[Any, Any], stars: dict[Any, Any] | None) -> dict[str, Any]:

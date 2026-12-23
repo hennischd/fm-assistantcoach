@@ -15,17 +15,23 @@ def unchecked(params: Sequence[tuple[str, Any]]) -> str | None:
     single = dict(given)
     if "itemAs" in single or "refList" in single or ("base" in single and "list" in single):
         return "itemAs, refList, or base and list together"
+    # Which of two values the game takes isn't known, so a required one could be overruled.
+    names = [value.split(":", 1)[0] for name, value in given if name in ("ctx", "ref")]
+    if twice := next((name for name in names if names.count(name) > 1), None):
+        return f"{twice} given twice"
     place, path = single.get("root", "Human"), single.get("base") or single.get("list")
     if path:
         place += "/" + _any_item(path)
     if place not in _LIST["reads"]:
         return place
-    if absent := set(_LIST["required"].get(place, ())) - {value for name, value in given if name == "ctx"}:
-        return f"{place} without {min(absent)}"
+    # One of these contexts has to be there, and no other place may be read with them.
+    needed = _LIST["required"].get(place, [])
+    if needed and not {value for name, value in given if name == "ctx"} & set(needed):
+        return f"{place} without {' or '.join(needed)}"
     asked = [
         *((name, _LIST["reads"][place]) for name in single.get("props", "").split(",")),
         # A context is on the list with any value (Name) or with a single one (Name:value).
-        *((name if (name := value.split(":", 1)[0]) in _LIST["contexts"] else value, _LIST["contexts"])
+        *((name if (name := value.split(":", 1)[0]) in _LIST["contexts"] else value, [*_LIST["contexts"], *needed])
           for kind, value in given if kind == "ctx"),
         *((_any_item(value), _LIST["references"]) for name, value in given if name == "ref"),
         *((value, _LIST["ranges"]) for name, value in given if name == "each")]

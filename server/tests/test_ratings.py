@@ -190,3 +190,18 @@ def test_every_read_is_on_the_list():
     for place in ("Team.Players", "ScoutingCentreActions.Players"):
         assert unchecked([("root", "Human"), ("list", place), ("props", figures)]) is None
     assert profile.role_marks()
+
+
+def test_budget_and_values_in_the_users_currency(fake):
+    # The wages screen shows 1.2 euros for the pound the game counts in.
+    bridge = career(fake, TransferBudget=1_000_000, WageBudget=500_000, WagesData={"CurrentWageBudgetValue": "600.000 €"})
+    players = [{"pounds": 2_000_000}, {"pounds": 0}, {"pounds": None}]
+    assert ratings._budget(bridge, players) == {"transfer_budget": 1_200_000, "currency": "€"}
+    assert players == [{"value_up_to": 2_400_000}, {"value_up_to": 0}, {"value_up_to": None}]
+
+
+def test_no_context_twice():
+    from cotrainer.reads import unchecked
+
+    search = [("root", "Human"), ("list", "HumanPersonSearch.PersonList"), ("ctx", "Type:2"), ("props", "Name")]
+    assert unchecked([*search, ("ctx", "Type:2")]) == "Type given twice"

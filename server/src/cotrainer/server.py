@@ -5,7 +5,7 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, matches, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
+    club, coaching, condition, game, history, league, live, matches, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
     styles, tactics, training, workload)
 from .bridge import Bridge
 
@@ -62,8 +62,16 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_get_match(match_index: int) -> dict[str, Any]:
         """One played match in depth: both teams' statistics and every player who took part with rating, numbers and, for
-        the user's starters, position and role in both phases (started is false for substitutes). match_index comes from fm_get_matches."""
+        the user's starters, position and role in both phases (started is false for substitutes). For about the last five matches also
+        the analysts' key findings and the player of the match. match_index comes from fm_get_matches."""
         return matches.match(bridge, match_index)
+
+    @server.tool()
+    def fm_get_current_match() -> dict[str, Any]:
+        """The user's match being played right now: score, minute, both teams' statistics, the user's players with rating,
+        numbers, condition, position and role, the bench, bookings and goals, and what the staff advises ("advice").
+        running is false while no match is open. Best asked while the match is paused, as reading takes some seconds."""
+        return live.current(bridge)
 
     @server.tool()
     def fm_compare_matches(
@@ -169,6 +177,13 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return league.performance(bridge)
 
     @server.tool()
+    def fm_get_league_leaders(limit: int = 10) -> dict[str, Any]:
+        """The best players of the user's league by goals, assists, rating, xG, xA, key passes, dribbles, tackles, interceptions
+        and more, league matches only, and the ranks of the user's own players ("own"). Each ranking ends after 100 players:
+        who isn't in it is unknown, not 0. After a few matchdays the numbers say little."""
+        return league.leaders(bridge, limit)
+
+    @server.tool()
     def fm_get_cups() -> dict[str, Any]:
         """The user's cups: the current round with all its ties. A score of null means not played yet."""
         return league.cup(bridge)
@@ -179,9 +194,10 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return league.competitions(bridge)
 
     @server.tool()
-    def fm_get_inbox(limit: int = 20) -> dict[str, Any]:
-        """The newest messages of the inbox with date, title, sender and whether the user has read them. Only titles, not the text."""
-        return league.inbox(bridge, limit)
+    def fm_get_inbox(limit: int = 20, with_text: bool = False) -> dict[str, Any]:
+        """The newest messages of the inbox with date, title, sender and whether the user has read them. with_text adds the text
+        of those already read, such as players offered by agents: agents want to sell, so check their praise."""
+        return league.inbox(bridge, limit, with_text)
 
     @server.tool()
     def fm_get_other_team(team: str) -> dict[str, Any]:
@@ -327,7 +343,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_squad_condition() -> dict[str, Any]:
         """How fit and available each player is: condition, sharpness, match load, injury with expected absence, injury
         risk reason, active bans, status icons and morale. shortest_absence_days is the
-        lower end of the expected absence, not the days left: whether the game counts from the injury or today is unknown."""
+        lower end of the time still to go, counted from today, so don't take the days since the injury off it."""
         return condition.squad_condition(bridge)
 
     @server.tool()

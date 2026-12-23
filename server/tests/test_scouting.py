@@ -228,3 +228,18 @@ def test_league(career):
     ("D/WB (R), AM (LC)", {"DR", "WBR", "AML", "AMC"}), ("守门员", set()), (None, set())])
 def test_positions_from_the_games_text(shown, found):
     assert positions(shown) == found
+
+
+def test_inbox_texts_only_of_read_messages(fake):
+    bridge, answers, requests = fake
+    messages = [{"NewsTitleString": "Neu", "NewsItemHasBeenRead": False}, {"NewsTitleString": "Angebot", "NewsItemHasBeenRead": True}]
+
+    def get(q):
+        place = int(q.get("skip", ["0"])[0])
+        return 200, {"items": [{"values": one | ({"NewsBodyString": "Er könnte helfen."} if "NewsBodyString" in q["props"][0] else {})} for one in messages[place:]]}
+
+    answers["/get"] = get
+    found = league.inbox(bridge, with_text=True)["messages"]
+    assert "text" not in found[0]
+    assert found[1]["text"] == "Er könnte helfen."
+    assert [query["skip"] for _, query in requests if "NewsBodyString" in query["props"][0]] == [["1"]]

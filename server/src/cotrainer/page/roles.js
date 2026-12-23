@@ -4,10 +4,13 @@
 // Loaded before app.js, whose helpers are used here.
 
 const GROUPS = { keeper: ["GK"], centre: ["DC"], full: ["DR", "DL", "WBR", "WBL"], holding: ["DM"], midfield: ["MC"], wing: ["MR", "ML", "AMR", "AML"], attack: ["AMC"], striker: ["ST"] };
-const picked = { phase: "in_possession", group: "all", role: "", youth: false };
+const picked = { phase: "in_possession", group: "all", role: "", youth: false, extra: 0 };
 const BENCH = 9;
 // Below this a difference between two players says little, so whoever holds a place keeps it.
 const NOISE = 2;
+// What a sale could add to the transfer budget, in the user's currency.
+const EXTRAS = [0, 5e5, 1e6, 2e6, 5e6, 1e7];
+const STEP = 5e5;
 const EVEN = 5; // from here on an arrow points straight up or down
 
 const roleKey = (entry) => `${entry.phase}|${entry.position}|${entry.role}`;
@@ -49,6 +52,35 @@ function roleFilter(roles, changed) {
   return el("div", { class: "bar filter" },
     radios("phase", [["in_possession", t("common.in_possession")], ["out_of_possession", t("common.out_of_possession")]], t("common.phase")),
     radios("group", ["all", ...Object.keys(GROUPS)].map((group) => [group, t(`roles.groups.${group}`)]), t("squad.position")), select);
+}
+
+// Only players the transfer budget pays for, if need be with some money on top. null if the game gives no budget.
+function budgetFilter({ transfer_budget: budget, currency }, on, changed) {
+  if (typeof budget !== "number") return null;
+  const name = `extra-${Math.random()}`;
+  const money = (value) => `${value.toLocaleString(texts.locale, { notation: "compact", maximumFractionDigits: 2 })} ${currency}`;
+  const only = el("input", { type: "checkbox", ...(on ? { checked: "" } : {}), onchange: () => changed() });
+  const total = el("output", {});
+  const presets = EXTRAS.map((value) => el("input", { type: "radio", name, onchange: () => add(value) }));
+  const less = el("button", { type: "button", class: "pick", "aria-label": t("roles.extra_less"), onclick: () => add(Math.max(0, extra - STEP)) }, "−");
+  const more = el("button", { type: "button", class: "pick", "aria-label": t("roles.extra_more"), onclick: () => add(extra + STEP) }, "+");
+  const refresh = () => {
+    EXTRAS.forEach((value, i) => { presets[i].checked = value === extra; });
+    less.disabled = !extra;
+    amount.textContent = `+ ${money(extra)}`;
+    total.textContent = t("roles.up_to", { amount: money(budget + extra) });
+  };
+  let extra = picked.extra;
+  const amount = el("b", { class: "amount" });
+  const add = (value) => { extra = picked.extra = value; only.checked = true; refresh(); changed(); };
+  refresh();
+  return {
+    fits: (player) => !only.checked || (typeof player.value_up_to === "number" && player.value_up_to <= Math.max(0, budget + extra)),
+    node: el("div", { class: "budget" }, el("label", { class: "check" }, only, t("roles.budget_only", { amount: money(budget) })),
+      el("div", { class: "bar filter" }, el("span", {}, t("roles.extra")),
+        el("div", { class: "switch", role: "group", "aria-label": t("roles.extra") }, EXTRAS.map((value, i) => el("label", {}, presets[i], el("span", {}, value ? money(value) : t("roles.extra_none"))))),
+        el("span", { class: "steps" }, less, amount, more), total)),
+  };
 }
 
 const roleCell = (entry, roles) => by(`${entry.position} ${entry.role}`, el("span", { class: "role" }, el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)), ` ${roles.get(roleKey(entry)).name}`));
@@ -312,6 +344,8 @@ function outsiders(found) {
   const own = new Map(found.own.map((player) => [player.id, player]));
   const basis = found.basis === "attributes" ? "attributes" : "base";
   const [list, duel] = [el("div", {}), el("div", { class: "duel" })];
+  // A whole league is mostly beyond any budget, while the scouts were sent for a reason.
+  const budget = budgetFilter(found, basis === "attributes", () => draw());
   const open = (player, entry) => {
     const before = picked.role;
     picked.role = entry.role;
@@ -322,7 +356,8 @@ function outsiders(found) {
   const draw = () => {
     duel.replaceChildren();
     const best = new Map(found.players.map((player) => [player, matching(player, picked)[0]]).filter(([, entry]) => entry));
-    const players = [...best.keys()].sort((a, b) => (best.get(b).difference ?? 100) - (best.get(a).difference ?? 100) || best.get(b).index - best.get(a).index);
+    const all = [...best.keys()];
+    const players = all.filter((player) => !budget || budget.fits(player)).sort((a, b) => (best.get(b).difference ?? 100) - (best.get(a).difference ?? 100) || best.get(b).index - best.get(a).index);
     list.replaceChildren(...(players.length ? [filled([
       [t("roles.compare"), (player) => (best.get(player).own_best ? by(null, el("button", { type: "button", class: "pick", "aria-label": t("roles.compare_with", { player: player.name }), onclick: () => open(player, best.get(player)) }, "+")) : EMPTY)],
       [t("common.player"), (player) => by(player.name, candidate(player))],
@@ -336,13 +371,14 @@ function outsiders(found) {
       [t("roles.performance"), (player) => by(player.average_rating ?? null, decimal(player.average_rating)), true],
       [t("roles.minutes"), (player) => by(player.minutes || null, show(player.minutes)), true],
       [t("contracts.value"), (player) => { const { value } = worth(player.value); return by(value, el("span", { class: "who" }, show(player.value), player.within_transfer_budget === false ? el("small", {}, t("scouting.over_budget")) : null)); }],
-    ], players.slice(0, SHOWN)), players.length > SHOWN ? el("p", { class: "soft" }, t("roles.more", { shown: SHOWN, count: players.length })) : null].filter(Boolean) : [el("p", {}, t("roles.nobody"))]));
+    ], players.slice(0, SHOWN)), players.length > SHOWN ? el("p", { class: "soft" }, t("roles.more", { shown: SHOWN, count: players.length })) : null].filter(Boolean) : [el("p", {}, t("roles.nobody"))]),
+      ...(all.length > players.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: all.length - players.length }))] : []));
   };
   const filter = roleFilter(found.roles, draw);
   draw();
   const left = found.looked_at - found.players.length;
-  return [filter, duel, list, el("div", { class: "notes" }, unknownRoles(found), missingFigures(found), left > 0 ? el("p", { class: "soft" }, t("roles.left_out", { count: left })) : null,
-    el("p", { class: "soft" }, t(`roles.outside_${basis}`)))];
+  return [filter, budget?.node, duel, list, el("div", { class: "notes" }, unknownRoles(found), missingFigures(found), left > 0 ? el("p", { class: "soft" }, t("roles.left_out", { count: left })) : null,
+    el("p", { class: "soft" }, t(`roles.outside_${basis}`)))].filter(Boolean);
 }
 
 async function outsideView() {
