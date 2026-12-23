@@ -54,8 +54,17 @@ def test_says_which_roles_are_missing(profiles):
     assert profiles["missing_roles"] == {"in_possession": ["InsideForward"]}
 
 
+def test_every_role_of_the_game_comes_with_its_attributes(monkeypatch, tmp_path):
+    monkeypatch.setenv("COTRAINER_DATA", str(tmp_path))
+    marks = profile.role_marks()
+    assert {phase: len(roles) for phase, roles in marks.items()} == {"in_possession": 40, "out_of_possession": 39}
+    assert all(role["key"] for roles in marks.values() for role in roles.values())
+    assert set(profile._PLAIN.values()) <= marks["in_possession"].keys()
+
+
 def test_without_any_roles_the_squad_isnt_read(monkeypatch, tmp_path):
     monkeypatch.setenv("COTRAINER_DATA", str(tmp_path))
+    (tmp_path / profile.ROLES_FILE).write_text("{}", encoding="utf-8")
     monkeypatch.setattr(tactics, "managed_tactic", lambda bridge: {"lineup": [SLOT]})
     result = profile.search_profiles(None)
     assert result["profiles"] == []

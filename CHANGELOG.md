@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.6.1 (23.12.2026)
+
+Kommst du von 1.6.0, brauchst du kein neues Plugin.
+
+- Die wichtigen und nützlichen Attribute jeder Rolle werden jetzt mitgeliefert. Damit funktionieren die Bewertung je Rolle, die
+  Suche nach besseren Spielern und die Suchprofile auch bei einer neuen Installation.
+
 ## 1.6.0 (23.12.2026)
 
 Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
@@ -14,7 +21,7 @@ Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README
 - Fehlen dem Co-Trainer die wichtigen Attribute einer Rolle, sagt die Seite das jetzt, statt niemanden zu finden.
 
 Bekannter Mangel: Bei einer neuen Installation fehlen diese Attribute noch für alle Rollen. Spieler anderer Vereine kann der
-Co-Trainer dann nicht bewerten, die Suche nach besseren Spielern und die Suchprofile bleiben leer. Das behebt die nächste Version.
+Co-Trainer dann nicht bewerten, die Suche nach besseren Spielern und die Suchprofile bleiben leer. Das behebt 1.6.1.
 
 ## 1.5.0 (23.12.2026)
 

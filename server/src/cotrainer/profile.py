@@ -1,11 +1,13 @@
 """What to look for in the game's player search to strengthen a place of the user's tactic.
 
-Which attributes matter for a role is what the game marks on a player's profile. That is read once and kept in the user's
-folder (ROLES_FILE), because it is slow and the same for every player. The lowest values are the co-trainer's own guide
-values: as good as the user's best players for the place. The search itself is left to the user."""
+Which attributes matter for a role is what the game marks on a player's profile. That was read once from the game and comes
+along in ROLES_FILE, because it is slow and the same for everyone. A file of that name in the user's folder goes first.
+The lowest values are the co-trainer's own guide values: as good as the user's best players for the place. The search
+itself is left to the user."""
 
 import json
 import math
+from pathlib import Path
 from statistics import median
 from typing import Any
 
@@ -117,6 +119,6 @@ def squad_attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
 
 def role_marks() -> dict[str, Any]:
     """What the game marks for each role: phase -> role -> the numbers of its key and useful attributes."""
-    path = history.folder() / ROLES_FILE
-    stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    own = history.folder() / ROLES_FILE
+    stored = json.loads((own if own.exists() else Path(__file__).with_name(ROLES_FILE)).read_text(encoding="utf-8"))
     return {phase: stored.get(phase, {}) for phase in _PHASES}
