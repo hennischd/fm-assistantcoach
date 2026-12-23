@@ -16,7 +16,7 @@ from cotrainer.bridge import Bridge, BridgeError
 @pytest.fixture
 def page():
     server = web.PageServer(Bridge("http://localhost:1"), port=0)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def get(path, **headers):

@@ -45,9 +45,10 @@ def fake():
         def log_message(self, *args):
             pass
 
-    server = HTTPServer(("localhost", 0), Handler)
+    server = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
-    yield Bridge(f"http://localhost:{server.server_port}", timeout=5), answers, requests
+    # By number: for "localhost" Windows first tries IPv6, where nobody listens, and gives up only after two seconds.
+    yield Bridge(f"http://127.0.0.1:{server.server_port}", timeout=5), answers, requests
     server.shutdown()
     server.server_close()
 
