@@ -1,4 +1,4 @@
-"""A training plan for the next four weeks, built around the real matches, the user's tactic and the starters' weak spots.
+"""A training plan for the next four weeks, built around the real matches, the user's tactic and what the team has learned least.
 
 It is only shown: nothing is written to the game, the user enters it there. Which attributes stand for which session and
 the rhythm of a week are adapted from Kaderkompass (github.com/grimmok/Kaderkompass, MIT, see NOTICE.md). They are guide
@@ -38,8 +38,10 @@ _OUT_OF_POSSESSION = {
 }
 _DEVELOPMENT = {"possession_ball_work": [18, 23, 28], "attacking_ball_work": [13, 33, 31], "defensive_ball_work": [21, 17, 34]}
 _STAMINA = [43, 46]
-# This far below the average of all areas an area counts as weak.
-_WEAK_BELOW = 0.3
+# This far below the average of all areas an area counts as weak: in attribute points, or in per cent of the game's rating.
+_WEAK_BELOW, _UNLEARNED_BELOW = 0.3, 3
+# The game rates how well the team knows each area under these names, where they differ from ours.
+_RATED_AS = {"build_up": "build_up_strategy"}
 _UNFIT = 11.5
 # How often a session gets a place: the weakest area, other weak ones, the rest.
 _WEIGHTS = (3, 2, 1)
@@ -54,12 +56,18 @@ def training_plan(bridge: Bridge) -> dict[str, Any]:
     style = _style(instructions)
 
     areas = _rated(starters)
-    known = [area["average"] for area in areas if area["average"] is not None]
-    limit = sum(known) / len(known) - _WEAK_BELOW if known else 0
+    learned = _learned(bridge)
     for area in areas:
-        area["weak"] = area["average"] is not None and area["average"] <= limit
-        # Who doesn't press high gains little from training it.
-        area["left_out"] = area["weak"] and not pressing and area["session"] in _PRESSING
+        area["learned"] = learned.get(area["session"])
+    # What the team has learned is what these sessions change, so it counts before the attributes behind them.
+    basis, below = ("learned", _UNLEARNED_BELOW) if learned else ("average", _WEAK_BELOW)
+    areas.sort(key=lambda area: (area[basis] is None, area[basis]))
+    known = [area[basis] for area in areas if area[basis] is not None]
+    limit = sum(known) / len(known) - below if known else 0
+    for area in areas:
+        area["weak"] = area[basis] is not None and area[basis] <= limit
+        # Who doesn't press high gains little from training it, unless the game itself sees it lacking.
+        area["left_out"] = area["weak"] and not learned and not pressing and area["session"] in _PRESSING
     urgent = [area["session"] for area in areas if area["weak"] and not area["left_out"]]
 
     outfield = [starter for starter in starters if starter["position_in_possession"] != "GK"]
@@ -71,12 +79,22 @@ def training_plan(bridge: Bridge) -> dict[str, Any]:
     return {
         "style": style,
         "pressing": pressing,
+        "basis": basis,
         "weeks": weeks,
         "areas": areas,
         "development": development,
         "stamina": _round(stamina),
         "low_stamina": stamina is not None and stamina < _UNFIT,
     }
+
+
+def _learned(bridge: Bridge) -> dict[str, int]:
+    """How well the team knows each area by the game's rating in per cent. Empty if it rates another tactic than the one in
+    use or leaves areas open."""
+    rating = tactics.effectiveness(bridge)
+    found = rating["tactical_understanding"] if rating["in_use"] and isinstance(rating["tactical_understanding"], dict) else {}
+    learned = {session: (found.get(_RATED_AS.get(session, session)) or {}).get("overall_effectiveness") for session in AREAS}
+    return learned if all(isinstance(value, int) for value in learned.values()) else {}
 
 
 def _style(instructions: dict[str, str | None]) -> str:
@@ -96,7 +114,7 @@ def _starters(lineup: list[dict[str, Any]], attributes: dict[Any, dict[str, Any]
 
 
 def _rated(starters: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Every area with the average of those who play it, the lowest first, and the two who hold it back most."""
+    """Every area with the average of those who play it and the two who hold it back most."""
     areas = []
     for session, (phase, positions, numbers) in AREAS.items():
         rated = []
@@ -113,7 +131,7 @@ def _rated(starters: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "average": _round(sum(average for average, _ in rated) / len(rated)) if rated else None,
             "held_back_by": [player for _, player in rated[:2]],
         })
-    return sorted(areas, key=lambda area: (area["average"] is None, area["average"]))
+    return areas
 
 
 def _mean(starters: list[dict[str, Any]], numbers: list[int]) -> float | None:

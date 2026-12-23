@@ -585,8 +585,8 @@ function plannedDay({ date, match, sessions }) {
 function weakArea(area) {
   const held = area.held_back_by.map((player) => t("plan.lowest", player));
   return el("li", {}, el("strong", {}, sessionName(area.session)),
-    el("span", { class: `tag ${area.left_out ? "fair" : "low"}` }, `Ø ${decimal(area.average)}`),
-    el("small", {}, `${t("plan.held_back", { players: together(held) })} ${t(area.left_out ? "plan.left_out" : "plan.more")}`));
+    el("span", { class: `tag ${area.left_out ? "fair" : "low"}` }, area.learned === null ? `Ø ${decimal(area.average)}` : t("plan.learned", { value: area.learned })),
+    el("small", {}, `${t(area.left_out ? "plan.left_out" : "plan.more")}${held.length ? ` ${t("plan.held_back", { players: together(held) })}` : ""}`));
 }
 
 async function trainingPlanView() {
@@ -605,7 +605,7 @@ async function trainingPlanView() {
       weak.length ? el("ul", { class: "people" }, weak.map(weakArea)) : el("p", {}, t("plan.no_weakness")),
       el("p", {}, t(`plan.${plan.style}`), " ", t(plan.pressing ? "plan.pressing" : "plan.no_pressing")),
       plan.low_stamina ? el("p", {}, t("plan.unfit", { value: decimal(plan.stamina) })) : null,
-      el("p", { class: "soft" }, t("plan.basis"))),
+      el("p", { class: "soft" }, t(plan.basis === "learned" ? "plan.basis_learned" : "plan.basis"))),
   ];
 }
 

@@ -228,10 +228,10 @@
     "no_fixture": "So weit steht noch kein Spiel fest. Hier ist eins am Samstag angenommen.",
     "by_hand": "Das ist nur ein Vorschlag, im Spiel ändert sich nichts. Eintragen kannst du ihn unter Training, Übersicht, „Schwerpunkt planen“. Den Spieltag füllt das Spiel selbst.",
     "why": "Warum dieser Plan",
-    "no_weakness": "Kein Bereich deiner Taktik fällt bei deiner Startelf deutlich ab.",
-    "held_back": "Am schwächsten: {players}.",
+    "no_weakness": "Kein Bereich deiner Taktik fällt deutlich ab.",
+    "held_back": "Die schwächsten Spieler dabei: {players}.",
     "lowest": "{name} ({attribute} {value})",
-    "left_out": "Kommt trotzdem nicht öfter dran, weil du nicht hoch presst.",
+    "left_out": "Kommt nicht öfter dran, weil du nicht hoch presst.",
     "possession": "Du spielst kurze Pässe, deshalb haben Passstil und Spielaufbau Vorrang.",
     "direct": "Du spielst schnell nach vorn, deshalb hat Chancen kreieren Vorrang.",
     "balanced": "Dein Spiel mit Ball ist ausgewogen, deshalb hat die Formation mit Ball Vorrang.",
@@ -239,6 +239,8 @@
     "no_pressing": "Ohne Ball presst du nicht hoch, deshalb hat die Formation ohne Ball Vorrang.",
     "unfit": "Die Ausdauer und Grundfitness deiner Startelf liegen im Schnitt bei {value}, deshalb steht öfter Kondition auf dem Plan.",
     "basis": "Berechnet aus deinen nächsten Spielen, deiner Taktik und den sichtbaren Attributen deiner Startelf. Die Zuordnung ist ein Richtwert, nicht aus dem Spiel. Was die Mannschaft schon eingeübt hat, ist nicht berücksichtigt.",
+    "learned": "{value} % eingeübt",
+    "basis_learned": "Berechnet aus deinen nächsten Spielen, deiner Taktik und den Werten des Spiels, wie gut dein Team jeden Bereich eingeübt hat. Welche Attribute zu welcher Einheit gehören, ist ein Richtwert, nicht aus dem Spiel.",
     "more": "Kommt deshalb öfter dran."
   },
   "sessions": {

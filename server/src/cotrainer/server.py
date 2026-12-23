@@ -270,10 +270,11 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_suggest_training_plan() -> dict[str, Any]:
         """A training plan for the next four weeks from the user's fixtures, tactic and starting eleven, three sessions a day.
         Sessions have the game's English names in snake_case; use the names in the user's language. areas are the tactical
-        sessions with the starters' average in the attributes behind them, the lowest first; weak ones get more places, except
+        sessions, the weakest first, with learned (per cent, how well the team knows it by the game's rating) and average (the
+        starters' attributes behind it). basis names which of the two decided what is weak. Weak ones get more places, except
         left_out ones, which this tactic hardly uses. same_as names an earlier week with the same sessions. match_assumed: no
-        fixture is known that far ahead, so a match on Saturday is assumed. These are our own guide values, not the game's: say
-        so. Nothing is changed in the game; the user enters the plan there."""
+        fixture is known that far ahead, so a match on Saturday is assumed. The plan and the averages are our own guide
+        values, not the game's: say so. Nothing is changed in the game; the user enters the plan there."""
         return schedule.training_plan(bridge)
 
     @server.tool()

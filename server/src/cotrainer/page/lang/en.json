@@ -228,10 +228,10 @@
     "no_fixture": "No match is fixed that far ahead yet. One on Saturday is assumed here.",
     "by_hand": "This is only a suggestion, nothing changes in the game. You can enter it there on the Training overview. The game fills match days itself.",
     "why": "Why this plan",
-    "no_weakness": "No area of your tactic falls clearly behind in your starting eleven.",
-    "held_back": "Weakest: {players}.",
+    "no_weakness": "No area of your tactic falls clearly behind.",
+    "held_back": "The weakest players in it: {players}.",
     "lowest": "{name} ({attribute} {value})",
-    "left_out": "It still doesn't come up more often, because you don't press high.",
+    "left_out": "Doesn't come up more often, because you don't press high.",
     "possession": "You play short passes, so Passing Style and Build Up take priority.",
     "direct": "You go forward quickly, so Chance Creation takes priority.",
     "balanced": "Your play on the ball is balanced, so In Possession Shape takes priority.",
@@ -239,6 +239,8 @@
     "no_pressing": "Off the ball you don't press high, so Out Of Possession Shape takes priority.",
     "unfit": "The stamina and natural fitness of your eleven average {value}, so there is more Conditioning.",
     "basis": "Worked out from your next matches, your tactic and the visible attributes of your eleven. Which attributes count for which session is a guide value, not from the game. What the team has already learned is not taken into account.",
+    "learned": "{value}% learned",
+    "basis_learned": "Worked out from your next matches, your tactic and the game's rating of how well your team knows each area. Which attributes count for which session is a guide value, not from the game.",
     "more": "That's why it comes up more often."
   },
   "sessions": {

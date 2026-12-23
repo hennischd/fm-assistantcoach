@@ -11,7 +11,7 @@ SATURDAYS = ["2026-08-29", "2026-09-05", "2026-09-12", "2026-09-19"]
 
 @pytest.fixture
 def plan(monkeypatch):
-    def run(ahead=SATURDAYS, today="2026-08-22", played=(), weak=WEAK, instructions=None, values=None):
+    def run(ahead=SATURDAYS, today="2026-08-22", played=(), weak=WEAK, instructions=None, values=None, learned=None, in_use=True):
         def match(day):
             return {"date": f"{day}T15:30:00", "opponent": "X", "venue": "away", "competition": "Liga"}
 
@@ -20,6 +20,8 @@ def plan(monkeypatch):
             "team_instructions": instructions or {}, "lineup": [
                 {"id": number, "position_in_possession": place, "position_out_of_possession": place}
                 for number, place in enumerate(PLACES)]})
+        monkeypatch.setattr(tactics, "effectiveness", lambda bridge: {"in_use": in_use, "tactical_understanding": learned and {
+            name: {"overall_effectiveness": value} for name, value in learned.items()}})
         monkeypatch.setattr(profile, "squad_attributes", lambda bridge: {number: {
             "name": f"P{number}", "names": {n: f"A{n}" for n in range(47)},
             "values": {n: 8 if n in weak else 13 for n in range(47)} | (values or {})} for number in range(11)})
@@ -100,3 +102,24 @@ def test_attributes_the_scouts_are_unsure_of(plan):
     result = plan(values=dict.fromkeys(range(47), "8-12"))
     assert all(area["average"] is None and not area["weak"] for area in result["areas"])
     assert len(result["weeks"]) == 4
+
+
+LEARNED = {"build_up_strategy": 66, "chance_creation": 72, "in_possession_shape": 65, "line_of_engagement": 40,
+           "out_of_possession_shape": 64, "passing_style": 68, "pressing_intensity": 48, "pressing_trap": 44}
+
+
+def test_what_the_team_has_learned_counts_before_attributes(plan):
+    result = plan(learned=LEARNED)
+    assert result["basis"] == "learned"
+    assert [area["session"] for area in result["areas"] if area["weak"]] == ["line_of_engagement", "pressing_trap", "pressing_intensity"]
+    assert not any(area["left_out"] for area in result["areas"])
+    given = [session for day in sessions(result["weeks"][0]) for session in day]
+    assert given.count("line_of_engagement") >= 2 and given.count("chance_creation") <= 1
+
+
+@pytest.mark.parametrize("rating", [
+    {"learned": LEARNED, "in_use": False}, {"learned": {**LEARNED, "pressing_trap": None}},
+    {"learned": {**LEARNED, "pressing_trap": [40, 60]}}])
+def test_falls_back_to_attributes(plan, rating):
+    result = plan(**rating)
+    assert result["basis"] == "average" and result["areas"][0]["session"] == "in_possession_shape"
