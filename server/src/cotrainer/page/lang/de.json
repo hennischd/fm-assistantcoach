@@ -976,6 +976,7 @@
     "call_ups": "Rechnen mit einer Berufung ins Nationalteam"
   },
   "inbox": {
+    "basis": "Nur der Text der Nachricht. Artikel, Berichte und Karten, die daran hängen, siehst du im Spiel.",
     "latest": "Letzte Nachrichten mit Text",
     "load": "Nachrichten lesen",
     "loading": "Lese die letzten 20 Nachrichten …",
