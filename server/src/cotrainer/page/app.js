@@ -545,7 +545,7 @@ async function matchesView() {
     later(t("review.title"), "review", ({ matches: latest }) => {
       const shown = latest.filter((match) => match.key_findings.length);
       return shown.length ? shown.map((match, i) => el("details", { class: "verdict", ...(i ? {} : { open: "" }) },
-        el("summary", {}, t(match.venue === "home" ? "matches.home" : "matches.away", match), " ", score(match)),
+        el("summary", {}, t(match.venue === "home" ? "matches.home" : "matches.away", match), " ", score(match), match.friendly ? `, ${t("common.friendly")}` : ""),
         el("ul", {}, match.key_findings.map((point) => el("li", {}, point))),
         match.player_of_the_match ? el("p", {}, t("review.best", { name: match.player_of_the_match, rating: match.player_of_the_match_rating })) : null)) : el("p", {}, t("review.none"));
     }),
@@ -1487,7 +1487,7 @@ async function inboxView() {
   const { messages } = await read("messages");
   return [card(t("inbox.latest"), onDemand(t("inbox.load"), t("inbox.loading"), "inbox", ({ messages: latest }) => el("div", {}, latest.map((message) => el("details", { class: "verdict" },
     el("summary", {}, `${day(message.date)}: ${show(message.title)}`),
-    el("p", {}, message.read ? show(message.text) : t("inbox.unread")), el("p", { class: "soft" }, show(message.sender))))), t("inbox.failed"))), card(t("inbox.title"), messages.length ? table([t("inbox.subject"), t("inbox.sender"), t("matches.date")], messages.map((message) => [show(message.title), show(message.sender), dated(message.date)])) : el("p", {}, t("inbox.none")))];
+    el("p", {}, message.read ? show(message.text) : t("inbox.unread")), el("p", { class: "soft" }, show(message.sender)))), el("p", { class: "soft" }, t("inbox.basis"))), t("inbox.failed"))), card(t("inbox.title"), messages.length ? table([t("inbox.subject"), t("inbox.sender"), t("matches.date")], messages.map((message) => [show(message.title), show(message.sender), dated(message.date)])) : el("p", {}, t("inbox.none")))];
 }
 
 async function contractsView() {

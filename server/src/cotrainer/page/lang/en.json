@@ -976,6 +976,7 @@
     "call_ups": "Expecting an international call-up"
   },
   "inbox": {
+    "basis": "Only the text of the message. Articles, reports and cards attached to it are in the game.",
     "latest": "Latest messages with text",
     "load": "Read messages",
     "loading": "Reading the latest 20 messages …",
