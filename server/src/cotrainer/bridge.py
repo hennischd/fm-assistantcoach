@@ -43,6 +43,12 @@ class Bridge:
                 self._require_own_team()
         return self._ask(path, params)
 
+    def search_players(self, position: int) -> None:
+        """Set the game's player search to one position, given as the game's bit for it. The only thing the co-trainer ever
+        changes in the game: it replaces the filter the user had there."""
+        self._require_own_team()
+        self._ask("/player-search", [("position", position)], changes=True)
+
     def _require_own_team(self) -> None:
         """The game can take another club's team for the manager's. Its players and tactic would pass for the user's own."""
         if time.monotonic() < self._team_checked + _TEAM_CHECK:
@@ -52,12 +58,17 @@ class Bridge:
             raise BridgeError(warning)
         self._team_checked = time.monotonic()
 
-    def _ask(self, path: str, params: Sequence[tuple[str, Any]]) -> Any:
+    def _ask(self, path: str, params: Sequence[tuple[str, Any]], changes: bool = False) -> Any:
         query = urllib.parse.urlencode([(k, _text(v)) for k, v in params if v is not None], quote_via=urllib.parse.quote)
+        # The plugin takes changes only with this header, which a website open in the browser can't send.
+        request = urllib.request.Request(
+            f"{self.url}{path}?{query}", data=b"" if changes else None, headers={"X-CoTrainer": "true"} if changes else {})
         try:
-            with self._opener.open(f"{self.url}{path}?{query}", timeout=self.timeout) as response:
+            with self._opener.open(request, timeout=self.timeout) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
+            if changes and error.code in (404, 405):
+                raise BridgeError("The plugin in the game is too old to search for players. Install the current one.") from error
             raise BridgeError(f"The game's bridge answered {error.code}: {error.read().decode('utf-8', 'replace')}") from error
         except (urllib.error.URLError, ConnectionError, TimeoutError) as error:
             raise BridgeError(

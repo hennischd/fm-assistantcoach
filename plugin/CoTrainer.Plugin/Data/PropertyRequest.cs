@@ -35,6 +35,8 @@ internal sealed class PropertyRequest : IDisposable
         _source = source;
     }
 
+    public IReadOnlyList<PropertyBinding> PathBindings => _bindingsByPath;
+
     public bool IsComplete
     {
         get

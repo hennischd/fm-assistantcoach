@@ -368,7 +368,8 @@ def test_goalkeepers_get_their_own_attributes(fake):
 
 @pytest.mark.parametrize("params", [
     [("list", "HumanPersonSearch.PersonList"), ("props", "Name")],
-    [("list", "HumanPersonSearch.PersonList"), ("props", "Name"), ("ctx", "Type:1")],
+    [("list", "HumanPersonSearch.PersonList"), ("props", "Name"), ("ctx", "Type:0")],
+    [("base", "HumanPersonSearch"), ("props", "PlayerInterestTypeString"), ("ctx", "Type:2")],
     [("list", "HumanPersonSearch.PersonList"), ("props", "Name"), ("ctx", "Type:2"), ("ctx", "Type:1")],
     [("props", "Name,HumanPersonSearch.PersonListCount")],
     [("list", "Team.NextFixture.HomeTeam.StaffAllList"), ("props", "Name")],

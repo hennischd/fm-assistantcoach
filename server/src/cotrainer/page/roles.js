@@ -376,9 +376,114 @@ function outsiders(found) {
   };
   const filter = roleFilter(found.roles, draw);
   draw();
+  const unmarked = found.roles_without_attributes;
   const left = found.looked_at - found.players.length;
-  return [filter, budget?.node, duel, list, el("div", { class: "notes" }, unknownRoles(found), missingFigures(found), left > 0 ? el("p", { class: "soft" }, t("roles.left_out", { count: left })) : null,
+  return [filter, budget?.node, duel, list, el("div", { class: "notes" }, unmarked.length ? el("p", { class: "hint" }, t("roles.no_marks_outside", { count: unmarked.length })) : null, missingFigures(found), left > 0 && !unmarked.length ? el("p", { class: "soft" }, t("roles.left_out", { count: left })) : null,
     el("p", { class: "soft" }, t(`roles.outside_${basis}`)))].filter(Boolean);
+}
+
+// Who'd do better at one place of the tactic than whoever holds it now, out of everybody the co-trainer can see.
+const SOURCES = [["rated-scouted", "scouting.scouts"], ["rated-league", "scouting.league"]];
+
+function betterAt(slot, found, source) {
+  const wanted = ["in_possession", "out_of_possession"].map((phase) => `${phase}|${(slot[`position_${phase}`] || "").split(" ")[0]}|${slot[`role_${phase}`]}`);
+  const own = found.basis === "attributes" ? "attributes" : "base";
+  const mine = found.own.find((player) => player.id === slot.id);
+  const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  return found.players.flatMap((player) => {
+    // Without the ball he may stand where the game doesn't rate him; with it he has to fit.
+    const entries = wanted.map((key) => player.roles.find((entry) => roleKey(entry) === key)).filter(Boolean);
+    if (!entries.length || roleKey(entries[0]) !== wanted[0]) return [];
+    const theirs = mine ? entries.map((entry) => mine.roles.find((one) => roleKey(one) === roleKey(entry))?.[own]) : [];
+    const index = Math.round(mean(entries.map((entry) => entry.index)));
+    const now = theirs.length && theirs.every((value) => typeof value === "number") ? Math.round(mean(theirs)) : null;
+    return [{ player, found, source, index, now, better: now === null ? null : index - now, half: entries.length < 2 }];
+  });
+}
+
+async function everywhere(slot) {
+  const response = await send("/api/search-players", { position: slot.position_in_possession.split(" ")[0] });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error);
+  return body;
+}
+
+async function replacements(slot, world, tell) {
+  const results = [];
+  const failed = [];
+  const here = `in_possession|${slot.position_in_possession.split(" ")[0]}|${slot.role_in_possession}`;
+  // Without the role's attributes nobody can be rated, and searching would cost the user the filter for nothing.
+  const unmarked = () => results.some(([found]) => found.roles.some((role) => roleKey(role) === here && !role.key.length));
+  // One after the other: the game answers one question at a time.
+  for (const [name, source] of [...SOURCES, ...(world ? [["", "replace.world"]] : [])]) {
+    if (!name && unmarked()) break;
+    tell(t(name ? "replace.loading" : "replace.loading_world", { source: t(source) }));
+    try { results.push([await (name ? read(name) : everywhere(slot)), source]); } catch (error) { failed.push(el("p", { class: "soft" }, `${t(source)}: ${t("common.unreadable", { error: error.message })}`)); }
+  }
+  const searched = results.find(([, source]) => source === "replace.world")?.[0];
+  // Whether a search that failed got as far as the filter isn't known here.
+  if (world && !searched && !unmarked()) failed.push(el("p", {}, t("replace.filter_maybe_gone")));
+  if (!results.length) return failed;
+  if (unmarked()) return [el("p", { class: "hint" }, t("replace.unmarked"), world ? ` ${t("replace.not_searched")}` : ""), ...failed];
+  const seen = new Set();
+  const rated = results.flatMap(([found, source]) => betterAt(slot, found, source)).filter(({ player }) => !seen.has(player.id) && seen.add(player.id));
+  rated.sort((a, b) => (b.better ?? 0) - (a.better ?? 0) || b.index - a.index);
+  const better = rated.filter((one) => one.better === null || one.better > 0);
+  const [list, duel] = [el("div", {}), el("div", { class: "duel" })];
+  const budget = budgetFilter(results[0][0], true, () => draw());
+  const open = ({ player, found }) => {
+    const before = { ...picked };
+    Object.assign(picked, { phase: "in_possession", role: slot.role_in_possession });
+    duel.replaceChildren(versus(player, found.own.find((one) => one.id === slot.id), new Map(found.roles.map((role) => [roleKey(role), role])), found.attribute_names, found.basis === "attributes" ? "attributes" : "base", () => duel.replaceChildren()));
+    Object.assign(picked, before);
+    duel.scrollIntoView();
+  };
+  const draw = () => {
+    duel.replaceChildren();
+    const affordable = ({ player }) => !budget || budget.fits(player);
+    const shown = better.filter(affordable);
+    const close = shown.length ? [] : rated.filter((one) => !better.includes(one) && affordable(one)).slice(0, 5);
+    const rows = (players) => filled([
+      [t("roles.compare"), (one) => (one.now === null ? EMPTY : by(null, el("button", { type: "button", class: "pick", "aria-label": t("roles.compare_with", { player: one.player.name }), onclick: () => open(one) }, "+")))],
+      [t("common.player"), ({ player }) => by(player.name, candidate(player))],
+      [t("player.club"), ({ player }) => player.club || t("coaching.free")],
+      [t("scouting.source"), ({ source }) => t(source)],
+      [t("roles.index"), ({ index, half, player }) => by(index, el("span", { class: "who" }, points(index), half ? el("small", {}, t("replace.half")) : null, player.knowledge ? el("small", {}, player.knowledge) : null))],
+      [t("roles.difference"), ({ better: value }) => difference(value), true],
+      [t("roles.stars"), ({ player }) => starPair(player), true],
+      [t("contracts.value"), ({ player }) => by(player.value_up_to ?? null, show(player.value))],
+    ], players);
+    list.replaceChildren(...(shown.length ? [rows(shown.slice(0, SHOWN)), shown.length > SHOWN ? el("p", { class: "soft" }, t("replace.more", { shown: SHOWN, count: shown.length })) : null].filter(Boolean)
+      : [el("p", {}, t(better.length ? "replace.too_expensive" : rated.length ? "replace.nobody" : "replace.unrated", { count: better.length, player: show(slot.name) })), ...(close.length ? [el("p", {}, t("replace.close")), rows(close)] : [])]),
+    ...(shown.length && better.length > shown.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: better.length - shown.length }))] : []));
+  };
+  draw();
+  const notes = !searched ? [] : [
+    el("p", { class: "soft" }, t("replace.searched", { count: searched.found }), searched.interest.length ? ` ${t("replace.interest", { setting: searched.interest.join(", ") })}` : ""),
+    el("p", {}, t("replace.filter_gone"))];
+  return [budget?.node, duel, list, ...failed, ...notes, el("p", { class: "soft" }, t("replace.basis", { count: rated.length }))].filter(Boolean);
+}
+
+async function replacementCard() {
+  const { lineup } = await read("tactic");
+  const places = lineup.filter((slot) => slot.position_in_possession);
+  const label = (slot) => `${position(slot.position_in_possession)}${slot.name ? `, ${t("planning.search_now", { player: slot.name })}` : ""}`;
+  const select = options(el("select", { "aria-label": t("replace.place") }), places.map((slot, i) => [String(i), label(slot)]), "0");
+  const result = el("div", {});
+  // Asked for anew for every search, because each one costs the user the filter in the game.
+  const world = el("input", { type: "checkbox" });
+  const start = el("button", { type: "button", class: "strong", onclick: async () => {
+    start.disabled = true;
+    const wide = world.checked;
+    world.checked = false;
+    const slot = places[Number(select.value)];
+    try {
+      const found = await replacements(slot, wide, (text) => result.replaceChildren(el("p", { class: "soft" }, text)));
+      result.replaceChildren(el("h3", {}, t("replace.found", { place: label(slot) })), ...found);
+    } finally { start.disabled = false; }
+  } }, t("replace.start"));
+  return card(t("replace.title"), el("p", {}, t("replace.intro")), el("div", { class: "bar filter" }, select, start),
+    el("label", { class: "check" }, world, el("span", { class: "who" }, t("replace.everywhere"), el("small", { class: "fair" }, t("replace.warning")))), result);
 }
 
 async function outsideView() {

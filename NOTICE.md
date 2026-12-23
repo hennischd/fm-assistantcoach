@@ -2,7 +2,8 @@
 
 Die Dateien in `plugin/CoTrainer.Plugin`, die mit „Adapted from MCPFM“ beginnen, sind gekürzt und angepasst aus
 [MCPFM](https://github.com/FootballManagerMCP/FootballManagerMCP) übernommen (Stand e1fe946, 15.12.2026), ebenso die
-Abfragesprache von `/get` und die Namen der Spieleigenschaften. MCPFM steht unter der MIT-Lizenz, Copyright (c) 2026
+Abfragesprache von `/get` und die Namen der Spieleigenschaften. Auch welche Schritte die
+Spielersuche einstellen (`Writes/PlayerSearch.cs`), stammt daher. MCPFM steht unter der MIT-Lizenz, Copyright (c) 2026
 Leo Paradowski, siehe [licenses/MCPFM-LICENSE.txt](licenses/MCPFM-LICENSE.txt).
 
 Der Trainingsplan (`server/src/cotrainer/schedule.py`) übernimmt aus

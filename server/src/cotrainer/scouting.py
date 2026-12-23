@@ -1,15 +1,23 @@
 """What the user's scouts have found, and which of the players known to them would help the user's tactic.
 
-Only players the scouts present or who play in the user's league are looked at. The game's player search stays untouched."""
+Only searched() changes something in the game, the filter of its player search. Everything else just reads."""
 
+import time
 from typing import Any
 
 from . import condition, lineup, profile, tactics, values
-from .bridge import Bridge
+from .bridge import Bridge, BridgeError
 from .game import open_properties
 from .league import TEAMS
 
 PLAYERS = "ScoutingCentreActions.Players"
+# The game's bit for each position. The sweeper is left out, the game doesn't use that position any more.
+POSITIONS = {"GK": 0, "DR": 2, "DL": 3, "DC": 4, "WBR": 5, "WBL": 6, "DM": 7, "MR": 8, "ML": 9, "MC": 10, "AMR": 11, "AML": 12, "AMC": 13, "ST": 14}
+_SEARCH, _PAGE = "HumanPersonSearch.PersonList", 200
+# The game fills the list in steps, and the first look may still show the last search. It took two seconds when tried.
+_WAIT, _TRIES = 2, 12
+# Reading a player takes the game about 20 ms.
+_MOST = 1000
 _FOCUSES = "ScoutingInfo.RecruitmentFocusesList"
 _REPORT = "PlayerReportForContextTeam"
 _IDENTITY = ["UniqueId", "Name", "Age", "PositionCombinedString", "Club.Name", "TransferValueRange", "FullContract.EndDate"]
@@ -148,6 +156,43 @@ def known_players(bridge: Bridge) -> list[dict[str, Any]]:
 def league_players(bridge: Bridge) -> list[dict[str, Any]]:
     """The same for the players of the league's other clubs, without goalkeepers."""
     return _league(bridge, _budget(bridge))
+
+
+def searched(bridge: Bridge, position: str) -> dict[str, Any]:
+    """Whom the game's player search finds for a position such as "DC", all over the world. Replaces the filter the user
+    had set there. How interested a player has to be is a setting of the search that stays, so it's given back too."""
+    bridge.search_players(1 << POSITIONS[position])
+    source = [("root", "Human"), ("list", _SEARCH), ("contexts", True), ("ctx", "Type:1")]
+    total = None
+    for _ in range(_TRIES):
+        time.sleep(_WAIT)
+        page = bridge.get("/get", [*source, ("skip", 0), ("take", _PAGE), ("props", "UniqueId,PositionCombinedString")])
+        shown = [values.positions(row["values"].get("PositionCombinedString")) for row in page["items"]]
+        # Anybody who doesn't play there is left over from the last search.
+        if page["total"] == total and all(position in played for played in shown if played):
+            break
+        total = page["total"]
+    else:
+        raise BridgeError(f"The player search isn't complete yet, it lists {total} players. Wait a moment and try again.")
+    own, budget = _own_club(bridge), _budget(bridge)
+    players = []
+    for skip in range(0, min(total or 0, _MOST), _PAGE):
+        rows = bridge.get("/get", [*source, *condition.ATTRIBUTE_CONTEXTS, ("skip", skip), ("take", _PAGE), ("props", ",".join([
+            *_IDENTITY, *_OPINION, "ScoutingKnowledgeLevel", "IsPlayer", *condition.ATTRIBUTE_PATHS]))])["items"]
+        for raw in (row["values"] for row in rows):
+            if not raw.get("IsPlayer") or raw.get("Club.Name") == own:
+                continue
+            known = raw.get("ScoutingKnowledgeLevel") or {}
+            player = _candidate(raw, budget) | {
+                "knowledge": None if (known.get("ActualValue") or 0) >= (known.get("MaxValue") or 0) else values.text(known.get("Text"))}
+            if player["club"] is None:
+                player |= {"within_transfer_budget": True, "pounds": 0}
+            players.append(player)
+    interest = bridge.get("/get", [("root", "Human"), ("base", "HumanPersonSearch"), ("contexts", True), ("ctx", "Type:1"), (
+        "props", "PlayerInterestTypeString,PlayerInterestLevelString")])["values"]
+    return {
+        "found": total, "players": players,
+        "interest": [text for path in ("PlayerInterestTypeString", "PlayerInterestLevelString") if (text := values.text(interest.get(path)))]}
 
 
 def _budget(bridge: Bridge) -> int | None:

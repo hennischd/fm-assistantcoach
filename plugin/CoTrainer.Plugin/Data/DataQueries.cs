@@ -312,7 +312,7 @@ internal static class DataQueries
 
     // The query's literal and path contexts, plus the user's manager and team as "human" and "team" (what the game's
     // own screens pass) when asked for.
-    private static List<RequestContext> Contexts(DataQuery query, IReadOnlyList<RequestContext> pathContexts)
+    internal static List<RequestContext> Contexts(DataQuery query, IReadOnlyList<RequestContext> pathContexts)
     {
         var contexts = (query.Contexts ?? []).Select(c => c.ToRequestContext()).Concat(pathContexts).ToList();
 

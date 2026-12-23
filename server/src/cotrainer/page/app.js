@@ -858,7 +858,7 @@ const thin = (entry) => entry.players.length < entry.wanted;
 
 async function searchView() {
   const depth = await read("planning");
-  return [card(t("planning.search"), el("p", {}, t("planning.search_intro")), onDemand(t("planning.search_load"), t("planning.search_loading"), "profiles", (found) => searchProfiles(found, depth.positions.filter(thin))))];
+  return [await replacementCard(), card(t("planning.search"), el("p", {}, t("planning.search_intro")), onDemand(t("planning.search_load"), t("planning.search_loading"), "profiles", (found) => searchProfiles(found, depth.positions.filter(thin))))];
 }
 
 const starCell = (value) => by(value, typeof value === "number" ? starRow([value, value]) : EMPTY);
