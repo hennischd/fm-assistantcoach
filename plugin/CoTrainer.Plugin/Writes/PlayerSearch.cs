@@ -51,8 +51,13 @@ internal static class PlayerSearch
 
         try
         {
-            _before ??= await QuickFiltersOnAsync(timeout);
-            await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterStoreFilter, null, timeout);
+            // Only the first search since a restore finds the user's own filter.
+            if (_before is null)
+            {
+                var on = await QuickFiltersOnAsync(timeout);
+                await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterStoreFilter, null, timeout);
+                _before = on;
+            }
 
             try
             {
@@ -64,8 +69,8 @@ internal static class PlayerSearch
                 await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterRestoreFilter, () => TypedValue.Create(true), timeout);
 
                 // Last, because sent right after the reset they could be cleared with the rest.
-                var on = await SetQuickFiltersAsync(wellKnown ? [WellKnown] : [], timeout);
-                return Json.Serialize(new Dictionary<string, object?> { ["position"] = positionMask, ["quickFilters"] = on });
+                var set = await SetQuickFiltersAsync(wellKnown ? [WellKnown] : [], timeout);
+                return Json.Serialize(new Dictionary<string, object?> { ["position"] = positionMask, ["quickFilters"] = set });
             }
             catch
             {
@@ -142,9 +147,9 @@ internal static class PlayerSearch
 
         try
         {
-            var deadline = DateTime.UtcNow + timeout;
+            var deadline = System.DateTime.UtcNow + timeout;
 
-            while (DateTime.UtcNow < deadline && !await MainThreadDispatcher.RunAsync(() => request.IsComplete))
+            while (System.DateTime.UtcNow < deadline && !await MainThreadDispatcher.RunAsync(() => request.IsComplete))
             {
                 await Task.Delay(50);
             }
