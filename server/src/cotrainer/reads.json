@@ -19,6 +19,7 @@
     "SubSubStageIndex",
     "TacticIndex:0",
     "TacticalEffectivenessComparisonPeriod:0",
+    "TeamSelectionIndex",
     "Type:2",
     "VisionIsUsingPerformanceData:false",
     "Year",
@@ -39,6 +40,7 @@
     "team:Team"
   ],
   "ranges": [
+    "PlayerInstructionGroupID:0:16",
     "TeamSelectionIndex:0:10",
     "TeamSelectionIndex:11:20"
   ],
@@ -733,10 +735,12 @@
       "PassingDirectness",
       "PlayerFromTeamSelectionIndex.Name",
       "PlayerFromTeamSelectionIndex.UniqueId",
+      "PlayerInstructionGroupIsLocked",
       "PositionValue",
       "PressingTrap",
       "PressingTrigger",
       "RoleValue",
+      "SelectedPlayerInstruction",
       "TacticSlot1Name",
       "TacticSlot1Valid",
       "TacticSlot2Name",
@@ -750,7 +754,8 @@
       "TacticalEffectivenessForTacticSlot.PlayerBuyIn",
       "TacticalEffectivenessForTacticSlot.TacticalUnderstanding",
       "TacticalStyleDropdown",
-      "Tempo"
+      "Tempo",
+      "TopThreeRecommendedTacticalStyles"
     ],
     "Human/Team.Tactic.SetPiece": [
       "PrimaryPenaltyTaker.Name",

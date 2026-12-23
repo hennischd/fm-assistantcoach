@@ -133,7 +133,7 @@ def rated(starters: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if (place != "GK" if positions is None else place in positions) and (average := mean([starter], numbers)) is not None:
                 lowest = min((number for number in numbers if number in starter["values"]), key=starter["values"].__getitem__)
                 rated.append((average, {
-                    "id": starter["id"], "name": starter["name"], "attribute": starter["names"].get(lowest),
+                    "id": starter["id"], "name": starter["name"], "attribute_id": lowest, "attribute": starter["names"].get(lowest),
                     "value": starter["values"][lowest]}))
         rated.sort(key=lambda item: item[0])
         areas.append({

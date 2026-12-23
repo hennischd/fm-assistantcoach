@@ -6,6 +6,7 @@ from typing import Any
 from . import values
 from .bridge import Bridge, BridgeError
 from .game import open_properties
+from .reads import unchecked
 
 _FIXTURE = "Team.NextFixture"
 _REPORT = [("ref", "TeamRequestingReport:Team")]
@@ -15,10 +16,12 @@ def report(bridge: Bridge) -> dict[str, Any]:
     fixture = bridge.get("/get", [("root", "Human"), ("base", _FIXTURE), ("contexts", True), (
         "props", "HomeTeam.Name,AwayTeam.Name,FixtureDate,Competition.Name")])["values"]
     own = bridge.get("/get", [("root", "Human"), ("contexts", True), ("props", "Team.Name")])["values"].get("Team.Name")
-    if fixture.get("HomeTeam.Name") in (own, None):
-        # The opponent would be read as the away team, which hasn't been checked in the game yet.
+    if fixture.get("HomeTeam.Name") is None:
+        raise BridgeError("The game doesn't name a next match.")
+    side = "AwayTeam" if fixture["HomeTeam.Name"] == own else "HomeTeam"
+    if unchecked([("base", f"{_FIXTURE}.{side}"), ("props", "Name")]):
         raise BridgeError("The report on the next opponent can only be read when the user's team plays away.")
-    place = [("root", "Human"), ("base", f"{_FIXTURE}.HomeTeam"), *_REPORT]
+    place = [("root", "Human"), ("base", f"{_FIXTURE}.{side}"), *_REPORT]
     answer = bridge.get("/get", [*place, ("contexts", True), ("props", ",".join([
         "Name", "ScoutReportStrengths", "ScoutReportWeaknesses", "NextOppositionThreatLevelAssessment", "KeyPlayer.Name", "TeamReportProvider.Name",
         "ExpectedFormations"]))])
@@ -30,6 +33,7 @@ def report(bridge: Bridge) -> dict[str, Any]:
         "opponent": raw.get("Name"),
         "date": fixture.get("FixtureDate"),
         "competition": fixture.get("Competition.Name"),
+        "venue": "home" if side == "AwayTeam" else "away",
         "assessment": values.text(raw.get("NextOppositionThreatLevelAssessment")),
         "key_player": raw.get("KeyPlayer.Name"),
         "strengths": _sentences(raw.get("ScoutReportStrengths")),

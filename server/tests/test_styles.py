@@ -22,7 +22,7 @@ def check(monkeypatch):
             "name": "T", "style": "S", "team_instructions": instructions, "lineup": [
                 {"id": number, "position_in_possession": place, "position_out_of_possession": place,
                  "role_in_possession": "R", "role_out_of_possession": "R"} for number, place in enumerate(PLACES)]})
-        monkeypatch.setattr(tactics, "recommended_styles", recommended, raising=False)
+        monkeypatch.setattr(tactics, "recommended_styles", recommended)
         monkeypatch.setattr(tactics, "phase", lambda bridge, in_possession: (None, [
             {"PlayerFromTeamSelectionIndex.UniqueId": number, "PositionValue": 4, "RoleValue": 1} for number in range(11)]))
         monkeypatch.setattr(schedule, "learned", lambda bridge: {"pressing_intensity": 55})

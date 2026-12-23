@@ -29,6 +29,8 @@ _EFFECTS = {
     "player_ability": "PlayerAbility", "player_buy_in": "PlayerBuyIn", "tactical_understanding": "TacticalUnderstanding",
     "next_match": "NextMatchInformation",
 }
+# These instruction groups are for the time without the ball, all others for the time with it.
+_WITHOUT_BALL = {"TriggerPress", "Marking", "Tackling", "MarkingTarget"}
 
 
 def managed_tactic(bridge: Bridge) -> dict[str, Any]:
@@ -63,6 +65,54 @@ def managed_tactic(bridge: Bridge) -> dict[str, Any]:
     if tactic.get("pending"):
         result["unanswered"] = tactic["pending"]
     return result
+
+
+def player_instructions(bridge: Bridge) -> dict[str, Any]:
+    """What each of the eleven is told beside their role. An instruction belongs to the place, not to the player."""
+    # "PI_TAKE_MORE_RISKS" for 3
+    options = {number: name.removeprefix("PI_").lower() for name, number in _enum(bridge, "FM.UI.PlayerInstruction").items()}
+    groups = {number: name for name, number in _enum(bridge, "FM.UI.PlayerInstructionGrouping").items() if number >= 0}
+    players, left_open = [], 0
+    phases = {in_possession: phase(bridge, in_possession)[1] for in_possession in (True, False)}
+    for index, (with_ball, without_ball) in enumerate(zip(phases[True], phases[False], strict=True)):
+        told: dict[bool, list[dict[str, Any]]] = {}
+        for in_possession in (True, False):
+            rows = bridge.get("/get", [
+                *_TACTIC, ("ctx", f"TeamSelectionIndex:{index}"), ("ctx", f"InPossession:{str(in_possession).lower()}"),
+                ("each", "PlayerInstructionGroupID:0:16"), ("props", "SelectedPlayerInstruction,PlayerInstructionGroupIsLocked")])["items"]
+            told[in_possession] = []
+            for number, row in enumerate(rows):
+                # A group is asked in its own phase only.
+                if (groups.get(number) in _WITHOUT_BALL) == in_possession:
+                    continue
+                chosen = row["values"].get("SelectedPlayerInstruction")
+                left_open += chosen is None
+                if chosen:
+                    told[in_possession].append({
+                        "group": groups.get(number), "instruction": options.get(chosen, f"unknown ({chosen})"),
+                        "set_by_role": row["values"].get("PlayerInstructionGroupIsLocked")})
+        players.append({
+            "id": with_ball.get(f"{SLOT_PLAYER}.UniqueId"),
+            "name": with_ball.get(f"{SLOT_PLAYER}.Name"),
+            "position_in_possession": values.position(with_ball.get("PositionValue")),
+            "role_in_possession": values.role(bridge, with_ball.get("RoleValue"), True),
+            "position_out_of_possession": values.position(without_ball.get("PositionValue")),
+            "role_out_of_possession": values.role(bridge, without_ball.get("RoleValue"), False),
+            "in_possession": told[True],
+            "out_of_possession": told[False],
+        })
+    return {"players": players} | ({"unanswered": f"{left_open} instructions"} if left_open else {})
+
+
+def recommended_styles(bridge: Bridge) -> list[str]:
+    """The three styles the game itself recommends for the team, best first, by its English keys, e.g. "WingPlay"."""
+    names = {number: name for name, number in _enum(bridge, "FM.UI.TacticalStyles").items()}
+    found = bridge.get("/get", [*_TACTIC, ("props", "TopThreeRecommendedTacticalStyles")])["values"].get("TopThreeRecommendedTacticalStyles")
+    return [names[number] for number in found or [] if number in names]
+
+
+def _enum(bridge: Bridge, name: str) -> dict[str, int]:
+    return bridge.get("/enums", [("types", name)])[name]
 
 
 def penalty_takers(bridge: Bridge) -> dict[str, Any]:

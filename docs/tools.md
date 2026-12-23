@@ -5,9 +5,9 @@ wird die Funktion, kein Code (siehe [NOTICE](../NOTICE.md)).
 
 | Stand | Bedeutung | Anzahl |
 |---|---|---|
-| gebaut | es gibt ein Tool dafür | 53 |
+| gebaut | es gibt ein Tool dafür | 54 |
 | teilweise | gebaut, aber mit weniger Umfang als bei FMCP 27 | 24 |
-| offen | noch nicht gebaut oder noch nicht im Spiel zu prüfen | 6 |
+| offen | noch nicht gebaut oder noch nicht im Spiel zu prüfen | 5 |
 | gesperrt | Lesen würde im Spiel etwas verstellen oder eine Eingabe brauchen | 3 |
 | bewusst nicht | freie Abfragen oder solche, die etwas zum Bearbeiten öffnen könnten | 5 |
 
@@ -32,7 +32,7 @@ blieben unverändert.
 | `fm_get_managed_tactics` | gebaut | Mentalität, Stil, Formation, Teamanweisungen, drei Taktikplätze |
 | `fm_get_managed_in_possession_positions` | gebaut |  |
 | `fm_get_managed_tactical_assignments` | gebaut | Positionen und Rollen in beiden Phasen |
-| `fm_get_managed_player_instructions` | offen | das Spiel antwortet nur mit ungeklärten Nummern |
+| `fm_get_managed_player_instructions` | gebaut | `fm_get_player_instructions`, getrennt nach eigenen und durch die Rolle vorgegebenen |
 | `fm_get_managed_team_sheet` | gebaut | Startelf und Bank, `fm_get_team_sheet` |
 | `fm_find_fixtures` | gebaut | eigene Spiele in `fm_get_matches`, Ligavereine in `fm_get_rival_matches` |
 | `fm_get_fixture` | gebaut |  |

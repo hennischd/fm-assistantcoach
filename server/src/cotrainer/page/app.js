@@ -482,6 +482,7 @@ async function tacticView() {
       el("div", {},
         later(t("matches.better"), "planning", suggestionList),
         later(t("matches.penalties"), "penalty-takers", (takers) => (takers.order.length ? el("ol", { class: "ranked" }, takers.order.map((name) => el("li", {}, show(name)))) : el("p", {}, t("common.nothing"))), ["planning"]))),
+    later(t("instructions.title"), "instructions", instructed, ["planning", "penalty-takers"]),
   ];
 }
 
@@ -502,7 +503,7 @@ function styleFits({ styles, current, recommended_by_game: advised }) {
         entry.style === current ? el("small", {}, t("styles.now")) : entry.clearly_better ? el("small", { class: "good" }, t("styles.better")) : null)),
       by(entry.average, el("b", {}, decimal(entry.average))), valued(entry.strengths), valued(entry.gaps)])),
     el("h3", {}, t("styles.how")),
-    ...known.map((entry) => el("details", {}, el("summary", {}, styleName(entry.style)),
+    ...known.map((entry) => el("details", { class: "verdict" }, el("summary", {}, styleName(entry.style)),
       el("p", {}, t(`styles.ways.${entry.style}`), " ", t("styles.fits_least", { players: together(entry.fits_least.map((player) => t("styles.value", { name: player.name, value: player.average }))) })))),
     el("p", { class: "soft" }, t("styles.basis")),
   ].filter(Boolean);
@@ -510,7 +511,7 @@ function styleFits({ styles, current, recommended_by_game: advised }) {
 
 function weakSpot(area) {
   return el("li", {}, el("strong", {}, sessionName(area.session)), el("span", { class: `tag ${area.hardly_used ? "fair" : "low"}` }, `Ø ${decimal(area.average)}`),
-    ...area.held_back_by.map((player) => el("small", {}, nameLink(player), ", ", t("styles.held_back", { ...player, position: position(player.position) }),
+    ...area.held_back_by.map((player) => el("small", {}, nameLink(player), ", ", t("styles.held_back", { value: player.value, position: position(player.position), attribute: skill({ name: player.attribute, attribute_id: player.attribute_id }) }),
       player.better_role ? ` ${t("styles.role", { role: player.better_role.role, stars: player.better_role.stars, now: player.better_role.stars_now, phase: t(`common.${area.phase}`) })}` : null)),
     el("small", {}, [area.learned === null ? null : t("styles.learned", { value: area.learned }), area.hardly_used ? t("styles.hardly_used") : null].filter(Boolean).join(" ")));
 }
@@ -519,7 +520,7 @@ async function stylesView() {
   const found = await read("styles");
   const { areas } = found;
   return [
-    card(t("styles.title"), styleFits(found)),
+    card(t("styles.title"), ...[styleFits(found)].flat()),
     card(t("styles.weak"),
       areas.length ? el("ul", { class: "people" }, areas.map(weakSpot)) : el("p", {}, t("styles.no_weak")),
       areas.length ? el("h3", {}, t("styles.help")) : null,
@@ -545,6 +546,45 @@ async function matchesView() {
       [...matches.played].reverse().map((match) => [
         t(match.venue === "home" ? "matches.home" : "matches.away", match), dated(match.date), match.friendly ? t("common.friendly") : show(match.competition),
         by(match.goals_for - match.goals_against, score(match)), by(match.xg_for, `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`), by(match.shots_for, `${show(match.shots_for)} : ${show(match.shots_against)}`)])) : el("p", {}, t("matches.none"))),
+  ];
+}
+
+function instructed({ players }) {
+  const told = players.map((player) => ({ player, all: [...player.in_possession, ...player.out_of_possession] })).filter(({ all }) => all.length);
+  const said = (all, byRole) => {
+    const found = all.filter((item) => Boolean(item.set_by_role) === byRole).map((item) => texts.instructions.options[item.instruction] || item.instruction);
+    return by(found.length, found.length ? el("div", { class: "verdict" }, together(found)) : EMPTY);
+  };
+  return [
+    told.some(({ all }) => all.some((item) => !item.set_by_role)) ? null : el("p", {}, t("instructions.none")),
+    told.length ? table([t("common.player"), t("instructions.own"), t("instructions.role")], told.map(({ player, all }) => [
+      by(show(player.name), el("span", { class: "who" }, player.id ? nameLink(player) : EMPTY, el("small", {}, position(player.position_in_possession)))), said(all, false), said(all, true)])) : null,
+    el("p", { class: "soft" }, t("instructions.basis")),
+  ].filter(Boolean);
+}
+
+async function opponentView() {
+  const report = await read("opponent");
+  const points = (texts) => el("ul", {}, texts.map((text) => el("li", {}, text)));
+  const list = (key) => (report[key].length ? card(t(`opponent.${key}`), points(report[key].slice(0, 8)),
+    report[key].length > 8 ? el("details", { class: "verdict" }, el("summary", {}, t("opponent.more", { count: report[key].length - 8 })), points(report[key].slice(8))) : null) : null);
+  const used = (phase) => [el("h3", {}, t(`common.${phase}`)), table([t("opponent.formation_head"), t("opponent.minutes"), t("opponent.share"), t("opponent.chances")],
+    report.formations.used[phase].map((line) => [show(line.formation), line.minutes, by(line.share, t("common.percent", { value: decimal(line.share) })), line.chances]))];
+  return [
+    card(t(`opponent.title_${report.venue}`, report),
+      el("p", {}, t("opponent.when", { date: day(report.date), competition: show(report.competition) })),
+      report.assessment ? el("p", {}, report.assessment) : null,
+      report.key_player ? el("p", {}, t("opponent.key_player", { name: report.key_player })) : null,
+      askButton(t("opponent.ask"), t("opponent.question"))),
+    el("div", { class: "grid two" },
+      card(t("opponent.expects"),
+        report.expected_formation ? el("p", {}, t("opponent.formation", { formation: report.expected_formation })) : null,
+        report.expected_style ? el("p", {}, t("opponent.style", { style: report.expected_style })) : null,
+        report.expected_style_means ? el("p", {}, report.expected_style_means) : null,
+        report.expected_approach ? el("p", {}, report.expected_approach) : null),
+      card(t("opponent.used"), ...["in_possession", "out_of_possession"].filter((phase) => report.formations.used[phase].length).flatMap(used))),
+    el("div", { class: "grid two" }, list("weaknesses"), list("strengths")),
+    el("p", { class: "soft" }, report.report_by ? t("opponent.by", { name: report.report_by }) : t("opponent.basis")),
   ];
 }
 
@@ -817,7 +857,7 @@ function recommended({ places, missing_roles: missing }) {
 
 function scoutedPlayers({ players, scouted_players: count }) {
   if (!players.length) return el("p", {}, t("common.nothing"));
-  const verdict = ({ pros, cons }) => (pros.length || cons.length ? el("details", {}, el("summary", {}, t("scouting.pros_cons", { pros: pros.length, cons: cons.length })),
+  const verdict = ({ pros, cons }) => (pros.length || cons.length ? el("details", { class: "verdict" }, el("summary", {}, t("scouting.pros_cons", { pros: pros.length, cons: cons.length })),
     el("ul", { class: "verdict" }, pros.map((text) => el("li", { class: "good" }, firstLine(text))), cons.map((text) => el("li", { class: "low" }, firstLine(text))))) : null);
   return [
     count ? el("p", {}, t("scouting.count", { count: players.length, all: count })) : null,
@@ -1542,7 +1582,7 @@ async function mentoringView() {
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, contracts: contractsView, loans: loansView },
-  tactics: { overview: tacticView, styles: stylesView, matches: matchesView, patches: patchesView },
+  tactics: { overview: tacticView, styles: stylesView, matches: matchesView, opponent: opponentView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, search: searchView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, staff: staffView },

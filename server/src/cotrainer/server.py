@@ -42,6 +42,12 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return tactics.managed_tactic(bridge)
 
     @server.tool()
+    def fm_get_player_instructions() -> dict[str, Any]:
+        """The instructions of each of the eleven in and out of possession, beside their role, by the game's English keys.
+        set_by_role: the role brings it, so it can't be changed. They belong to the place: another player there gets the same."""
+        return tactics.player_instructions(bridge)
+
+    @server.tool()
     def fm_get_matches(include_friendlies: bool = True) -> dict[str, Any]:
         """The user's matches this season with score, xG, possession and shots for and against, and the next fixtures.
 

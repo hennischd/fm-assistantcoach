@@ -95,7 +95,8 @@ def _fit(style: str, starters: list[dict[str, Any]]) -> dict[str, Any]:
         "average": round(sum(average for average, _ in players) / len(players), 1) if players else None,
         "strengths": attributes[:_SHOWN],
         "gaps": attributes[_SHOWN:][::-1][:_SHOWN],
-        "fits_least": [{"id": starter["id"], "name": starter["name"], "average": round(average, 1)} for average, starter in players[:_SHOWN]],
+        "fits_least": [
+            {"id": starter["id"], "name": starter["name"], "average": round(average, 1)} for average, starter in players[:_SHOWN]],
     }
 
 
