@@ -47,7 +47,7 @@ def test_ranks_the_styles_by_what_they_ask_for(check):
 
 def test_names_what_suits_clearly_better(check):
     result = check(weak={18, 23, 22, 37, 29})
-    assert {"gegenpress", "wings"} <= {item["style"] for item in result["styles"] if item["clearly_better"]}
+    assert {item["style"] for item in result["styles"] if item["clearly_better"]} == {"gegenpress", "counter"}
     own = next(item for item in result["styles"] if item["style"] == "possession")
     assert not own["clearly_better"]
     assert not {item["attribute_id"] for item in own["strengths"]} & {item["attribute_id"] for item in own["gaps"]}
@@ -79,3 +79,9 @@ def test_manages_without_the_games_advice_or_numbers(check):
     (SHORT | {"pressing": "PressingIntensityHigher", "defensive_transition": "DefenceTransitionCounterpress"}, "possession")])
 def test_recognises_the_users_style(instructions, style):
     assert styles._current(instructions) == style
+
+
+def test_every_style_counts_the_whole_team():
+    places = {place.split(" ")[0] for place in PLACES} - {"GK"}
+    for style, asked in styles.STYLES.items():
+        assert places <= set().union(*(positions for positions, _ in asked)), style

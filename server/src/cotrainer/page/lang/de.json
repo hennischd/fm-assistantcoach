@@ -348,7 +348,7 @@
       "wings": "Breit spielen und viel flanken. Größere Breite, Flanken auf einen kopfballstarken Stürmer.",
       "direct": "Mit langen Bällen schnell nach vorn. Direktere Pässe, höheres Tempo, Stürmer mit Kraft und Kopfballstärke."
     },
-    "basis": "Berechnet aus den sichtbaren Attributen deiner Startelf (1 bis 20). Welche Attribute ein Stil braucht, ist ein Richtwert, nicht aus dem Spiel. Unterschiede unter 0,3 sagen wenig aus. Im Spiel ändert sich nichts.",
+    "basis": "Berechnet aus den sichtbaren Attributen deiner Startelf (1 bis 20). Welche Attribute ein Stil braucht, ist ein Richtwert, nicht aus dem Spiel. Der Vergleich zwischen den Stilen ist grob, Unterschiede unter 0,3 sagen nichts aus. Im Spiel ändert sich nichts.",
     "weak": "Schwachstellen deiner Taktik",
     "no_weak": "Kein Bereich deiner Taktik fällt bei den Attributen deutlich ab.",
     "learned": "Das Team hat das zu {value} % eingeübt.",

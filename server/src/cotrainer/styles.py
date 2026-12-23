@@ -14,14 +14,15 @@ _MIDFIELD = {"DM", "MC", "AMC"}
 _ATTACK = {"AMC", "AMR", "AML", "ST"}
 _STRIKER = {"ST"}
 _OUTFIELD = _CENTRE | _WIDE | _MIDFIELD | _ATTACK
-# For each style who needs what, by position in possession, as the game's numbers for the attributes.
+# For each style who needs what, by position in possession, as the game's numbers for the attributes. Each one asks something
+# of every outfield player: a style that only counted its specialists would always look better than the others.
 STYLES: dict[str, list[tuple[set[str], list[int]]]] = {
     "possession": [(_OUTFIELD, [18, 23, 22, 37, 29]), (_MIDFIELD, [28]), (_KEEPER, [5, 18, 23])],
     "vertical": [(_OUTFIELD, [18, 23, 22, 29]), (_MIDFIELD, [28]), (_ATTACK, [33, 39]), (_CENTRE, [37]), (_KEEPER, [5, 18])],
     "gegenpress": [(_OUTFIELD, [36, 43, 25, 39, 26]), (_ATTACK | _CENTRE, [42])],
-    "counter": [(_ATTACK, [42, 39, 33, 13]), (_MIDFIELD, [18, 28]), (_CENTRE, [14, 44, 34])],
-    "wings": [(_WIDE, [11, 42, 43, 12]), (_STRIKER, [14, 45])],
-    "direct": [(_STRIKER, [14, 44, 45]), (_MIDFIELD, [28, 18]), (_CENTRE, [14, 44]), (_KEEPER, [5])],
+    "counter": [(_OUTFIELD, [26, 34, 38, 36]), (_ATTACK, [42, 39, 33, 13]), (_MIDFIELD, [18, 28]), (_CENTRE, [14, 44])],
+    "wings": [(_OUTFIELD, [18, 43, 35]), (_WIDE, [11, 42, 12]), (_STRIKER, [14, 45])],
+    "direct": [(_OUTFIELD, [27, 36, 43]), (_STRIKER, [14, 44, 45]), (_MIDFIELD, [28, 18]), (_CENTRE, [14, 44]), (_KEEPER, [5])],
 }
 # Smaller differences between two averages mean nothing.
 _CLEAR = 0.3
@@ -37,8 +38,11 @@ def style_check(bridge: Bridge) -> dict[str, Any]:
     rated = [_fit(style, starters) for style in STYLES]
     rated.sort(key=lambda item: (item["average"] is None, -(item["average"] or 0)))
     own = next((item["average"] for item in rated if item["style"] == current), None)
+    best = rated[0]["average"]
     for item in rated:
-        item["clearly_better"] = own is not None and item["average"] is not None and round(item["average"] - own, 1) >= _CLEAR
+        # Only the best and what is as good as it: a long list would be no advice.
+        item["clearly_better"] = (own is not None and item["average"] is not None and round(item["average"] - own, 1) >= _CLEAR
+                                  and round(best - item["average"], 1) < _CLEAR)
 
     return {
         "tactic": tactic["name"],

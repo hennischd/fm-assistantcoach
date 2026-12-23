@@ -348,7 +348,7 @@
       "wings": "Play wide and cross a lot. More width, crosses to a striker who is good in the air.",
       "direct": "Quickly forward with long balls. More direct passing, a higher tempo, strikers who are strong and good in the air."
     },
-    "basis": "Worked out from the visible attributes of your eleven (1 to 20). Which attributes a style needs is a guide value, not from the game. Differences below 0.3 mean little. Nothing changes in the game.",
+    "basis": "Worked out from the visible attributes of your eleven (1 to 20). Which attributes a style needs is a guide value, not from the game. Comparing styles is rough, differences below 0.3 mean nothing. Nothing changes in the game.",
     "weak": "Weak spots of your tactic",
     "no_weak": "No area of your tactic falls clearly behind in attributes.",
     "learned": "The team has learned {value}% of it.",

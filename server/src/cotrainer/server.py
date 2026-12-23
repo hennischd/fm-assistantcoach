@@ -287,9 +287,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_suggest_styles() -> dict[str, Any]:
         """Which styles of play suit the user's starting eleven, and which areas of the tactic its players hold back.
         styles come best first, with the average of the attributes (1 to 20) each asks for, strengths, gaps and the players who
-        suit it least. current is the one closest to the team instructions, clearly_better means at least 0.3 above it.
-        recommended_by_game are the styles the game itself advises, in its order. areas
-        are only the weak ones; learned is the game's rating in per cent of how well the team knows them, better_role a role at
+        suit it least. current is the one closest to the team instructions, clearly_better means at least 0.3 above it and as
+        good as the best. recommended_by_game are the styles the game itself advises, in its order. areas are only the weak
+        ones; learned is the game's rating in per cent of how well the team knows them, better_role a role at
         the same position the game gives the player more stars for. Which attributes count is our own guide value, not the
         game's: say so. Smaller differences mean little. Nothing is changed in the game."""
         return styles.style_check(bridge)
