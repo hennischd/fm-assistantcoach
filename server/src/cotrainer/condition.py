@@ -165,6 +165,8 @@ def _overview(bridge: Bridge, player_id: int, ids: dict[str | None, int | None])
         "keeper_rating": raw.get("GoalkeepingRating"),
         "positions": [
             {"name": item.get("DisplayValue"), "level": _level(item.get("PropertyValue"))} for item in raw.get("PositionalAbilities") or []
+            # The sweeper comes without a name, the game doesn't use that position any more.
+            if item.get("DisplayValue")
         ] if raw.get("CanViewPositionalAbilities") else None,
         "trained_role_id": raw.get(_FOCUS["role"]),
         "focus": trained(focus) if focus.get("IsActive") else [],

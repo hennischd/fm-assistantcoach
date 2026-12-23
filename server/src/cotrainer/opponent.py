@@ -69,7 +69,7 @@ def _formations(raw: dict[str, Any] | None) -> dict[str, Any]:
     def lines(group: str) -> dict[str, Any]:
         found = (raw or {}).get(group) or {}
         return {phase: [{
-            "formation": item.get("FormationType"), "minutes": item.get("FormationUsedMinutes"), "share": item.get("FormationUsedPercentage"),
+            "formation": item.get("FormationType"), "minutes": item.get("FormationUsedMinutes"), "share": round(item.get("FormationUsedPercentage") or 0, 1),
             "chances": item.get("ChancesCreated"), "minutes_per_chance": item.get("FormationChancesFrequency") or None,
         } for item in found.get(path) or []] for phase, path in (
             ("in_possession", "InPossessionFormations"), ("out_of_possession", "OutPossessionFormations"))}
