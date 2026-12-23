@@ -743,13 +743,16 @@ async function searchView() {
 const starCell = (value) => by(value, typeof value === "number" ? starRow([value, value]) : EMPTY);
 const candidate = (player) => el("span", { class: "who" }, show(player.name), el("small", {}, [show(player.positions), player.age ? t("planning.age", { count: player.age }) : null].filter(Boolean).join(", ")));
 
+// Below a point the game may quote a whole squad rule.
+const firstLine = (text) => show(text && text.split("\n")[0]);
+
 // For each place of the tactic, whom the scouts or the league offer who'd be no worse.
 function recommended({ places, missing_roles: missing }) {
   const better = places.filter((place) => place.from_scouts.length || place.from_league.length);
   const offers = better.flatMap((place) => [...place.from_scouts, ...place.from_league]);
   const allOver = offers.length > 1 && offers.every((player) => player.within_transfer_budget === false);
   const none = places.filter((place) => !better.includes(place)).map((place) => position(place.position_in_possession));
-  const line = (player, scouted) => [candidate(player), show(player.club), t(scouted ? "scouting.scouts" : "scouting.league"),
+  const line = (player, scouted) => [candidate(player), player.club || t("coaching.free"), t(scouted ? "scouting.scouts" : "scouting.league"),
     starCell(scouted ? player.stars_here : player.stars),
     player.key_attributes_met === null ? EMPTY : by(player.key_attributes_met / player.key_attributes, el("span", { class: "who" }, t("planning.count", { have: player.key_attributes_met, wanted: player.key_attributes }),
       player.below.length ? el("small", {}, t("scouting.below", { names: together(player.below) })) : null)),
@@ -769,11 +772,11 @@ function recommended({ places, missing_roles: missing }) {
 function scoutedPlayers({ players, scouted_players: count }) {
   if (!players.length) return el("p", {}, t("common.nothing"));
   const verdict = ({ pros, cons }) => (pros.length || cons.length ? el("details", {}, el("summary", {}, t("scouting.pros_cons", { pros: pros.length, cons: cons.length })),
-    el("ul", { class: "verdict" }, pros.map((text) => el("li", { class: "good" }, show(text))), cons.map((text) => el("li", { class: "low" }, show(text))))) : null);
+    el("ul", { class: "verdict" }, pros.map((text) => el("li", { class: "good" }, firstLine(text))), cons.map((text) => el("li", { class: "low" }, firstLine(text))))) : null);
   return [
     count ? el("p", {}, t("scouting.count", { count: players.length, all: count })) : null,
     table([t("common.player"), t("player.club"), t("player.ability"), t("player.potential"), t("contracts.value"), t("scouting.wage"), t("scouting.interest"), t("scouting.verdict")],
-      [...players].sort((a, b) => (b.stars || 0) - (a.stars || 0)).map((player) => [candidate(player), show(player.club), starCell(player.stars), starCell(player.potential_stars), show(player.value),
+      [...players].sort((a, b) => (b.stars || 0) - (a.stars || 0)).map((player) => [candidate(player), player.club || t("coaching.free"), starCell(player.stars), starCell(player.potential_stars), show(player.value),
         show([...new Set(player.wage_demand.filter(Boolean))].join(" – ")), show(player.interest.in_a_transfer), by(show(player.recommendation), el("div", { class: "verdict" }, show(player.recommendation), verdict(player.report)))])),
     el("p", { class: "soft" }, t("scouting.stars_basis")),
   ].filter(Boolean);

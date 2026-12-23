@@ -68,7 +68,8 @@ nav a { display: flex; align-items: center; color: inherit; text-decoration: non
 #menu > ul > li > a::after { content: ""; width: 5px; height: 5px; margin: -3px 0 0 8px; border: solid; border-width: 0 1.5px 1.5px 0; rotate: 45deg; opacity: .7; }
 #menu > ul > li > a:hover, #menu > ul > li > a[aria-current] { opacity: 1; }
 #menu > ul > li > a[aria-current] { box-shadow: inset 0 -3px currentColor; }
-#menu li ul { position: absolute; top: 100%; left: 0; min-width: 190px; padding: 6px; border: 1px solid var(--edge); border-radius: 0 0 10px 10px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 40px #0006; visibility: hidden; opacity: 0; }
+/* Above the second row, whose pale entries would otherwise be painted over it. */
+#menu li ul { position: absolute; z-index: 1; top: 100%; left: 0; min-width: 190px; padding: 6px; border: 1px solid var(--edge); border-radius: 0 0 10px 10px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 40px #0006; visibility: hidden; opacity: 0; }
 #menu li:hover ul, #menu li:has(:focus-visible) ul { visibility: visible; opacity: 1; transition: opacity .12s .12s, visibility 0s .12s; }
 #menu li ul a { min-height: 34px; padding: 0 10px; border-radius: 6px; }
 #menu li ul a:hover { background: var(--row); }
