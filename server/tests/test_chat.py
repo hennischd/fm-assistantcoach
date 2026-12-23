@@ -66,7 +66,7 @@ def claude(tmp_path, monkeypatch):
 @pytest.fixture
 def post(claude):
     server = web.PageServer(Bridge("http://localhost:1"), port=0)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
     own = f"http://127.0.0.1:{server.server_port}"
 
     def send(path, body=None, method="POST", origin=own):
