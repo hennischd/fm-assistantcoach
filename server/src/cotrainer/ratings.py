@@ -187,6 +187,17 @@ def rate_league(bridge: Bridge) -> dict[str, Any]:
     return _compared(own, players, roles, None) | prices
 
 
+def rate_search(bridge: Bridge, position: str) -> dict[str, Any]:
+    """The same for whom the game's player search finds for a position. Many of them are too little known for stars in a role."""
+    if position not in POSITIONS:
+        raise ValueError(f"position is one of {', '.join(POSITIONS)}")
+    own = _own(bridge)
+    roles = {(role["phase"], role["position"], role["role"]): role for role in own["roles"]}
+    search = scouting.searched(bridge, 1 << POSITIONS[position])
+    prices = _budget(bridge, search["players"])
+    return _compared(own, search["players"], roles, None) | prices | {"found": search["found"], "interest": search["interest"]}
+
+
 def best_roles(rated: dict[str, Any], position: str | None = None, role: str | None = None, phase: str = "in_possession", count: int = 3) -> dict[str, Any]:
     """What rate_squad() and the others found, short enough to read: each player's best roles only, the best player first."""
     if phase not in PHASES:

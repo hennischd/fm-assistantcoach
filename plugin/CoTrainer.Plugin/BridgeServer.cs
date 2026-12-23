@@ -21,7 +21,7 @@ internal sealed class BridgeServer(int port, CheckedReads? checkedReads, ManualL
         + "base=, list=, itemAs=, index=, skip=, take=, each=Name:from:to, ctx=Name:value, ref=Name:path, refList=Name:path, "
         + "contexts=true, debug=true, timeoutMs=; /catalog?set=property|reference|context&filter=, "
         + "/schema?type=person|team|club|...&filter=, /enums?types=, /names?ids=. Only reads on the checked list are answered. "
-        + "POST with the header X-CoTrainer: true: /player-search?position=<bit>&known=true, /player-search/restore.";
+        + "POST with the header X-CoTrainer: true: /player-search?position=<bit>, which replaces the filter of the player search.";
 
     // Data requests wait a few frames per step for the game to answer.
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(75);
@@ -93,7 +93,7 @@ internal sealed class BridgeServer(int port, CheckedReads? checkedReads, ManualL
         try
         {
             var path = request.Url!.AbsolutePath;
-            var searches = path.StartsWith("/player-search", StringComparison.Ordinal);
+            var searches = path == "/player-search";
 
             // A web page open in the browser can't send this header to localhost, so it can't set the search either.
             if (searches ? request.HttpMethod != "POST" || request.Headers[OwnHeader] != "true" : request.HttpMethod != "GET")
@@ -140,8 +140,7 @@ internal sealed class BridgeServer(int port, CheckedReads? checkedReads, ManualL
         "/squad" => () => DataQueries.RunAsync(Checked(SquadQuery(query)), AnswerTimeout(query), query["debug"] == "true"),
         "/get" => () => DataQueries.RunAsync(Checked(GetQuery(query)), AnswerTimeout(query), query["debug"] == "true"),
         "/player-search" => () => PlayerSearch.SearchAsync(
-            (uint)(OptionalInt(query["position"]) ?? 0), query["known"] == "true", AnswerTimeout(query)),
-        "/player-search/restore" => () => PlayerSearch.RestoreAsync(AnswerTimeout(query)),
+            (uint)(OptionalInt(query["position"]) ?? 0), AnswerTimeout(query)),
         "/catalog" => OnMainThread(() => Json.Serialize(IdentifierCatalog.Describe(query["set"], query["filter"]))),
         "/schema" => OnMainThread(() => PropertySchema.Describe(query["type"] ?? "person", query["filter"])),
         "/enums" => OnMainThread(() => Json.Serialize(EnumCatalog.Describe(query["types"]))),

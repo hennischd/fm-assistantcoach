@@ -26,7 +26,11 @@
     "isHomeTeam"
   ],
   "required": {
+    "Human/HumanPersonSearch": [
+      "Type:1"
+    ],
     "Human/HumanPersonSearch.PersonList": [
+      "Type:1",
       "Type:2"
     ]
   },
@@ -141,6 +145,10 @@
       "InteractionPromiseStatusText",
       "InteractionPromiseTitle"
     ],
+    "Human/HumanPersonSearch": [
+      "PlayerInterestLevelString",
+      "PlayerInterestTypeString"
+    ],
     "Human/HumanPersonSearch.PersonList": [
       "AdaptabilityAttribute",
       "Age",
@@ -149,8 +157,14 @@
       "AttributesCoaching",
       "AttributesCoachingKnowledge",
       "AttributesCoachingMental",
+      "AttributesGoalkeeping",
       "AttributesMedical",
+      "AttributesMental",
+      "AttributesPhysical",
       "AttributesScouting",
+      "AttributesSetPieces",
+      "AttributesTechnical",
+      "AttributesTechnicalGoalkeeping",
       "AuthorityAttribute",
       "BestTrainingCoachingCategoryName",
       "Club.Name",
@@ -164,6 +178,7 @@
       "FullContract.EndDate",
       "FullContract.Wage",
       "GoalkeepingCoachingAttribute",
+      "IsPlayer",
       "JobString",
       "JudgingPlayerAbilityAttribute",
       "JudgingPlayerPotentialAttribute",
@@ -173,12 +188,18 @@
       "NegotiatingAttribute",
       "PeopleManagementAttribute",
       "PhysiotherapyAttribute",
+      "PositionCombinedString",
       "PossessionAttribute",
+      "ScoutCurrentAbilityStarRange",
+      "ScoutPotentialAbilityStarRange",
+      "ScoutRecommendation",
+      "ScoutingKnowledgeLevel",
       "SetPiecesAttribute",
       "SportsScienceAttribute",
       "TacticalAttribute",
       "TacticalKnowledgeAttribute",
       "TechnicalAttribute",
+      "TransferValueRange",
       "UniqueId",
       "WorkingWithYoungsterAttribute"
     ],

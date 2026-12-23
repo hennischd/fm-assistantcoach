@@ -9,8 +9,8 @@ namespace CoTrainer.Plugin.Writes;
 // The only thing the plugin ever changes in the game: the filter of its player search, the way the search's own screen
 // does. It takes one position and nothing else from the caller, so no request can make it send any other event.
 //
-// Searching stores the filter's rules, clears it, asks for the position and starts the search. Restoring puts the stored
-// rules back, and the quick filters as they were.
+// The user's own filter is gone afterwards: the game's way to bring it back left 6 of 24 players when tried, so nothing here
+// pretends to. Whoever calls this has to say so first. The interest setting of the search stays as it is.
 internal static class PlayerSearch
 {
     private const string SearchPath = "HumanPersonSearch";
@@ -21,15 +21,11 @@ internal static class PlayerSearch
     // The list HumanPersonSearch stands for: 1 is the player search (2 the staff search).
     private static readonly ContextLiteral PlayerSearchType = new("Type", 1);
 
-    // The game's flags: a player whose best position it is (or one of them), and one the scouts know well.
+    // The game's flag for a player whose best position it is, or one of them.
     private const uint NaturalPosition = 1;
-    private const int WellKnown = 8192;
 
-    // Every quick filter of the search: transfer-listed, listed for loan, out of contract and so on.
-    private static readonly int[] QuickFilters = [1, 2, 4, 8, 16, 128, 256, 512, 1024, 2048, 4096, WellKnown, 16384];
-
-    // Those that were on before the first search since the last restore.
-    private static HashSet<int>? _before;
+    // The flags of the search's quick filters: transfer-listed, listed for loan, out of contract and so on.
+    private static readonly int[] QuickFilters = [1, 2, 4, 8, 16, 128, 256, 512, 1024, 2048, 4096, 8192, 16384];
 
     // GK, SW, DR, DL, DC, WBR, WBL, DM, MR, ML, MC, AMR, AML, AMC, ST: a position is one bit.
     private const int Positions = 15;
@@ -37,10 +33,10 @@ internal static class PlayerSearch
     // The game only takes a rule's events while the rule is bound, as its editor keeps it.
     private static readonly TimeSpan Hold = TimeSpan.FromMilliseconds(100);
 
-    // One search at a time: a second one in between would store the first one's filter as the user's.
+    // One search at a time.
     private static readonly SemaphoreSlim Turn = new(1, 1);
 
-    public static async Task<string> SearchAsync(uint positionMask, bool wellKnown, TimeSpan timeout)
+    public static async Task<string> SearchAsync(uint positionMask, TimeSpan timeout)
     {
         if (positionMask == 0 || (positionMask & (positionMask - 1)) != 0 || positionMask >= 1u << Positions)
         {
@@ -51,32 +47,23 @@ internal static class PlayerSearch
 
         try
         {
-            // Only the first search since a restore finds the user's own filter.
-            if (_before is null)
+            if (await IsMatchOnAsync(timeout))
             {
-                var on = await QuickFiltersOnAsync(timeout);
-                await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterStoreFilter, null, timeout);
-                _before = on;
+                throw new InvalidOperationException("A match is being played. Search again when it's over.");
             }
 
-            try
-            {
-                await SendAsync(SearchPath, InteropEventIDs.EventFmxResetFilter, null, timeout);
-                await SendAsync(PositionRulePath, InteropEventIDs.EventFmxSelectFilterEnabled, () => TypedValue.Create(true), timeout);
-                await SendAsync(PositionRulePath, InteropEventIDs.EventFmxSelectFilterCompareFlag, () => TypedValue.Create(NaturalPosition), timeout);
-                await SendAsync(PositionRulePath, InteropEventIDs.EventFmxSelectFilterValue, () => TypedValue.Create(positionMask), timeout);
-                // With true the filter counts as it now stands, and the search runs.
-                await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterRestoreFilter, () => TypedValue.Create(true), timeout);
+            // The filter's editor starts with this, too.
+            await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterStoreFilter, null, timeout);
+            await SendAsync(SearchPath, InteropEventIDs.EventFmxResetFilter, null, timeout);
+            await SendAsync(PositionRulePath, InteropEventIDs.EventFmxSelectFilterEnabled, () => TypedValue.Create(true), timeout);
+            await SendAsync(PositionRulePath, InteropEventIDs.EventFmxSelectFilterCompareFlag, () => TypedValue.Create(NaturalPosition), timeout);
+            await SendAsync(PositionRulePath, InteropEventIDs.EventFmxSelectFilterValue, () => TypedValue.Create(positionMask), timeout);
+            // With true the filter counts as it now stands, and the search runs.
+            await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterRestoreFilter, () => TypedValue.Create(true), timeout);
 
-                // Last, because sent right after the reset they could be cleared with the rest.
-                var set = await SetQuickFiltersAsync(wellKnown ? [WellKnown] : [], timeout);
-                return Json.Serialize(new Dictionary<string, object?> { ["position"] = positionMask, ["quickFilters"] = set });
-            }
-            catch
-            {
-                await PutBackAsync(timeout);
-                throw;
-            }
+            // Last, because right after the reset they may not be cleared yet.
+            await ClearQuickFiltersAsync(timeout);
+            return Json.Serialize(new Dictionary<string, object?> { ["position"] = positionMask });
         }
         finally
         {
@@ -84,44 +71,40 @@ internal static class PlayerSearch
         }
     }
 
-    public static async Task<string> RestoreAsync(TimeSpan timeout)
+    // The game has a match among its roots while one is played, and gives its time only then.
+    private static async Task<bool> IsMatchOnAsync(TimeSpan timeout)
     {
-        await Turn.WaitAsync();
+        var match = await MainThreadDispatcher.RunAsync(() =>
+            GameBindings.FindChild(GameBindings.Get().m_root, "Match") is { } node && GameBindings.ValueOf(node) is { } value
+                ? TypedValue.CreateCopyFrom(value)
+                : null);
 
-        try
+        if (match is null)
         {
-            if (_before is null)
-            {
-                throw new ArgumentException("There is no search to restore the filter after.");
-            }
+            return false;
+        }
 
-            return Json.Serialize(new Dictionary<string, object?> { ["restored"] = true, ["quickFilters"] = await PutBackAsync(timeout) });
-        }
-        finally
-        {
-            Turn.Release();
-        }
+        var time = await MainThreadDispatcher.RunAcrossFramesAsync(
+            () => PropertyRequest.Start(match, ["MatchTime"], DataQueries.Contexts(new DataQuery(DataQueries.HumanRoot, [], WithHumanAndTeam: true), [])),
+            request => request.IsComplete,
+            request => request.FinishWithCaptures()[0],
+            timeout);
+
+        return time.Received && time.Value is not null;
     }
 
-    private static async Task<List<int>> PutBackAsync(TimeSpan timeout)
+    private static async Task ClearQuickFiltersAsync(TimeSpan timeout)
     {
-        await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterRestoreFilter, () => TypedValue.Create(false), timeout);
-        var on = await SetQuickFiltersAsync(_before ?? [], timeout);
-        _before = null;
-        return on;
-    }
-
-    // Flips those that differ and gives back which are on then.
-    private static async Task<List<int>> SetQuickFiltersAsync(HashSet<int> wanted, TimeSpan timeout)
-    {
-        var on = await QuickFiltersOnAsync(timeout);
-
-        foreach (var flag in QuickFilters.Where(flag => on.Contains(flag) != wanted.Contains(flag)))
+        foreach (var flag in await QuickFiltersOnAsync(timeout))
         {
+            // Each event flips one.
             await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterToggleQuickFilter, () => TypedValue.Create(flag), timeout);
         }
 
-        return (await QuickFiltersOnAsync(timeout)).OrderBy(flag => flag).ToList();
+        if ((await QuickFiltersOnAsync(timeout)).Count > 0)
+        {
+            throw new InvalidOperationException("The game kept some of the search's quick filters on.");
+        }
     }
 
     private static async Task<HashSet<int>> QuickFiltersOnAsync(TimeSpan timeout)

@@ -73,9 +73,9 @@ blieben unverändert.
 | `fm_get_contract_wage_steps` | gebaut | jährliche Erhöhung, Aufstieg und Abstieg in `fm_get_squad_contracts` |
 | `fm_get_loan_contract` | gebaut | `fm_get_squad_contracts` und `fm_get_players_out_on_loan` |
 | `fm_get_managed_player_contract_expiry` | gebaut | `fm_get_squad_contracts` |
-| `fm_get_managed_shortlists` | gesperrt | liegt in der Spielersuche, deren Lesen im Spiel etwas verstellen kann |
+| `fm_get_managed_shortlists` | gesperrt | die Merkliste liegt in der Spielersuche, deren Lesen im Spiel etwas verstellen kann |
 | `fm_get_player_assessments` | gebaut | `fm_get_scouting_results`: Berichte der Scouts mit Sternen, Stärken, Schwächen und Interesse |
-| `fm_query_save_players` | gesperrt | liegt in der Spielersuche, deren Lesen im Spiel etwas verstellen kann |
+| `fm_query_save_players` | teilweise | weltweite Suche nach einer Position, nur auf der Seite; sie ersetzt den Filter der Spielersuche im Spiel |
 | `fm_find_save_players` | teilweise | eigener Kader, Vereine der eigenen Liga und die gescouteten Spieler |
 | `fm_find_players` | teilweise | wie oben; Empfehlungen je Platz der Taktik in `fm_recommend_players` |
 | `fm_query_transfer_offers` | teilweise | interessierte Vereine und Zahl der Angebote; Aufbau eines Angebots noch nicht gesehen |
@@ -85,7 +85,7 @@ blieben unverändert.
 
 Eigener Wunsch: `fm_recommend_players` vergleicht für jeden Platz der Taktik die gescouteten Spieler (Sterne des Spiels für die
 Rolle) und die Spieler der eigenen Liga (Schlüsselattribute) mit dem jetzigen Spieler. `fm_get_recruitment_focuses` zeigt die
-Aufträge der Scouts. Die Spielersuche des Spiels wird nicht gelesen.
+Aufträge der Scouts. Weltweit sucht nur die Seite (Kaderplanung > Spielersuche), weil dabei der Filter im Spiel verloren geht.
 
 Ebenfalls eigener Wunsch: `fm_rate_squad_roles` bewertet den eigenen Kader je Rolle mit einem Index von 0 bis 100, und
 `fm_compare_scouted_roles` stellt gescoutete Spieler oder die eigene Liga dem eigenen Besten in derselben Rolle gegenüber. Der
@@ -104,7 +104,8 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
   der eigenen Liga und die Mitarbeitersuche samt Vereinslosen. Im Spiel geprüft: 5485 Leute in knapp einer Minute, Team,
   Aufstellung und Suche blieben unverändert.
 - Die Mitarbeitersuche (`HumanPersonSearch`) wird nur mit `Type:2` gelesen. Nach Abfragen mit verschiedenen Typen zeigte sie
-  im Spiel Spieler statt Mitarbeiter. Andere Typen sind deshalb gesperrt, und damit auch die Spielersuche und die Merkliste.
+  im Spiel einmal Spieler statt Mitarbeiter. Für die Spielersuche ist `Type:1` dazugekommen, danach zeigte die
+  Mitarbeitersuche weiter Mitarbeiter (geprüft am 23.12.2026). Alle anderen Typen sind gesperrt, und damit auch die Merkliste.
 
 ## Stufe 4: Liga und Gegner
 
@@ -174,6 +175,8 @@ Die übrigen 104 Tools bauen wir nicht nach:
 
 ## Bewusst offen: Lesen, das etwas im Spiel verstellt
 
-Das weltweite Suchfeld und die Filter der Spielersuche liefern erst Treffer, wenn man vorher etwas im Spiel einträgt. Das ist
-kein Eingriff in den Spielstand, aber auch kein reines Lesen. Bis das entschieden ist, liest der Co-Trainer nur, was im
-Spiel eingestellt ist.
+Das weltweite Suchfeld liefert erst Treffer, wenn man vorher etwas im Spiel einträgt. Der Co-Trainer nutzt es nicht.
+
+Die Filter der Spielersuche stellt er ein, wenn du auf der Seite „Auch weltweit suchen“ wählst. Das ist die einzige Stelle,
+an der er etwas im Spiel verändert. Das Plugin nimmt dafür nur eine Position entgegen und lehnt die Suche während eines Spiels
+ab. Der vorher eingestellte Filter geht verloren: Das Zurücksetzen des Spiels hat im Test 6 statt 24 Spieler ergeben.

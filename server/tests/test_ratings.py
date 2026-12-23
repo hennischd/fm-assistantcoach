@@ -205,3 +205,47 @@ def test_no_context_twice():
 
     search = [("root", "Human"), ("list", "HumanPersonSearch.PersonList"), ("ctx", "Type:2"), ("props", "Name")]
     assert unchecked([*search, ("ctx", "Type:2")]) == "Type given twice"
+
+
+def test_searching_the_world(fake, monkeypatch):
+    bridge = career(fake, WageBudget=1, WagesData={}, TransferBudget=100, PlayerInterestTypeString="Transfer")
+    _, answers, requests = fake
+    single, totals = answers["/get"], iter([24, 203, 203])
+    level = {"ActualValue": 2, "MaxValue": 5, "Text": "Minimale Kenntnisse"}
+    monkeypatch.setattr(ratings.scouting.time, "sleep", lambda _: None)
+    monkeypatch.setattr(ratings, "_own", lambda _: {
+        "roles": [ROLE], "attribute_names": {}, "roles_without_attributes": [],
+        "players": [{"id": 1, "name": "Now", "loaned_out": False, "roles": [ROLE | {"attributes": 50, "base": 60}]}]})
+
+    def person(number):
+        skill = [{"AttributeTypeInfo": {"ID": i, "Name": str(i)}, "AttributeValues": {"AttributeMinValue": 10, "AttributeMaxValue": 16, "PropertyValue": "10-16"}} for i in (1, 2, 3)]
+        return {"source": {}, "values": {
+            "UniqueId": number, "Name": str(number), "IsPlayer": number != 100, "PositionCombinedString": "D (C)", "ScoutingKnowledgeLevel": level,
+            "Club.Name": {101: "C", 102: None}.get(number, "Other"), "AttributesMental": skill,
+            "TransferValueRange": {"TransferValueRangeMaxValue": 0 if number < 200 else 90}}}
+
+    def get(q):
+        if "list" not in q:
+            return single(q)
+        assert (q["list"], q["ctx"][0]) == (["HumanPersonSearch.PersonList"], "Type:1")
+        if q["take"] == ["1"]:
+            return 200, {"total": next(totals), "items": []}
+        first = 100 + int(q["skip"][0])
+        return 200, {"total": 203, "items": [person(number) for number in range(first, min(first + 200, 303))]}
+
+    answers["/get"] = get
+    answers["/player-search"] = lambda q: (200, {"position": 16})
+    found = ratings.rate_search(bridge, "DC")
+    assert [query for path, query in requests if path == "/player-search"] == [{"position": ["16"]}]
+    # Neither staff nor the user's own players.
+    assert (found["found"], found["interest"], len(found["players"])) == (203, ["Transfer"], 201)
+    by_id = {one["id"]: one for one in found["players"]}
+    # No club costs nothing; a value of 0 at another club means the price isn't known.
+    assert [by_id[number]["value_up_to"] for number in (102, 103, 200)] == [0, None, 90]
+    assert (by_id[103]["roles"][0]["difference"], by_id[103]["knowledge"]) == (15, "Minimale Kenntnisse")
+
+    answers["/player-search"] = lambda q: (405, "The bridge only reads: use GET.")
+    with pytest.raises(BridgeError, match="too old"):
+        ratings.rate_search(bridge, "DC")
+    with pytest.raises(ValueError, match="position is one of"):
+        ratings.rate_search(bridge, "XX")

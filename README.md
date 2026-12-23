@@ -30,7 +30,9 @@ Die Bilder zeigen die lokale Seite mit gespeicherten Daten aus einer FM27-Karrie
 
 ## Aufbau
 
-- `plugin/`: läuft im Spiel, geladen von BepInEx, und beantwortet nur lesende Anfragen auf `localhost:5127`.
+- `plugin/`: läuft im Spiel, geladen von BepInEx, und beantwortet Anfragen auf `localhost:5127`. Es liest nur, mit einer Ausnahme:
+  Für die weltweite Spielersuche stellt es den Filter der Spielersuche im Spiel ein. Dein eigener Filter dort geht dabei verloren,
+  die Seite warnt davor.
 - `server/`: MCP-Server für Claude und Codex. Er kennt weder Betriebssystem noch Spielinterna außer den Namen der Eigenschaften.
   Dazu gehört die lokale Seite (`web.py`, `page/`), die dieselben Daten ohne KI im Browser zeigt und daraus Aufstellungsvorschläge und dünn besetzte Positionen berechnet (`planning.py`).
   Die Texte der Seite stehen je Sprache in einer JSON-Datei in `page/lang/`. Für eine weitere Sprache `en.json` kopieren,

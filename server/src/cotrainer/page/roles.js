@@ -400,15 +400,23 @@ function betterAt(slot, found, source) {
   });
 }
 
-async function replacements(slot, tell) {
+async function everywhere(slot) {
+  const response = await send("/api/search-players", { position: slot.position_in_possession.split(" ")[0] });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error);
+  return body;
+}
+
+async function replacements(slot, world, tell) {
   const results = [];
   const failed = [];
   // One after the other: the game answers one question at a time.
-  for (const [name, source] of SOURCES) {
+  for (const [name, source] of [...SOURCES, ...(world ? [["", "replace.world"]] : [])]) {
     tell(t("replace.loading", { source: t(source) }));
-    try { results.push([await read(name), source]); } catch (error) { failed.push(el("p", { class: "soft" }, `${t(source)}: ${t("common.unreadable", { error: error.message })}`)); }
+    try { results.push([await (name ? read(name) : everywhere(slot)), source]); } catch (error) { failed.push(el("p", { class: "soft" }, `${t(source)}: ${t("common.unreadable", { error: error.message })}`)); }
   }
   if (!results.length) return failed;
+  const searched = results.find(([, source]) => source === "replace.world")?.[0];
   const seen = new Set();
   const rated = results.flatMap(([found, source]) => betterAt(slot, found, source)).filter(({ player }) => !seen.has(player.id) && seen.add(player.id));
   rated.sort((a, b) => (b.better ?? 0) - (a.better ?? 0) || b.index - a.index);
@@ -432,7 +440,7 @@ async function replacements(slot, tell) {
       [t("common.player"), ({ player }) => by(player.name, candidate(player))],
       [t("player.club"), ({ player }) => player.club || t("coaching.free")],
       [t("scouting.source"), ({ source }) => t(source)],
-      [t("roles.index"), ({ index, half }) => by(index, el("span", { class: "who" }, points(index), half ? el("small", {}, t("replace.half")) : null))],
+      [t("roles.index"), ({ index, half, player }) => by(index, el("span", { class: "who" }, points(index), half ? el("small", {}, t("replace.half")) : null, player.knowledge ? el("small", {}, player.knowledge) : null))],
       [t("roles.difference"), ({ better: value }) => difference(value), true],
       [t("roles.stars"), ({ player }) => starPair(player), true],
       [t("contracts.value"), ({ player }) => by(player.value_up_to ?? null, show(player.value))],
@@ -442,7 +450,10 @@ async function replacements(slot, tell) {
     ...(shown.length && better.length > shown.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: better.length - shown.length }))] : []));
   };
   draw();
-  return [budget?.node, duel, list, ...failed, el("p", { class: "soft" }, t("replace.basis", { count: rated.length }))].filter(Boolean);
+  const notes = !searched ? [] : [
+    el("p", { class: "soft" }, t("replace.searched", { count: searched.found }), searched.interest.length ? ` ${t("replace.interest", { setting: searched.interest.join(", ") })}` : ""),
+    el("p", {}, t("replace.filter_gone"))];
+  return [budget?.node, duel, list, ...failed, ...notes, el("p", { class: "soft" }, t("replace.basis", { count: rated.length }))].filter(Boolean);
 }
 
 async function replacementCard() {
@@ -451,15 +462,22 @@ async function replacementCard() {
   const label = (slot) => `${position(slot.position_in_possession)}${slot.name ? `, ${t("planning.search_now", { player: slot.name })}` : ""}`;
   const select = options(el("select", { "aria-label": t("replace.place") }), places.map((slot, i) => [String(i), label(slot)]), "0");
   const result = el("div", {});
+  // Off until asked for, because it costs the user the filter in the game.
+  let wanted = null;
+  try { wanted = localStorage.getItem("search the world"); } catch { /* stays off */ }
+  const world = el("input", { type: "checkbox", ...(wanted === "yes" ? { checked: "" } : {}), onchange: () => {
+    try { localStorage.setItem("search the world", world.checked ? "yes" : "no"); } catch { /* lasts until the page closes */ }
+  } });
   const start = el("button", { type: "button", class: "strong", onclick: async () => {
     start.disabled = true;
     const slot = places[Number(select.value)];
     try {
-      const found = await replacements(slot, (text) => result.replaceChildren(el("p", { class: "soft" }, text)));
+      const found = await replacements(slot, world.checked, (text) => result.replaceChildren(el("p", { class: "soft" }, text)));
       result.replaceChildren(el("h3", {}, t("replace.found", { place: label(slot) })), ...found);
     } finally { start.disabled = false; }
   } }, t("replace.start"));
-  return card(t("replace.title"), el("p", {}, t("replace.intro")), el("div", { class: "bar filter" }, select, start), result);
+  return card(t("replace.title"), el("p", {}, t("replace.intro")), el("div", { class: "bar filter" }, select, start),
+    el("label", { class: "check" }, world, el("span", { class: "who" }, t("replace.everywhere"), el("small", { class: "fair" }, t("replace.warning")))), result);
 }
 
 async function outsideView() {

@@ -30,6 +30,18 @@ def fake():
             self.end_headers()
             self.wfile.write(data)
 
+        def do_POST(self):
+            url = urllib.parse.urlsplit(self.path)
+            query = urllib.parse.parse_qs(url.query)
+            requests.append((url.path, query))
+            assert self.headers["X-CoTrainer"] == "true"
+            status, body = answers[url.path](query)
+            data = (body if isinstance(body, str) else json.dumps(body)).encode()
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
         def log_message(self, *args):
             pass
 

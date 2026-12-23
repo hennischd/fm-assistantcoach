@@ -150,7 +150,7 @@ class _Handler(BaseHTTPRequestHandler):
         return self._json(404, {"error": "Not found"})
 
     def do_POST(self) -> None:
-        # A question costs the user some of their plan, so only the page itself may ask one.
+        # A question costs the user some of their plan and a search replaces their filter, so only the page itself may ask.
         if not self._own_host() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}":
             return self._send(403, "text/plain", b"Forbidden")
         try:
@@ -158,6 +158,11 @@ class _Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size)) if 0 < size <= 20_000 else {}
         except ValueError:
             body = {}
+        if self.path == "/api/search-players":
+            position = body.get("position") if isinstance(body, dict) else None
+            if position not in ratings.POSITIONS:
+                return self._json(400, {"error": "position is missing"})
+            return self._read(lambda bridge: ratings.rate_search(bridge, position))
         ai = body.get("ai", "claude") if isinstance(body, dict) else None
         if not isinstance(ai, str) or ai not in ASSISTANTS:
             return self._json(400, {"error": "Unknown AI"})

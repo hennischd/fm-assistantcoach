@@ -1024,11 +1024,17 @@
     "loading": "Lese Spieler aus dem Spiel ({source}). Das kann eine halbe Minute dauern …",
     "found": "Alternativen für {place}",
     "close": "Am nächsten kommen:",
+    "world": "Weltweite Suche",
+    "everywhere": "Auch weltweit suchen",
+    "warning": "Achtung: Das löscht den Filter, den du in FM bei der Spielersuche eingestellt hast. Er lässt sich nicht wiederherstellen.",
+    "filter_gone": "Dein Filter bei der Spielersuche in FM ist weg. Dort steht jetzt nur noch die gesuchte Position.",
+    "searched": {"one": "Die weltweite Suche hat {count} Spieler gefunden.", "other": "Die weltweite Suche hat {count} Spieler gefunden."},
+    "interest": "In FM ist dabei eingestellt: {setting}. Andere Spieler tauchen deshalb nicht auf.",
     "half": "nur mit Ball bewertet",
     "nobody": "Unter den Spielern, die der Co-Trainer kennt, ist niemand besser als {player}.",
     "too_expensive": {"one": "{count} Spieler wäre besser, passt aber nicht ins Budget. Leg oben einen Betrag dazu oder nimm den Haken weg.", "other": "{count} Spieler wären besser, passen aber nicht ins Budget. Leg oben einen Betrag dazu oder nimm den Haken weg."},
     "more": "Gezeigt sind die besten {shown} von {count}.",
-    "basis": "Verglichen mit {count} Spielern in genau den Rollen, die der Platz mit und ohne Ball hat. Bei gescouteten Spielern zählen Attribute und Sterne, bei Spielern deiner Liga nur Attribute. Unterschiede unter 3 Punkten sagen wenig."
+    "basis": "Verglichen mit {count} Spielern in genau den Rollen, die der Platz mit und ohne Ball hat. Bei gescouteten Spielern zählen Attribute und Sterne, bei allen anderen nur Attribute. Unterschiede unter 3 Punkten sagen wenig."
   },
   "roles": {
     "title": "Wer passt zu welcher Rolle?",

@@ -1024,11 +1024,17 @@
     "loading": "Reading players from the game ({source}). This can take half a minute …",
     "found": "Alternatives for {place}",
     "close": "The closest are:",
+    "world": "Worldwide search",
+    "everywhere": "Search the whole world, too",
+    "warning": "Careful: this deletes the filter you have set in FM's player search. It can't be brought back.",
+    "filter_gone": "Your filter in FM's player search is gone. Only the position searched for is set there now.",
+    "searched": {"one": "The worldwide search found {count} player.", "other": "The worldwide search found {count} players."},
+    "interest": "FM is set to: {setting}. That's why other players don't show up.",
     "half": "rated with the ball only",
     "nobody": "Among the players the co-trainer knows, nobody is better than {player}.",
     "too_expensive": {"one": "{count} player would be better but doesn't fit the budget. Add an amount above or untick the box.", "other": "{count} players would be better but don't fit the budget. Add an amount above or untick the box."},
     "more": "Showing the best {shown} of {count}.",
-    "basis": "Compared with {count} players in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for those in your league. Differences below 3 points mean little."
+    "basis": "Compared with {count} players in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for everybody else. Differences below 3 points mean little."
   },
   "roles": {
     "title": "Who suits which role?",
