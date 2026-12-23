@@ -376,8 +376,9 @@ function outsiders(found) {
   };
   const filter = roleFilter(found.roles, draw);
   draw();
+  const unmarked = found.roles_without_attributes;
   const left = found.looked_at - found.players.length;
-  return [filter, budget?.node, duel, list, el("div", { class: "notes" }, unknownRoles(found), missingFigures(found), left > 0 ? el("p", { class: "soft" }, t("roles.left_out", { count: left })) : null,
+  return [filter, budget?.node, duel, list, el("div", { class: "notes" }, unmarked.length ? el("p", { class: "hint" }, t("roles.no_marks_outside", { count: unmarked.length })) : null, missingFigures(found), left > 0 && !unmarked.length ? el("p", { class: "soft" }, t("roles.left_out", { count: left })) : null,
     el("p", { class: "soft" }, t(`roles.outside_${basis}`)))].filter(Boolean);
 }
 
@@ -410,15 +411,20 @@ async function everywhere(slot) {
 async function replacements(slot, world, tell) {
   const results = [];
   const failed = [];
+  const here = `in_possession|${slot.position_in_possession.split(" ")[0]}|${slot.role_in_possession}`;
+  // Without the role's attributes nobody can be rated, and searching would cost the user the filter for nothing.
+  const unmarked = () => results.some(([found]) => found.roles.some((role) => roleKey(role) === here && !role.key.length));
   // One after the other: the game answers one question at a time.
   for (const [name, source] of [...SOURCES, ...(world ? [["", "replace.world"]] : [])]) {
-    tell(t("replace.loading", { source: t(source) }));
+    if (!name && unmarked()) break;
+    tell(t(name ? "replace.loading" : "replace.loading_world", { source: t(source) }));
     try { results.push([await (name ? read(name) : everywhere(slot)), source]); } catch (error) { failed.push(el("p", { class: "soft" }, `${t(source)}: ${t("common.unreadable", { error: error.message })}`)); }
   }
   const searched = results.find(([, source]) => source === "replace.world")?.[0];
   // Whether a search that failed got as far as the filter isn't known here.
-  if (world && !searched) failed.push(el("p", {}, t("replace.filter_maybe_gone")));
+  if (world && !searched && !unmarked()) failed.push(el("p", {}, t("replace.filter_maybe_gone")));
   if (!results.length) return failed;
+  if (unmarked()) return [el("p", { class: "hint" }, t("replace.unmarked"), world ? ` ${t("replace.not_searched")}` : ""), ...failed];
   const seen = new Set();
   const rated = results.flatMap(([found, source]) => betterAt(slot, found, source)).filter(({ player }) => !seen.has(player.id) && seen.add(player.id));
   rated.sort((a, b) => (b.better ?? 0) - (a.better ?? 0) || b.index - a.index);
@@ -448,7 +454,7 @@ async function replacements(slot, world, tell) {
       [t("contracts.value"), ({ player }) => by(player.value_up_to ?? null, show(player.value))],
     ], players);
     list.replaceChildren(...(shown.length ? [rows(shown.slice(0, SHOWN)), shown.length > SHOWN ? el("p", { class: "soft" }, t("replace.more", { shown: SHOWN, count: shown.length })) : null].filter(Boolean)
-      : [el("p", {}, t(better.length ? "replace.too_expensive" : "replace.nobody", { count: better.length, player: show(slot.name) })), ...(close.length ? [el("p", {}, t("replace.close")), rows(close)] : [])]),
+      : [el("p", {}, t(better.length ? "replace.too_expensive" : rated.length ? "replace.nobody" : "replace.unrated", { count: better.length, player: show(slot.name) })), ...(close.length ? [el("p", {}, t("replace.close")), rows(close)] : [])]),
     ...(shown.length && better.length > shown.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: better.length - shown.length }))] : []));
   };
   draw();
