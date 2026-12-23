@@ -5,7 +5,7 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, matches, mentoring, opponent, patches, planning, player, profile, schedule, scouting, staff,
+    club, coaching, condition, game, history, league, matches, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
     styles, tactics, training, workload)
 from .bridge import Bridge
 
@@ -220,6 +220,32 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         there from_league stays empty.
         """
         return scouting.recommendations(bridge, position, include_league, limit)
+
+    @server.tool()
+    def fm_rate_squad_roles(position: str | None = None, role: str | None = None, phase: str = "in_possession") -> dict[str, Any]:
+        """How well the user's players suit the game's roles: an index from 0 to 100, each player with their best three roles, the best
+        first. position ("DC", "AMR") and role (the game's English key, "BallPlayingCentreBack") narrow it down; phase is
+        in_possession or out_of_possession. Takes about 20 seconds.
+
+        base mixes the attributes the game marks for the role and, half as much, its stars for the role. index moves it by a few points
+        for a season's match rating (counts in full from 900 minutes) and a training rating above or below 7.0; what isn't known is
+        left out. last_season is empty for the time before the career began, the game has no ratings for it. The weights are our own guide values, not the
+        game's: say so. Differences below 3 mean little. development: points gained or lost over all attributes, between the days the
+        co-trainer kept, so a since after 1 July isn't the whole season; null means there is nothing to compare yet, not that a player
+        stood still. rising and falling count the arrows the game shows now. roles_without_attributes are rated by the rest."""
+        return ratings.best_roles(ratings.rate_squad(bridge), position, role, phase)
+
+    @server.tool()
+    def fm_compare_scouted_roles(
+        position: str | None = None, role: str | None = None, phase: str = "in_possession", league: bool = False, limit: int = 15) -> dict[str, Any]:
+        """The scouts' players (or with league the other clubs of the league) against the best of the user's own for the same role.
+        Arguments as in fm_rate_squad_roles. Takes about half a minute.
+
+        difference is index minus own_best, both only from attributes and the game's stars for the role, for the league from
+        attributes alone, so this index isn't comparable with the one of fm_rate_squad_roles. An attribute the scouts only know as a
+        range counts with its middle, and who lacks a key one is left out. Our own guide values: say so."""
+        found = ratings.best_roles(ratings.rate_league(bridge) if league else ratings.rate_scouted(bridge), position, role, phase)
+        return found | {"players": found["players"][:limit]}
 
     @server.tool()
     def fm_suggest_mentoring_groups(max_groups: int = 4, include_borrowed: bool = True) -> dict[str, Any]:

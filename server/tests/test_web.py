@@ -86,8 +86,9 @@ def test_every_text_the_page_uses_exists():
     folder = resources.files("cotrainer") / "page"
     # Plurals are named without their form.
     known = {re.sub(r"\.(one|other)$", "", key) for key in _texts("de")}
-    script, markup = ((folder / name).read_text(encoding="utf-8") for name in ("app.js", "index.html"))
-    used = set(re.findall(r'data-t(?:-label)?="([^"]+)"', markup)) | set(re.findall(r'"([a-z]+\.[a-z_]+)"', script))
+    script, more, markup = ((folder / name).read_text(encoding="utf-8") for name in ("app.js", "roles.js", "index.html"))
+    script += more
+    used = set(re.findall(r'data-t(?:-label)?="([^"]+)"', markup)) | set(re.findall(r'"([a-z]+\.[a-z_0-9]+)"', script))
     assert len(used) > 100 and used <= known
 
 

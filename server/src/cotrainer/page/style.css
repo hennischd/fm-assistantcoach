@@ -382,3 +382,20 @@ tbody tr:nth-child(even) { background: var(--row); }
 .said :is(p, ul) { max-width: none; margin: 10px 0; }
 .said ul { padding-left: 22px; list-style: disc; }
 .trouble { padding: 4px 16px; border: 1.5px solid var(--edge); border-radius: 10px; }
+
+/* Roles and the best eleven. */
+.filter { margin-bottom: 8px; }
+.filter select, .bar > select { width: auto; margin: 0; }
+.index { font-size: 16px; }
+.role .spot { min-width: 42px; text-align: center; }
+.pick { min-width: 30px; min-height: 26px; padding: 0; }
+.pick[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.versus th .key, .versus th .useful { padding-left: 8px; border-left: 3px solid var(--mark); }
+.versus table { margin-bottom: 10px; }
+.bar > h2 { margin: 0 auto 0 0; }
+td select { width: 290px; min-height: 28px; margin: 0; }
+.card .check { margin: 12px 0; }
+.notes { margin-top: 14px; }
+.duel { scroll-margin-top: 100px; }
+.fewer .good { color: var(--low); }
+.fewer .low { color: var(--good); }

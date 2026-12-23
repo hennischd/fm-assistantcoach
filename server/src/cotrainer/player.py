@@ -88,10 +88,10 @@ def record(bridge: Bridge, player_id: int) -> dict[str, Any]:
             "international_appearances": raw.get("PlayerNationalTeamAppearances")},
         "seasons": [{
             "season": one.get("SeasonYear"), "team": one.get("Team.Name"), "league": one.get("Division.Name"),
-            **{field: _count(one.get(path)) for field, path in (
+            **{field: count(one.get(path)) for field, path in (
                 ("appearances", "Appearances"), ("goals", "Goals"), ("assists", "Assists"), ("clean_sheets", "CleanSheets"))}} for one in seasons],
         "clubs": [{
-            "team": one.get("Team.Name"), "appearances": _count(one.get("Appearances")), "goals": _count(one.get("Goals"))} for one in clubs],
+            "team": one.get("Team.Name"), "appearances": count(one.get("Appearances")), "goals": count(one.get("Goals"))} for one in clubs],
         "interest": [{
             "club": one.get("Club.Name"), "kind": text(one.get("TransferInterestTypeString")), "type": text(one.get("TransferOfferType")),
             "date": text(one.get("Date")), "fee": text(one.get("TotalTransferCost"))} for one in interest],
@@ -129,6 +129,6 @@ def _loan(raw: dict[str, Any]) -> dict[str, Any] | None:
         "monthly_fee": shown(raw.get("LoanContract.LoanPlayingMonthlyFee")), "options": _add_ons(raw.get("LoanContract.LoanOptions.List"))}
 
 
-def _count(value: Any) -> int | None:
+def count(value: Any) -> int | None:
     """Numbers here come as such, as text, or as a dash."""
     return int(value) if isinstance(value, int | float) or (isinstance(value, str) and value.isdigit()) else None

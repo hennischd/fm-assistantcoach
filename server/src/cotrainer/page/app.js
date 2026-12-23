@@ -1581,9 +1581,9 @@ async function mentoringView() {
 // The game's own menu, with the screens the co-trainer has something for.
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
-  squad: { overview: squadView, contracts: contractsView, loans: loansView },
-  tactics: { overview: tacticView, styles: stylesView, matches: matchesView, opponent: opponentView, patches: patchesView },
-  recruitment: { overview: planningView, scouting: scoutingView, search: searchView, hiring: hiringView },
+  squad: { overview: squadView, roles: rolesView, contracts: contractsView, loans: loansView },
+  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, opponent: opponentView, patches: patchesView },
+  recruitment: { overview: planningView, scouting: scoutingView, outside: outsideView, search: searchView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, staff: staffView },
 };

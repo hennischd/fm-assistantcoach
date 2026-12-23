@@ -16,7 +16,7 @@ from typing import Any
 
 from . import (
     TESTED_GAME, __version__, club, coaching, condition, game, history, league, matches, mentoring, opponent, patches, planning, player, profile,
-    schedule, scouting, staff, styles, tactics, training, workload,
+    ratings, schedule, scouting, staff, styles, tactics, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
 from .bridge import Bridge, BridgeError
@@ -27,6 +27,7 @@ _PAGE = resources.files(__package__) / "page"
 _FILES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/roles.js": ("roles.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/stadium.webp": ("stadium.webp", "image/webp"),
     **{f"/{file.name}": (file.name, "font/woff2") for file in _PAGE.iterdir() if file.name.endswith(".woff2")},
@@ -88,6 +89,10 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/scouting": scouting.found,
     "/api/recruitment-focuses": scouting.focuses,
     "/api/recommendations": scouting.recommendations,
+    "/api/ratings": ratings.rate_squad,
+    "/api/ratings-youth": ratings.rate_youth,
+    "/api/rated-scouted": ratings.rate_scouted,
+    "/api/rated-league": ratings.rate_league,
 }
 _PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {
     "/api/player": lambda bridge, player_id: condition.player_development(bridge, player_id),

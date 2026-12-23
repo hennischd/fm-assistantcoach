@@ -54,6 +54,34 @@ def player_changes(bridge: Bridge, player_id: int) -> dict[str, Any]:
     return {"since": days[0][0] if days else None, "changes": changes[::-1]}
 
 
+def season_changes(bridge: Bridge) -> dict[int, dict[str, Any]]:
+    """By how many points each player's attributes rose or fell altogether, in this season and in the one before. A season
+    begins on 1 July; since and until are the days really kept, which can lie later."""
+    career = status(bridge)
+    today = str(career.get("game_date"))[:10]
+    if not today[:4].isdecimal():
+        return {}
+    year = int(today[:4]) - (today[5:7] < "07")
+    kept: dict[int, list[tuple[str, dict[str, int]]]] = {}
+    for day, players in sorted(_load(_file(career)).items()):
+        if day <= today:
+            for player_id, attributes in players.items():
+                kept.setdefault(int(player_id), []).append((day, attributes))
+    return {player_id: {
+        "this_season": _between(days, f"{year}-07-01", today), "last_season": _between(days, f"{year - 1}-07-01", f"{year}-07-01"),
+    } for player_id, days in kept.items()}
+
+
+def _between(days: list[tuple[str, dict[str, int]]], start: str, end: str) -> dict[str, Any] | None:
+    """None without two days to compare. The last day kept before the start tells best how a player began."""
+    before = [entry for entry in days if entry[0] <= start][-1:]
+    span = before + [entry for entry in days if start < entry[0] <= end]
+    if len(span) < 2:
+        return None
+    (since, first), (until, last) = span[0], span[-1]
+    return {"since": since, "until": until, "change": sum(value - first[key] for key, value in last.items() if key in first)}
+
+
 def _exact(item: dict[str, Any]) -> tuple[str | None, int | None]:
     """An attribute's name and value; no value while the scouts only know a range."""
     shown = item.get("AttributeValues") or {}

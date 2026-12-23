@@ -32,7 +32,7 @@ _SHARE = 0.75
 
 def search_profiles(bridge: Bridge, tactic: dict[str, Any] | None = None, suited: dict[str, Any] | None = None) -> dict[str, Any]:
     """tactic and suited save reading managed_tactic() and suitability() again."""
-    tactic, roles = tactic or tactics.managed_tactic(bridge), _roles()
+    tactic, roles = tactic or tactics.managed_tactic(bridge), role_marks()
     missing = {phase: sorted({slot[f"role_{phase}"] for slot in tactic["lineup"] if slot[f"role_{phase}"]} - roles[phase].keys())
                for phase in _PHASES}
     known = [slot for slot in tactic["lineup"] if all(slot[f"role_{phase}"] in roles[phase] for phase in _PHASES)]
@@ -56,7 +56,7 @@ def important(bridge: Bridge, player_id: int) -> dict[str, Any]:
     else:
         trained = values.position(squad_player(bridge, player_id, ["UniqueId", _TRAINED])["values"].get(_TRAINED))
         place = dict.fromkeys(_PHASES, trained)
-    roles, marks = _roles(), {}
+    roles, marks = role_marks(), {}
     for phase in _PHASES:
         plain = _PLAIN.get((place[phase] or "").split(" ")[0])
         marks[phase] = roles[phase].get(slot and slot[f"role_{phase}"]) or roles[phase].get(plain) or {"key": [], "useful": []}
@@ -115,7 +115,8 @@ def squad_attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
     return players
 
 
-def _roles() -> dict[str, Any]:
+def role_marks() -> dict[str, Any]:
+    """What the game marks for each role: phase -> role -> the numbers of its key and useful attributes."""
     path = history.folder() / ROLES_FILE
     stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     return {phase: stored.get(phase, {}) for phase in _PHASES}
