@@ -405,7 +405,8 @@ function positionField(player, known) {
     svg("rect", { class: "turf", x: 1, y: 1, width: 298, height: 174, rx: 6 }),
     svg("path", { class: "marks", d: "M150 1V175M1 46H44V130H1M299 46H256V130H299M1 68H16V108H1M299 68H284V108H299" }), svg("circle", { class: "marks", cx: 150, cy: 88, r: 24 }),
     ...Object.entries(PLACES).filter(([key]) => key !== "SW" || own.includes(key)).map(([key, [x, y]]) => {
-      const [cx, cy, step] = [300 - y * 3, x * 1.76, levels.get(key) || 1];
+      // The full-backs stand a little deeper here, or their labels would cover the wing-backs'.
+      const [cx, cy, step] = [300 - (/^D[LR]$/.test(key) ? 74 : y) * 3, x * 1.76, levels.get(key) || 1];
       if (!own.includes(key)) return svg("circle", { class: `step-${step}`, cx, cy, r: 6 });
       return svg("g", { class: `step-${step}` }, svg("rect", { x: cx - 17, y: cy - 10, width: 34, height: 20, rx: 6 }), svg("text", { x: cx, y: cy + 4 }, term("positions", key)));
     }));
@@ -745,17 +746,20 @@ const candidate = (player) => el("span", { class: "who" }, show(player.name), el
 // For each place of the tactic, whom the scouts or the league offer who'd be no worse.
 function recommended({ places, missing_roles: missing }) {
   const better = places.filter((place) => place.from_scouts.length || place.from_league.length);
+  const offers = better.flatMap((place) => [...place.from_scouts, ...place.from_league]);
+  const allOver = offers.length > 1 && offers.every((player) => player.within_transfer_budget === false);
   const none = places.filter((place) => !better.includes(place)).map((place) => position(place.position_in_possession));
   const line = (player, scouted) => [candidate(player), show(player.club), t(scouted ? "scouting.scouts" : "scouting.league"),
     starCell(scouted ? player.stars_here : player.stars),
     player.key_attributes_met === null ? EMPTY : by(player.key_attributes_met / player.key_attributes, el("span", { class: "who" }, t("planning.count", { have: player.key_attributes_met, wanted: player.key_attributes }),
       player.below.length ? el("small", {}, t("scouting.below", { names: together(player.below) })) : null)),
-    by(show(player.value), el("span", { class: "who" }, show(player.value), player.within_transfer_budget === false ? el("small", {}, t("scouting.over_budget")) : null))];
+    by(show(player.value), el("span", { class: "who" }, show(player.value), player.within_transfer_budget === false && !allOver ? el("small", {}, t("scouting.over_budget")) : null))];
   return [
+    allOver ? el("p", {}, t("scouting.all_over_budget")) : null,
     ...better.flatMap((place) => [
       el("h3", { class: "place" }, position(place.position_in_possession), " ", el("small", {}, `${t("planning.search_now", { player: show(place.holder) })}, ${stars(place.holder_stars)}`)),
-      table([t("common.player"), t("player.club"), t("scouting.source"), t("scouting.stars"), t("scouting.keys"), t("contracts.value")],
-        [...place.from_scouts.map((player) => line(player, true)), ...place.from_league.map((player) => line(player, false))])]),
+      el("div", { class: "same" }, table([t("common.player"), t("player.club"), t("scouting.source"), t("scouting.stars"), t("scouting.keys"), t("contracts.value")],
+        [...place.from_scouts.map((player) => line(player, true)), ...place.from_league.map((player) => line(player, false))]))]),
     none.length ? el("p", {}, t(better.length ? "scouting.none_for" : "scouting.none", { positions: together([...new Set(none)]) })) : null,
     Object.keys(missing).length ? el("p", {}, t("planning.search_missing")) : null,
     el("p", { class: "soft" }, t("scouting.basis")),
@@ -778,7 +782,7 @@ function scoutedPlayers({ players, scouted_players: count }) {
 function assignments({ focuses }) {
   if (!focuses.length) return el("p", {}, t("scouting.no_focuses"));
   return table([t("scouting.focus"), t("scouting.area"), t("scouting.who"), t("scouting.recommended"), t("scouting.advice")], focuses.map((focus) => [
-    show(focus.name), show(focus.areas), show(focus.scouts), focus.recommended.length ? by(focus.recommended.length, together(focus.recommended.map((player) => show(player.name)))) : EMPTY, show(focus.advice)]));
+    show(focus.name), show(focus.areas), by(show(focus.scouts), el("div", { class: "verdict" }, show(focus.scouts))), by(focus.recommended.length, focus.recommended.length ? el("div", { class: "verdict" }, together(focus.recommended.map((player) => show(player.name)))) : EMPTY), by(show(focus.advice), el("div", { class: "verdict" }, show(focus.advice)))]));
 }
 
 async function scoutingView() {
@@ -1221,9 +1225,10 @@ function remedies(player, { attributes, training, focus_options: options = [] })
       tip(t("remedy.focus", { focus: best.name }), [losing.length ? t("remedy.helps_falling", { names: names(losing) }) : "", weak.length ? t("remedy.helps_weak", { names: names(weak) }) : ""].filter(Boolean).join(" "));
     } else if (now?.score) tip(t("remedy.keep", { focus: now.name }), t("remedy.keep_why"));
     else if (!options.length && falling.length) tip(t("remedy.choose"), names(falling));
-    const game = options.filter((option) => option.recommended && option.name !== best?.name).map((option) => option.name);
-    if (game.length) tip(t("remedy.game"), together(game));
     if (!advice.length && marks.key.length) advice.push(el("li", {}, t("remedy.nothing")));
+    // The game may well recommend what he does already; that is worth knowing before changing it.
+    const game = options.filter((option) => option.recommended && !(option === now ? !best?.score || best.score <= now.score : option.name === best?.name)).map((option) => option.name);
+    if (game.length) tip(t(game.includes(now?.name) ? "remedy.game_now" : "remedy.game"), together(game));
     if (advice.length) box.append(el("h3", {}, t("remedy.title")), el("ul", { class: "people" }, advice));
   }, () => null);
   return box;
@@ -1236,10 +1241,10 @@ function focusCard(player) {
     if (!options.length || !training) return;
     const items = Object.values(attributes).flat();
     const rated = options.map((option) => rateFocus(option, items, marks)).sort((a, b) => b.score - a.score);
-    shell.append(el("h2", {}, t("remedy.compare")), table([t("training.focus"), t("remedy.helps"), t("remedy.trains"), t("remedy.from_game")], rated.map((option) => [
-      option.name === training.additional_focus ? el("span", {}, option.name, " ", el("span", { class: "tag good" }, t("remedy.current"))) : option.name,
-      by(option.score, option.helped.length ? names(option.helped.map(({ item }) => item)) : EMPTY),
-      names(items.filter((item) => option.attributes.includes(item.attribute_id))), option.recommended ? t("remedy.recommended") : EMPTY])), el("p", { class: "soft" }, t("remedy.basis")));
+    shell.append(el("h2", {}, t("remedy.compare")), table([t("training.focus"), t("remedy.helps"), t("remedy.trains")], rated.map((option) => [
+      by(option.name, el("div", { class: "who" }, option.name, [option.name === training.additional_focus ? "remedy.current" : null, option.recommended ? "remedy.recommended" : null].filter(Boolean).map((key) => el("small", { class: "good" }, t(key))))),
+      by(option.score, option.helped.length ? el("div", { class: "verdict" }, names(option.helped.map(({ item }) => item))) : EMPTY),
+      by(names(items.filter((item) => option.attributes.includes(item.attribute_id))), el("div", { class: "verdict" }, names(items.filter((item) => option.attributes.includes(item.attribute_id)))))])), el("p", { class: "soft" }, t("remedy.basis")));
     shell.hidden = false;
   }, () => null);
   return shell;
