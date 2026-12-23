@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from . import values
+from . import PLUGIN_VERSION, __version__, values
 from .bridge import Bridge, BridgeError, foreign_team
 
 # Our field name -> the game's property path on a player.
@@ -34,7 +34,7 @@ SQUAD_LISTS = {
 
 
 def status(bridge: Bridge) -> dict[str, Any]:
-    result = dict(bridge.get("/status"))
+    result = bridge.get("/status") | {"cotrainer": __version__, "bridge_needed": PLUGIN_VERSION}
     try:
         # The manager's club is missing when no save is open.
         human = _record(bridge, "Human", ["Name", "Club.Name", "Team.Name"])

@@ -1,0 +1,27 @@
+# Änderungen
+
+Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
+steht in der [README](README.md#aktualisieren).
+
+## 1.0.0 (23.12.2026)
+
+Die erste nummerierte Version, geprüft mit FM 27.2.1 auf dem Mac. Unter Windows noch nicht im Spiel getestet.
+
+**Neu gegenüber dem Stand davor**
+
+- Spieleranweisungen je Spieler, getrennt nach eigenen und durch die Rolle vorgegebenen.
+- Seite „Nächster Gegner“ mit dem Scoutbericht, bisher vor Auswärtsspielen.
+- Die Seite zeigt unten ihre Version und die FM-Version, mit der sie geprüft ist.
+- Die Seite warnt, wenn das Plugin im Spiel und sie selbst nicht zusammenpassen, zum Beispiel nach einem halben Update.
+
+**Das kann der Co-Trainer**
+
+- Portal: Aufstellungsvorschläge, Spieler, die eine Pause brauchen, Termine und Posteingang.
+- Mannschaft: Kader, Verträge und Leihen, dazu eine eigene Seite für jeden Spieler mit Entwicklung und wichtigen Attributen.
+- Taktiken: Aufstellung mit und ohne Ball, Spieleranweisungen, Gegnerbericht, Spiele im Vergleich und was FM-Updates an deiner
+  Taktik ändern.
+- Kaderplanung: dünn besetzte Positionen, Scoutergebnisse und Empfehlungen, Suchprofile und Trainersuche nach Zielsternen.
+- Training: Belastung, Trainingsplan für vier Wochen, individuelles Training, Mentoring-Gruppen und Einteilung der Trainer.
+- Verein: Finanzen, Tabelle und Mitarbeiter.
+- Fragen im Chat über Claude oder Codex.
+- Deutsch und Englisch, dreimal anderes Aussehen.

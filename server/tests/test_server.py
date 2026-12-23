@@ -5,7 +5,7 @@ import asyncio
 import pytest
 from mcp import Client
 
-from cotrainer import coaching, condition, game, history, lineup, matches, staff, tactics, training, values
+from cotrainer import PLUGIN_VERSION, __version__, coaching, condition, game, history, lineup, matches, staff, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
 from conftest import row
@@ -62,6 +62,7 @@ def test_status_with_career(fake):
     result = game.status(bridge)
     assert result["career_loaded"] is True
     assert (result["gameVersion"], result["club"], result["game_date"]) == ("27.2.1", "SC", "2026-08-01")
+    assert (result["cotrainer"], result["bridge_needed"]) == (__version__, PLUGIN_VERSION)
 
 
 @pytest.mark.parametrize("answer", [(409, "The source record has no value yet."), (200, row({}, pending=["Club.Name"]))])

@@ -66,6 +66,13 @@
     "again": "Read again",
     "nothing": "The game shows nothing here right now."
   },
+  "version": {
+    "own": "Version {version}",
+    "tested": "tested with FM {game}",
+    "mismatch": "Plugin and page don't belong together",
+    "mismatch_help": "The plugin in the game is version {plugin}, this page needs {needed}. An update probably got only halfway, so values may be missing or wrong. Close the game and Co-Trainer, then run the update commands again.",
+    "how": "How to update Co-Trainer (in German)"
+  },
   "connection": {
     "connecting": "Connecting …",
     "none": "Not connected",
