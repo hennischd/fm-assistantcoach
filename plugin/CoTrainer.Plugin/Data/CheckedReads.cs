@@ -41,6 +41,14 @@ internal sealed class CheckedReads
             throw Refused("passing list items as a context, or base and list together");
         }
 
+        // Which of two values the game takes isn't known, so a required one could be overruled.
+        var names = (query.Contexts ?? []).Select(c => c.Name).Concat((query.ContextPaths ?? []).Select(c => c.Name));
+
+        if (names.GroupBy(name => name, StringComparer.Ordinal).FirstOrDefault(same => same.Count() > 1) is { } twice)
+        {
+            throw Refused($"{twice.Key} given twice");
+        }
+
         var path = query.BasePath ?? query.ListPath;
         var place = path is null ? query.Root : $"{query.Root}/{Selector.Replace(path, "[]")}";
 
@@ -51,15 +59,17 @@ internal sealed class CheckedReads
 
         var contexts = (query.Contexts ?? []).Select(Written).ToHashSet();
 
-        // Without its type, the person search would read whichever list the game takes by itself.
-        if (_required.TryGetValue(place, out var required) && !required.IsSubsetOf(contexts))
+        // One of these has to be there, and no other place may be read with them. Without its type, the person search would
+        // read whichever list the game takes by itself.
+        if (_required.TryGetValue(place, out var required) && !required.Overlaps(contexts))
         {
-            throw Refused($"{place} without {string.Join(", ", required)}");
+            throw Refused($"{place} without {string.Join(" or ", required)}");
         }
 
         Require(query.Paths, properties);
         // A context is on the list with any value (Name) or with a single one (Name:value).
-        Require((query.Contexts ?? []).Select(c => _contexts.Contains(c.Name) ? c.Name : Written(c)), _contexts);
+        Require((query.Contexts ?? []).Select(c => _contexts.Contains(c.Name) ? c.Name : Written(c)),
+            required is null ? _contexts : [.. _contexts, .. required]);
         Require((query.ContextPaths ?? []).Select(c =>
             $"{(c.AsList ? "list " : "")}{c.Name}:{(c.Root is null ? "" : c.Root + "/")}{Selector.Replace(c.Path, "[]")}"), _references);
 
