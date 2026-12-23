@@ -3,6 +3,17 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.2.0 (23.12.2026)
+
+Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
+
+- Mannschaft > Rollen: Index von 0 bis 100 je Spieler und Rolle, aus Attributen, Sternen, Saisonnote und Training. Filter nach
+  Position und Rolle, zweite Mannschaft und U19 auf Wunsch dazu.
+- Zwei Spieler direkt vergleichen: wichtige Attribute der Rolle, Sterne, Form, Entwicklung und Leistungsdaten je 90 Minuten.
+- Taktiken > Beste Elf: die Elf mit dem höchsten Index für deine Taktik samt Bank. Die Rolle ist je Platz wählbar.
+- Kaderplanung > Rollenvergleich: gescoutete Spieler und Spieler deiner Liga gegen deinen Besten in derselben Rolle.
+- Pfeile für die Entwicklung seit Saisonbeginn, sobald zwei Spieltage gespeichert sind.
+
 ## 1.0.0 (23.12.2026)
 
 Die erste nummerierte Version, geprüft mit FM 27.2.1 auf dem Mac. Unter Windows noch nicht im Spiel getestet.

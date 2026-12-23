@@ -87,6 +87,11 @@ Eigener Wunsch: `fm_recommend_players` vergleicht für jeden Platz der Taktik di
 Rolle) und die Spieler der eigenen Liga (Schlüsselattribute) mit dem jetzigen Spieler. `fm_get_recruitment_focuses` zeigt die
 Aufträge der Scouts. Die Spielersuche des Spiels wird nicht gelesen.
 
+Ebenfalls eigener Wunsch: `fm_rate_squad_roles` bewertet den eigenen Kader je Rolle mit einem Index von 0 bis 100, und
+`fm_compare_scouted_roles` stellt gescoutete Spieler oder die eigene Liga dem eigenen Besten in derselben Rolle gegenüber. Der
+Index ist ein Richtwert des Co-Trainers: Attribute 50 % (wichtige der Rolle doppelt), Sterne 25 %, Saisonnote 15 % und Training
+10 %. Was fehlt, bleibt außen vor. Versteckte Fähigkeitswerte fließen nicht ein (`server/src/cotrainer/ratings.py`).
+
 Ebenfalls eigener Wunsch: `fm_suggest_mentoring_groups` schlägt Mentoring-Gruppen vor, aus Persönlichkeit, Hierarchie und
 sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel.
 

@@ -82,7 +82,7 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
         })
     return {
         "unread": unread,
-        "formation": tactic["formation_in_possession"], "tactic": tactic["name"], "lineup": tactic["lineup"], "weights": WEIGHTS,
+        **{f"formation_{phase}": tactic[f"formation_{phase}"] for phase in PHASES}, "tactic": tactic["name"], "lineup": tactic["lineup"], "weights": WEIGHTS,
         "roles": list(roles.values()), "attribute_names": _names(attributes), "players": players,
         "roles_without_attributes": sorted({role["role"] for role in roles.values() if not role["key"]})}
 

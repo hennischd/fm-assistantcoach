@@ -27,6 +27,7 @@ _PAGE = resources.files(__package__) / "page"
 _FILES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/roles.js": ("roles.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/stadium.webp": ("stadium.webp", "image/webp"),
     **{f"/{file.name}": (file.name, "font/woff2") for file in _PAGE.iterdir() if file.name.endswith(".woff2")},
