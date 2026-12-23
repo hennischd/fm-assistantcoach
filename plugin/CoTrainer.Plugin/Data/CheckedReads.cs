@@ -49,7 +49,7 @@ internal sealed class CheckedReads
             throw Refused(place);
         }
 
-        var contexts = (query.Contexts ?? []).Select(c => $"{c.Name}:{c.Value}").ToHashSet();
+        var contexts = (query.Contexts ?? []).Select(Written).ToHashSet();
 
         // Without its type, the person search would read whichever list the game takes by itself.
         if (_required.TryGetValue(place, out var required) && !required.IsSubsetOf(contexts))
@@ -59,7 +59,7 @@ internal sealed class CheckedReads
 
         Require(query.Paths, properties);
         // A context is on the list with any value (Name) or with a single one (Name:value).
-        Require((query.Contexts ?? []).Select(c => _contexts.Contains(c.Name) ? c.Name : $"{c.Name}:{c.Value}"), _contexts);
+        Require((query.Contexts ?? []).Select(c => _contexts.Contains(c.Name) ? c.Name : Written(c)), _contexts);
         Require((query.ContextPaths ?? []).Select(c =>
             $"{(c.AsList ? "list " : "")}{c.Name}:{(c.Root is null ? "" : c.Root + "/")}{Selector.Replace(c.Path, "[]")}"), _references);
 
@@ -67,6 +67,12 @@ internal sealed class CheckedReads
         {
             Require([$"{each.Name}:{each.From}:{each.To}"], _ranges);
         }
+    }
+
+    // As the list writes it: C# would make "True" of a true.
+    private static string Written(ContextLiteral context)
+    {
+        return $"{context.Name}:{(context.Value is bool flag ? (flag ? "true" : "false") : context.Value)}";
     }
 
     private static void Require(IEnumerable<string> asked, HashSet<string> known)
