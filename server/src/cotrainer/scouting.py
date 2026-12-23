@@ -28,6 +28,7 @@ def found(bridge: Bridge) -> dict[str, Any]:
         "props", ",".join(_COUNTS.values()))])["values"]
     scouted = bridge.get("/get", [("root", "Human"), ("ctx", "IsPlayerRecruitment:true"), ("contexts", True), (
         "props", "HumanScoutedPlayersCount")])["values"]
+    own = _own_club(bridge)
     rows = bridge.get("/get", [("root", "Human"), ("list", _PLAYERS), ("contexts", True), ("props", ",".join([
         *_IDENTITY, *_OPINION, "Nation.Name", "ScoutingKnowledgeLevel", "IsShortlisted", "IsBeingScouted", "DaysSinceLastScouted",
         "ScoutedMinWage", "ScoutedMaxWage", "ScoutedBestPosition", "ScoutedBestRole", "ScoutedBestRoleOop", "ScoutedStrongestArea",
@@ -37,8 +38,13 @@ def found(bridge: Bridge) -> dict[str, Any]:
     return {
         "scouted_players": scouted.get("HumanScoutedPlayersCount"),
         **{field: counts.get(path) for field, path in _COUNTS.items()},
-        "players": [_found(bridge, row["values"]) for row in rows],
+        "players": [_found(bridge, row["values"]) for row in rows if row["values"].get("Club.Name") != own],
     } | _left_open(rows)
+
+
+def _own_club(bridge: Bridge) -> str | None:
+    """The scouting centre lists players on loan at the user's club too, under that club's name."""
+    return bridge.get("/get", [("root", "Human"), ("props", "Club.Name")])["values"].get("Club.Name")
 
 
 def _found(bridge: Bridge, raw: dict[str, Any]) -> dict[str, Any]:
@@ -140,7 +146,11 @@ def _scouted(bridge: Bridge, budget: int | None) -> tuple[list[dict[str, Any]], 
     source = [("root", "Human"), ("list", _PLAYERS), ("contexts", True)]
     rows = bridge.get("/get", [*source, *condition.ATTRIBUTE_CONTEXTS, (
         "props", ",".join([*_IDENTITY, *_OPINION, *condition.ATTRIBUTE_PATHS]))])["items"]
-    players = [_candidate(row["values"], budget) for row in rows]
+    own = _own_club(bridge)
+    players = [_candidate(row["values"], budget) for row in rows if row["values"].get("Club.Name") != own]
+    for player in players:
+        if player["club"] is None:
+            player["within_transfer_budget"] = True
     phases = {phase: tactics.phase(bridge, with_ball)[1] for phase, with_ball in _PHASES.items()}
     tables: dict[Any, Any] = {}
     stars: dict[Any, float] = {}

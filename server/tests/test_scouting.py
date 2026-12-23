@@ -79,7 +79,8 @@ ONES = {
     "Team.CurrentComps[1].Stage": {"StageName": "1. Runde", "IsCupStage": True},
 }
 LISTS = {
-    "ScoutingCentreActions.Players": [SCOUTED],
+    # Someone on loan at the user's club is on the scouts' list too.
+    "ScoutingCentreActions.Players": [SCOUTED, SCOUTED | {"UniqueId": 77, "Name": "Moerstedt", "Club.Name": "1. FC Köln"}],
     "ScoutingInfo.RecruitmentFocusesList": [{"Name": "Mitteleuropa", "RecommendedPlayerPoolCount": 1, "MinAgeValue": {"DisplayValue": "15"}}],
     "ScoutingInfo.RecruitmentFocusesList[0].RecommendedPlayerPool": [{"UniqueId": 5, "Name": "Khudyakov"}],
     "Club.Scouts": [{"UniqueId": 9, "Name": "Costa", "JobString": "Scout"}],
