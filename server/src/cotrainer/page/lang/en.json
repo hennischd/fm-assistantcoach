@@ -1054,6 +1054,8 @@
     "youth_loading": "Reading the other teams. This takes a few seconds …",
     "nobody": "There is nobody for this choice.",
     "loading": "Reading all the roles of your squad from the game. The first time this can take half a minute …",
+    "budget_only": "Only players whose value fits your transfer budget",
+    "too_expensive": {"one": "{count} player is hidden, being too expensive or of unknown price.", "other": "{count} players are hidden, being too expensive or of unknown price."},
     "few_minutes": "Means little yet: {players} with fewer than {least} minutes.",
     "no_marks": {"one": "The co-trainer doesn't know the important attributes of {count} role. It is rated without attributes.", "other": "The co-trainer doesn't know the important attributes of {count} roles. They are rated without attributes."},
     "old_plugin": "Some new figures are missing because the plugin in the game is older. Install it again and they will appear.",

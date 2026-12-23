@@ -312,6 +312,10 @@ function outsiders(found) {
   const own = new Map(found.own.map((player) => [player.id, player]));
   const basis = found.basis === "attributes" ? "attributes" : "base";
   const [list, duel] = [el("div", {}), el("div", { class: "duel" })];
+  // A whole league is mostly beyond any budget, while the scouts were sent for a reason.
+  const affordable = (player) => player.within_transfer_budget === true;
+  const budget = found.players.some((player) => typeof player.within_transfer_budget === "boolean")
+    ? el("input", { type: "checkbox", ...(basis === "attributes" ? { checked: "" } : {}), onchange: () => draw() }) : null;
   const open = (player, entry) => {
     const before = picked.role;
     picked.role = entry.role;
@@ -322,7 +326,8 @@ function outsiders(found) {
   const draw = () => {
     duel.replaceChildren();
     const best = new Map(found.players.map((player) => [player, matching(player, picked)[0]]).filter(([, entry]) => entry));
-    const players = [...best.keys()].sort((a, b) => (best.get(b).difference ?? 100) - (best.get(a).difference ?? 100) || best.get(b).index - best.get(a).index);
+    const all = [...best.keys()];
+    const players = all.filter((player) => !budget?.checked || affordable(player)).sort((a, b) => (best.get(b).difference ?? 100) - (best.get(a).difference ?? 100) || best.get(b).index - best.get(a).index);
     list.replaceChildren(...(players.length ? [filled([
       [t("roles.compare"), (player) => (best.get(player).own_best ? by(null, el("button", { type: "button", class: "pick", "aria-label": t("roles.compare_with", { player: player.name }), onclick: () => open(player, best.get(player)) }, "+")) : EMPTY)],
       [t("common.player"), (player) => by(player.name, candidate(player))],
@@ -336,13 +341,14 @@ function outsiders(found) {
       [t("roles.performance"), (player) => by(player.average_rating ?? null, decimal(player.average_rating)), true],
       [t("roles.minutes"), (player) => by(player.minutes || null, show(player.minutes)), true],
       [t("contracts.value"), (player) => { const { value } = worth(player.value); return by(value, el("span", { class: "who" }, show(player.value), player.within_transfer_budget === false ? el("small", {}, t("scouting.over_budget")) : null)); }],
-    ], players.slice(0, SHOWN)), players.length > SHOWN ? el("p", { class: "soft" }, t("roles.more", { shown: SHOWN, count: players.length })) : null].filter(Boolean) : [el("p", {}, t("roles.nobody"))]));
+    ], players.slice(0, SHOWN)), players.length > SHOWN ? el("p", { class: "soft" }, t("roles.more", { shown: SHOWN, count: players.length })) : null].filter(Boolean) : [el("p", {}, t("roles.nobody"))]),
+      ...(all.length > players.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: all.length - players.length }))] : []));
   };
   const filter = roleFilter(found.roles, draw);
   draw();
   const left = found.looked_at - found.players.length;
-  return [filter, duel, list, el("div", { class: "notes" }, unknownRoles(found), missingFigures(found), left > 0 ? el("p", { class: "soft" }, t("roles.left_out", { count: left })) : null,
-    el("p", { class: "soft" }, t(`roles.outside_${basis}`)))];
+  return [filter, budget && el("label", { class: "check" }, budget, t("roles.budget_only")), duel, list, el("div", { class: "notes" }, unknownRoles(found), missingFigures(found), left > 0 ? el("p", { class: "soft" }, t("roles.left_out", { count: left })) : null,
+    el("p", { class: "soft" }, t(`roles.outside_${basis}`)))].filter(Boolean);
 }
 
 async function outsideView() {
