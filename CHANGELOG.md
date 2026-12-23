@@ -11,7 +11,7 @@ Die erste nummerierte Version, geprüft mit FM 27.2.1 auf dem Mac. Unter Windows
 
 - Spieleranweisungen je Spieler, getrennt nach eigenen und durch die Rolle vorgegebenen.
 - Seite „Nächster Gegner“ mit dem Scoutbericht, bisher vor Auswärtsspielen.
-- Die Seite zeigt unten ihre Version und die FM-Version, mit der sie geprüft ist.
+- Die Seite hat einen Footer. Er nennt ihre Version und die FM-Version, mit der sie geprüft ist.
 - Die Seite warnt, wenn das Plugin im Spiel und sie selbst nicht zusammenpassen, zum Beispiel nach einem halben Update.
 
 **Das kann der Co-Trainer**

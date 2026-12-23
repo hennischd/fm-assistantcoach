@@ -1562,9 +1562,9 @@ const REPOSITORY = "https://github.com/hennischd/fm-assistantcoach";
 const own = fetch("/api/version").then((response) => (response.ok ? response.json() : {})).catch(() => ({}));
 async function showVersion() {
   const { version, tested_game: game } = await own;
-  if (!version) return;
-  document.getElementById("version").replaceChildren(
-    el("a", { href: `${REPOSITORY}/blob/HEAD/CHANGELOG.md`, target: "_blank", rel: "noopener noreferrer" }, t("version.own", { version })), ` · ${t("version.tested", { game })}`);
+  const link = (text, path = "") => el("a", { href: REPOSITORY + path, target: "_blank", rel: "noopener noreferrer" }, text);
+  document.getElementById("about").replaceChildren(el("span", {}, t("version.by", { name: "Hennisch" })), link("GitHub"), link(t("version.license"), "/blob/HEAD/LICENSE"),
+    ...(version ? [el("span", { class: "end" }, t("version.tested", { game })), link(t("version.own", { version }), "/blob/HEAD/CHANGELOG.md")] : []));
 }
 // After half an update the plugin in the game and this page don't belong together, and answers may be wrong or missing.
 function compareVersions({ bridge, bridge_needed: needed }) {
