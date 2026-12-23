@@ -56,7 +56,23 @@ def match(bridge: Bridge, index: int) -> dict[str, Any]:
         "opponent_stats": _stats(bridge, index, not ours),
         "players": _players(bridge, index, ours, lineup),
         "opponent_players": _players(bridge, index, not ours, {}),
+        **_findings(bridge, index),
     }
+
+
+def review(bridge: Bridge, last: int = 5) -> dict[str, Any]:
+    """What the analysts found in the latest matches, the newest first. The game keeps this for about five matches."""
+    _, fixtures = _fixtures(bridge)
+    played = [one for one in fixtures if one["played"]][-last:]
+    return {"matches": [one | _findings(bridge, one["match_index"]) for one in reversed(played)]}
+
+
+def _findings(bridge: Bridge, index: int) -> dict[str, Any]:
+    paths = ["PostMatchAnalysisKeyFindings", "PlayerOfTheMatch.Name", "PlayerOfTheMatchRating"]
+    raw = bridge.get("/get", [*_on_match(index), ("base", f"{_LIST}[{index}]"), ("props", ",".join(paths))])["values"]
+    points = [values.text(point.get("AnalysisPointString")) for point in raw.get(paths[0]) or []]
+    return {"key_findings": [point for point in points if point],
+            "player_of_the_match": raw.get(paths[1]), "player_of_the_match_rating": values.rating(raw.get(paths[2]))}
 
 
 def compare(

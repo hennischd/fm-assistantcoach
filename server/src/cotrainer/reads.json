@@ -14,13 +14,14 @@
     "PositionMask",
     "PreviousAmount",
     "RoleMask",
+    "ShowAllEventTypes:true",
+    "Stage:-1",
     "StringType:",
     "SubStageIndex",
     "SubSubStageIndex",
     "TacticIndex:0",
     "TacticalEffectivenessComparisonPeriod:0",
     "TeamSelectionIndex",
-    "Type:2",
     "VisionIsUsingPerformanceData:false",
     "Year",
     "YearIndex",
@@ -29,6 +30,22 @@
   "required": {
     "Human/HumanPersonSearch.PersonList": [
       "Type:2"
+    ],
+    "Human/Team.Division.PlayerStats.Players": [
+      "Type:2",
+      "Type:5",
+      "Type:20",
+      "Type:23",
+      "Type:26",
+      "Type:27",
+      "Type:54",
+      "Type:62",
+      "Type:63",
+      "Type:67",
+      "Type:68",
+      "Type:69",
+      "Type:103",
+      "Type:126"
     ]
   },
   "references": [
@@ -185,6 +202,7 @@
     ],
     "Human/HumanPortalFilteredMessages": [
       "Date",
+      "NewsBodyString",
       "NewsItemHasBeenRead",
       "NewsPersonSender.Name",
       "NewsTitleString"
@@ -519,6 +537,9 @@
     "Human/Team.FixtureList[]": [
       "PastMatchPlayerTacticData",
       "PlayerMatchStats",
+      "PlayerOfTheMatch.Name",
+      "PlayerOfTheMatchRating",
+      "PostMatchAnalysisKeyFindings",
       "Stats"
     ],
     "Human/Team.FixtureList[].PlayerMatchStats": [
@@ -894,8 +915,90 @@
       "TrainingScheduleName",
       "WeeksOverview"
     ],
+    "Match": [
+      "AwayTeam.Name",
+      "AwayTeam.UniqueId",
+      "Competition.Name",
+      "FixtureDate",
+      "HomeTeam.Name",
+      "HomeTeam.UniqueId",
+      "MatchAwayScore",
+      "MatchDugoutTimelineEvents",
+      "MatchHomeScore",
+      "MatchMomentum",
+      "MatchStatePeriod",
+      "MatchTime",
+      "Stats"
+    ],
+    "Match/Incidents": [
+      "IncidentType",
+      "Player.Name",
+      "Player2.Name",
+      "TeamSelectionIndex",
+      "TimeString"
+    ],
+    "Match/MatchPlayers": [
+      "UniqueId",
+      "player.CameOffMinute",
+      "player.CameOnMinute",
+      "player.Condition",
+      "player.IsSub",
+      "player.Player.Club.Name",
+      "player.Player.Name"
+    ],
+    "Match/PlayerMatchStats": [
+      "AerialDuelsAttempted",
+      "AerialDuelsCompleted",
+      "Assists",
+      "ChancesCreated",
+      "ClearCutChances",
+      "CrossAttempts",
+      "CrossesCompleted",
+      "DistanceRan",
+      "DribblesMade",
+      "ExpectedAssists",
+      "ExpectedGoals",
+      "Goals",
+      "Interceptions",
+      "KeyPasses",
+      "MatchTime",
+      "PassAttempts",
+      "PassCompletionPercentage",
+      "Player.Name",
+      "Player.UniqueId",
+      "PlayerTeamSelectionIndex",
+      "PossessionLost",
+      "PossessionWon",
+      "ProgressivePasses",
+      "RedCardedInMatch",
+      "ShotsOnTarget",
+      "TackleAttempts",
+      "TackleCompleted",
+      "TotalRating",
+      "TotalSaves",
+      "TotalShots",
+      "YellowCardedInMatch"
+    ],
+    "Match/Tactic": [
+      "FormationName",
+      "Mentality",
+      "PlayerFromTeamSelectionIndex.Name",
+      "PlayerFromTeamSelectionIndex.UniqueId",
+      "PositionRole",
+      "PositionValue"
+    ],
     "game": [
       "CurrentGameDate"
+    ],
+    "Human/Team.Division.PlayerStats.Players": [
+      "Player.Age",
+      "Player.Minutes",
+      "Player.Name",
+      "Player.PositionCombinedString",
+      "Player.UniqueId",
+      "Position",
+      "StatValueFloat",
+      "Team.Name"
     ]
   }
 }

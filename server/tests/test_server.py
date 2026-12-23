@@ -114,7 +114,7 @@ def test_tools_over_mcp(fake):
         "fm_check_workload", "fm_check_patches", "fm_get_search_profiles", "fm_get_rival_player", "fm_get_rival_matches",
         "fm_get_league_performance", "fm_get_cups", "fm_get_competitions", "fm_get_inbox", "fm_get_other_team", "fm_get_season_statistics",
         "fm_get_scouting_results", "fm_get_recruitment_focuses", "fm_recommend_players", "fm_get_opponent_report", "fm_get_goal_analysis",
-        "fm_get_tactic_effectiveness", "fm_get_team_sheet", "fm_get_player_instructions", "fm_rate_squad_roles", "fm_compare_scouted_roles", "fm_suggest_mentoring_groups"}
+        "fm_get_tactic_effectiveness", "fm_get_team_sheet", "fm_get_player_instructions", "fm_get_current_match", "fm_get_league_leaders", "fm_rate_squad_roles", "fm_compare_scouted_roles", "fm_suggest_mentoring_groups"}
     assert not result.is_error
 
 
@@ -188,6 +188,9 @@ def season(q):
             {"player": {"index": 5}, "DistanceRan": 11.4291, "TotalRating": 6.630000114, "Goals": 0},
             {"player": {"index": 6}, "DistanceRan": 0},
             {"player": {"index": 7}, "DistanceRan": 2.5}]})
+    if q["props"] == ["PostMatchAnalysisKeyFindings,PlayerOfTheMatch.Name,PlayerOfTheMatchRating"]:
+        return 200, row({"PostMatchAnalysisKeyFindings": [{"AnalysisPointCategory": 7, "AnalysisPointString": "1 von 14 Schüssen saß."}],
+                         "PlayerOfTheMatch.Name": "Away", "PlayerOfTheMatchRating": 7.360000133})
     assert q["props"] == ["PastMatchPlayerTacticData"]
     role = 4503599627370496 if "InPossession:true" in q["ctx"] else 32
     return 200, row({"PastMatchPlayerTacticData": [{"PlayerIndex": 5, "Position": 4, "PositionRole": role}]})
@@ -218,6 +221,14 @@ def test_match_in_depth(fake):
     assert (player["position_in_possession"], player["role_out_of_possession"]) == ("DR", "FullBack")
     assert result["opponent_players"][0]["name"] == "Home"
     assert "position_in_possession" not in result["opponent_players"][0]
+    assert (result["key_findings"], result["player_of_the_match"], result["player_of_the_match_rating"]) == (["1 von 14 Schüssen saß."], "Away", 7.36)
+
+
+def test_review_of_the_latest_matches(fake):
+    bridge, answers, _ = fake
+    answers["/get"] = season
+    [latest] = matches.review(bridge)["matches"]
+    assert (latest["match_index"], latest["key_findings"]) == (0, ["1 von 14 Schüssen saß."])
 
 
 @pytest.mark.parametrize(("index", "message"), [(1, "hasn't been played"), (2, "no match 2"), (-1, "no match -1")])

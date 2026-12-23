@@ -198,3 +198,10 @@ def test_budget_and_values_in_the_users_currency(fake):
     players = [{"pounds": 2_000_000}, {"pounds": 0}, {"pounds": None}]
     assert ratings._budget(bridge, players) == {"transfer_budget": 1_200_000, "currency": "€"}
     assert players == [{"value_up_to": 2_400_000}, {"value_up_to": 0}, {"value_up_to": None}]
+
+
+def test_no_context_twice():
+    from cotrainer.reads import unchecked
+
+    search = [("root", "Human"), ("list", "HumanPersonSearch.PersonList"), ("ctx", "Type:2"), ("props", "Name")]
+    assert unchecked([*search, ("ctx", "Type:2")]) == "Type given twice"
