@@ -161,7 +161,7 @@ def _known(bridge: Bridge, budget: int | None) -> tuple[list[dict[str, Any]], li
     players = [_candidate(row["values"], budget) for row in rows if row["values"].get("Club.Name") != own]
     for player in players:
         if player["club"] is None:
-            player["within_transfer_budget"] = True
+            player |= {"within_transfer_budget": True, "pounds": 0}
     return players, rows
 
 
@@ -220,8 +220,9 @@ def _candidate(raw: dict[str, Any], budget: int | None) -> dict[str, Any]:
     fee = (raw.get("TransferValueRange") or {}).get("TransferValueRangeMaxValue")
     return {
         **_identity(raw),
-        # Both in the game's own currency.
+        # The game counts both in pounds, whatever currency it shows.
         "within_transfer_budget": fee <= budget if fee and fee > 0 and budget is not None else None,
+        "pounds": fee if fee and fee > 0 else None,
         "positions_played": values.positions(raw.get("PositionCombinedString")),
         "attributes": {
             item["attribute_id"]: item["value"] for path in condition.ATTRIBUTE_PATHS
@@ -230,7 +231,7 @@ def _candidate(raw: dict[str, Any], budget: int | None) -> dict[str, Any]:
 
 
 def _public(player: dict[str, Any]) -> dict[str, Any]:
-    return {field: value for field, value in player.items() if field not in ("attributes", "positions_played")}
+    return {field: value for field, value in player.items() if field not in ("attributes", "positions_played", "pounds")}
 
 
 def _attributes_met(player: dict[str, Any], profiled: dict[str, Any] | None) -> dict[str, Any]:
