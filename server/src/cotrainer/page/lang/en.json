@@ -1016,6 +1016,20 @@
     "squad": "{team} squad",
     "knowledge": "Scouting knowledge"
   },
+  "replace": {
+    "title": "Find a better player",
+    "intro": "Pick a place in your eleven. The co-trainer looks for players who are better there than whoever holds it now.",
+    "place": "Place in your eleven",
+    "start": "Look for alternatives",
+    "loading": "Reading players from the game ({source}). This can take half a minute …",
+    "found": "Alternatives for {place}",
+    "close": "The closest are:",
+    "half": "rated with the ball only",
+    "nobody": "Among the players the co-trainer knows, nobody is better than {player}.",
+    "too_expensive": {"one": "{count} player would be better but doesn't fit the budget. Add an amount above or untick the box.", "other": "{count} players would be better but don't fit the budget. Add an amount above or untick the box."},
+    "more": "Showing the best {shown} of {count}.",
+    "basis": "Compared with {count} players in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for those in your league. Differences below 3 points mean little."
+  },
   "roles": {
     "title": "Who suits which role?",
     "intro": "The index from 0 to 100 says how well a player suits a role. Each player is shown in their best role within your choice.",
