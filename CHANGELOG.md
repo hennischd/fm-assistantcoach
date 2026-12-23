@@ -3,6 +3,14 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.1.0 (23.12.2026)
+
+Ein neues Plugin ist dafür nicht nötig.
+
+- Taktiken > Spielstile: welche Spielstile zu deiner Startelf passen, mit Stärken, Lücken und kurzer Anleitung. Daneben stehen
+  die Stile, die das Spiel selbst empfiehlt.
+- Schwachstellen deiner Taktik: welcher Bereich abfällt, an welchen Spielern es liegt und was hilft.
+
 ## 1.0.0 (23.12.2026)
 
 Die erste nummerierte Version, geprüft mit FM 27.2.1 auf dem Mac. Unter Windows noch nicht im Spiel getestet.

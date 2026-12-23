@@ -7,7 +7,8 @@ Leo Paradowski, siehe [licenses/MCPFM-LICENSE.txt](licenses/MCPFM-LICENSE.txt).
 
 Der Trainingsplan (`server/src/cotrainer/schedule.py`) übernimmt aus
 [Kaderkompass](https://github.com/grimmok/Kaderkompass), angepasst und nach Python übertragen, welche Attribute zu welcher
-Einheit gehören und wie eine Trainingswoche aufgebaut ist. Kaderkompass steht unter der MIT-Lizenz, Copyright (c) 2026
+Einheit gehören und wie eine Trainingswoche aufgebaut ist. Die Spielstile (`server/src/cotrainer/styles.py`) übernehmen
+daraus, angepasst, welcher Stil von welchen Positionen welche Attribute verlangt. Kaderkompass steht unter der MIT-Lizenz, Copyright (c) 2026
 grimmok, siehe [licenses/Kaderkompass-LICENSE.txt](licenses/Kaderkompass-LICENSE.txt).
 
 Aus [FMCP 27](https://github.com/jamespheffernan/fmcp27) ist kein Code übernommen, weil dort keine Lizenz angegeben ist.

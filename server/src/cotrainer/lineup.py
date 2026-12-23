@@ -47,9 +47,13 @@ def position_of(slot: dict[str, Any]) -> int:
 
 
 def _table(bridge: Bridge, position: int, in_possession: bool) -> dict[Any, dict[Any, list[float]]]:
+    return role_stars(role_rows(bridge, position, in_possession))
+
+
+def role_rows(bridge: Bridge, position: int, in_possession: bool) -> list[dict[str, Any]]:
     contexts = [("ctx", f"PositionMask:u:{position}"), ("ctx", f"InPossession:{str(in_possession).lower()}")]
     rows, _ = squad_rows(bridge, ["UniqueId", ROLES], contexts)
-    return role_stars([{"values": raw} for _, raw in rows])
+    return [{"values": raw} for _, raw in rows]
 
 
 def role_stars(rows: list[dict[str, Any]]) -> dict[Any, dict[Any, list[float] | None]]:
