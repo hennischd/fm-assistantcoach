@@ -23,7 +23,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_status() -> dict[str, Any]:
         """Check the connection: game version, platform, and which career (manager, club, date) is loaded.
 
-        bridge is the version of the plugin in the game, cotrainer the version of these tools. If they differ, an update
+        cotrainer is the version of these tools, bridge the one of the plugin in the game. If bridge is not bridge_needed, an update
         was only half installed: tell the user to close the game and repeat the update steps from the README.
         """
         return game.status(bridge)
@@ -44,6 +44,12 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """The user's current tactic: formations, mentality, style, team instructions, and the eleven with position and
         role in and out of possession. Roles and instructions are the game's English keys."""
         return tactics.managed_tactic(bridge)
+
+    @server.tool()
+    def fm_get_player_instructions() -> dict[str, Any]:
+        """The instructions of each of the eleven in and out of possession, beside their role, by the game's English keys.
+        set_by_role: the role brings it, so it can't be changed. They belong to the place: another player there gets the same."""
+        return tactics.player_instructions(bridge)
 
     @server.tool()
     def fm_get_matches(include_friendlies: bool = True) -> dict[str, Any]:

@@ -5,7 +5,7 @@ import asyncio
 import pytest
 from mcp import Client
 
-from cotrainer import __version__, coaching, condition, game, history, lineup, matches, staff, tactics, training, values
+from cotrainer import PLUGIN_VERSION, __version__, coaching, condition, game, history, lineup, matches, staff, tactics, training, values
 from cotrainer.bridge import Bridge, BridgeError
 from cotrainer.server import create_server
 from conftest import row
@@ -62,7 +62,7 @@ def test_status_with_career(fake):
     result = game.status(bridge)
     assert result["career_loaded"] is True
     assert (result["gameVersion"], result["club"], result["game_date"]) == ("27.2.1", "SC", "2026-08-01")
-    assert result["cotrainer"] == __version__
+    assert (result["cotrainer"], result["bridge_needed"]) == (__version__, PLUGIN_VERSION)
 
 
 @pytest.mark.parametrize("answer", [(409, "The source record has no value yet."), (200, row({}, pending=["Club.Name"]))])
@@ -114,7 +114,7 @@ def test_tools_over_mcp(fake):
         "fm_check_workload", "fm_check_patches", "fm_get_search_profiles", "fm_get_rival_player", "fm_get_rival_matches",
         "fm_get_league_performance", "fm_get_cups", "fm_get_competitions", "fm_get_inbox", "fm_get_other_team", "fm_get_season_statistics",
         "fm_get_scouting_results", "fm_get_recruitment_focuses", "fm_recommend_players", "fm_get_opponent_report", "fm_get_goal_analysis",
-        "fm_get_tactic_effectiveness", "fm_get_team_sheet", "fm_suggest_mentoring_groups"}
+        "fm_get_tactic_effectiveness", "fm_get_team_sheet", "fm_get_player_instructions", "fm_suggest_mentoring_groups"}
     assert not result.is_error
 
 

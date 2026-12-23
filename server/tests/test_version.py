@@ -1,16 +1,16 @@
-"""One version for everything: the server, the plugin in the game and the list of changes."""
+"""The version stands in the server, the plugin in the game and the list of changes."""
 
 import re
 from pathlib import Path
 
-from cotrainer import TESTED_GAME, __version__, patches
+from cotrainer import PLUGIN_VERSION, TESTED_GAME, __version__, patches
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_plugin_has_the_same_version():
+def test_plugin_has_the_version_the_page_asks_for():
     plugin = (ROOT / "plugin/CoTrainer.Plugin/Plugin.cs").read_text(encoding="utf-8")
-    assert re.findall(r'string Version = "([^"]+)"', plugin) == [__version__]
+    assert re.findall(r'string Version = "([^"]+)"', plugin) == [PLUGIN_VERSION]
 
 
 def test_changes_are_listed_for_this_version():

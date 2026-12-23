@@ -70,7 +70,7 @@ ONES = {
             "ShotTypeList": [{"DisplayValue": "Platzierter Schuss", "PropertyValue": 8}, {"DisplayValue": "Kopfball", "PropertyValue": 0}]},
         "AssistAnalysisScoring": {"AssistLocations": {"AssistLocationOwnHalf": 1}, "SummaryStrings": ["9 von 14"]}, "ExpectedFormations": FORMATIONS},
     "Team.Tactic": {
-        "CurrentTacticSlot": 0, "TacticSlot1Name": "4-3-3", "FormationName": "4-3-3",
+        "CurrentTacticSlot": 0, "TopThreeRecommendedTacticalStyles": [3, 4], "TacticSlot1Name": "4-3-3", "FormationName": "4-3-3",
         "TacticalEffectivenessForTacticSlot.OverallEffectiveness": percent(58),
         "TacticalEffectivenessForTacticSlot.PlayerAbility": {
             "AdviceForComponent": ADVICE, "CapabilityScore": percent(62), "CapabilityKeyFactor": {"Type": 1}, "Scout": {"$ref": "Person"}},
@@ -112,6 +112,12 @@ def career(fake, monkeypatch, tmp_path):
     def get(q):
         if q.get("each") == ["TeamSelectionIndex:11:20"]:
             return 200, {"items": [{"source": {}, "values": {}, "pending": ["x"]}, {"source": {}, "values": slot}]}
+        if q.get("each") == ["PlayerInstructionGroupID:0:16"]:
+            # Group 8 with the ball is set by the user, group 11 without it by the role.
+            chosen = {8: (3, False)} if "InPossession:true" in q["ctx"] else {8: (3, False), 11: (29, True)}
+            return 200, {"items": [
+                {"source": {}, "values": dict(zip(("SelectedPlayerInstruction", "PlayerInstructionGroupIsLocked"), chosen.get(group, (0, False)), strict=True))}
+                for group in range(17)]}
         if "each" in q:
             return 200, {"items": [{"source": {}, "values": slot}]}
         if "list" in q:
@@ -120,7 +126,11 @@ def career(fake, monkeypatch, tmp_path):
         return 200, {"values": OWN if base and base.startswith("Team.Players[") else ONES[base]}
 
     answers["/get"] = get
-    answers["/enums"] = lambda q: (200, {q["types"][0]: {"BoxToBox": 32}})
+    enums = {
+        "FM.UI.PlayerInstruction": {"PI_NONE": 0, "PI_TAKE_MORE_RISKS": 3, "PI_HIGHER_PRESSING_INTENSITY": 29},
+        "FM.UI.PlayerInstructionGrouping": {"Invalid": -1, "PassingRisk": 8, "TriggerPress": 11, "Marking": 12},
+        "FM.UI.TacticalStyles": {"Invalid": -1, "VerticalTikiTaka": 3, "WingPlay": 4}}
+    answers["/enums"] = lambda q: (200, {q["types"][0]: enums.get(q["types"][0], {"BoxToBox": 32})})
     monkeypatch.setenv("COTRAINER_DATA", str(tmp_path))
     roles = {"in_possession": {"X": {"key": [18, 22], "useful": []}}, "out_of_possession": {"Y": {"key": [18], "useful": []}}}
     (tmp_path / profile.ROLES_FILE).write_text(json.dumps(roles), encoding="utf-8")
@@ -174,6 +184,11 @@ def test_opponent_and_goals(career, monkeypatch):
     monkeypatch.setitem(ONES, "Team.NextFixture", {"HomeTeam.Name": "1. FC Köln"})
     with pytest.raises(BridgeError, match="plays away"):
         opponent.report(bridge)
+    # As soon as the read is on the list, the away team is the opponent at home.
+    monkeypatch.setattr(opponent, "unchecked", lambda params: None)
+    monkeypatch.setattr("cotrainer.bridge.unchecked", lambda params: None)
+    monkeypatch.setitem(ONES, "Team.NextFixture.AwayTeam", {"Name": "TSG Hoffenheim"})
+    assert (opponent.report(bridge)["opponent"], opponent.report(bridge)["venue"]) == ("TSG Hoffenheim", "home")
 
 
 def test_tactic(career):
@@ -183,6 +198,11 @@ def test_tactic(career):
     assert rated["player_ability"] == {"advice_for_component": None, "capability_score": 62}
     assert rated["tactical_understanding"] == {"passing_style": {"match_exposure": 34}}
     assert tactics.bench(bridge)["bench"] == [{"id": 1, "name": "Holder"}]
+    told = tactics.player_instructions(bridge)
+    assert told["players"][0]["in_possession"] == [{"group": "PassingRisk", "instruction": "take_more_risks", "set_by_role": False}]
+    assert told["players"][0]["out_of_possession"] == [{"group": "TriggerPress", "instruction": "higher_pressing_intensity", "set_by_role": True}]
+    assert "unanswered" not in told
+    assert tactics.recommended_styles(bridge) == ["VerticalTikiTaka", "WingPlay"]
 
 
 def test_player_at_a_glance(career):

@@ -482,6 +482,7 @@ async function tacticView() {
       el("div", {},
         later(t("matches.better"), "planning", suggestionList),
         later(t("matches.penalties"), "penalty-takers", (takers) => (takers.order.length ? el("ol", { class: "ranked" }, takers.order.map((name) => el("li", {}, show(name)))) : el("p", {}, t("common.nothing"))), ["planning"]))),
+    later(t("instructions.title"), "instructions", instructed, ["planning", "penalty-takers"]),
   ];
 }
 
@@ -499,6 +500,45 @@ async function matchesView() {
       [...matches.played].reverse().map((match) => [
         t(match.venue === "home" ? "matches.home" : "matches.away", match), dated(match.date), match.friendly ? t("common.friendly") : show(match.competition),
         by(match.goals_for - match.goals_against, score(match)), by(match.xg_for, `${decimal(match.xg_for)} : ${decimal(match.xg_against)}`), by(match.shots_for, `${show(match.shots_for)} : ${show(match.shots_against)}`)])) : el("p", {}, t("matches.none"))),
+  ];
+}
+
+function instructed({ players }) {
+  const told = players.map((player) => ({ player, all: [...player.in_possession, ...player.out_of_possession] })).filter(({ all }) => all.length);
+  const said = (all, byRole) => {
+    const found = all.filter((item) => Boolean(item.set_by_role) === byRole).map((item) => texts.instructions.options[item.instruction] || item.instruction);
+    return by(found.length, found.length ? el("div", { class: "verdict" }, together(found)) : EMPTY);
+  };
+  return [
+    told.some(({ all }) => all.some((item) => !item.set_by_role)) ? null : el("p", {}, t("instructions.none")),
+    told.length ? table([t("common.player"), t("instructions.own"), t("instructions.role")], told.map(({ player, all }) => [
+      by(show(player.name), el("span", { class: "who" }, player.id ? nameLink(player) : EMPTY, el("small", {}, position(player.position_in_possession)))), said(all, false), said(all, true)])) : null,
+    el("p", { class: "soft" }, t("instructions.basis")),
+  ].filter(Boolean);
+}
+
+async function opponentView() {
+  const report = await read("opponent");
+  const points = (texts) => el("ul", {}, texts.map((text) => el("li", {}, text)));
+  const list = (key) => (report[key].length ? card(t(`opponent.${key}`), points(report[key].slice(0, 8)),
+    report[key].length > 8 ? el("details", {}, el("summary", {}, t("opponent.more", { count: report[key].length - 8 })), points(report[key].slice(8))) : null) : null);
+  const used = (phase) => [el("h3", {}, t(`common.${phase}`)), table([t("opponent.formation_head"), t("opponent.minutes"), t("opponent.share"), t("opponent.chances")],
+    report.formations.used[phase].map((line) => [show(line.formation), line.minutes, by(line.share, t("common.percent", { value: decimal(line.share) })), line.chances]))];
+  return [
+    card(t(`opponent.title_${report.venue}`, report),
+      el("p", {}, t("opponent.when", { date: day(report.date), competition: show(report.competition) })),
+      report.assessment ? el("p", {}, report.assessment) : null,
+      report.key_player ? el("p", {}, t("opponent.key_player", { name: report.key_player })) : null,
+      askButton(t("opponent.ask"), t("opponent.question"))),
+    el("div", { class: "grid two" },
+      card(t("opponent.expects"),
+        report.expected_formation ? el("p", {}, t("opponent.formation", { formation: report.expected_formation })) : null,
+        report.expected_style ? el("p", {}, t("opponent.style", { style: report.expected_style })) : null,
+        report.expected_style_means ? el("p", {}, report.expected_style_means) : null,
+        report.expected_approach ? el("p", {}, report.expected_approach) : null),
+      card(t("opponent.used"), ...["in_possession", "out_of_possession"].filter((phase) => report.formations.used[phase].length).flatMap(used))),
+    el("div", { class: "grid two" }, list("weaknesses"), list("strengths")),
+    el("p", { class: "soft" }, report.report_by ? t("opponent.by", { name: report.report_by }) : t("opponent.basis")),
   ];
 }
 
@@ -1496,7 +1536,7 @@ async function mentoringView() {
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, contracts: contractsView, loans: loansView },
-  tactics: { overview: tacticView, matches: matchesView, patches: patchesView },
+  tactics: { overview: tacticView, matches: matchesView, opponent: opponentView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, search: searchView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, staff: staffView },
@@ -1527,10 +1567,10 @@ async function showVersion() {
     el("a", { href: `${REPOSITORY}/blob/HEAD/CHANGELOG.md`, target: "_blank", rel: "noopener noreferrer" }, t("version.own", { version })), ` · ${t("version.tested", { game })}`);
 }
 // After half an update the plugin in the game and this page don't belong together, and answers may be wrong or missing.
-function compareVersions({ bridge, cotrainer }) {
+function compareVersions({ bridge, bridge_needed: needed }) {
   const box = document.getElementById("mismatch");
-  box.hidden = !bridge || !cotrainer || bridge === cotrainer;
-  if (!box.hidden) box.replaceChildren(el("h2", {}, t("version.mismatch")), el("p", {}, t("version.mismatch_help", { plugin: bridge, page: cotrainer })),
+  box.hidden = !bridge || !needed || bridge === needed;
+  if (!box.hidden) box.replaceChildren(el("h2", {}, t("version.mismatch")), el("p", {}, t("version.mismatch_help", { plugin: bridge, needed })),
     el("p", {}, el("a", { href: `${REPOSITORY}#aktualisieren`, target: "_blank", rel: "noopener noreferrer" }, t("version.how"))));
 }
 
