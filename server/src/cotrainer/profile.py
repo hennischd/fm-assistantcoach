@@ -39,7 +39,7 @@ def search_profiles(bridge: Bridge, tactic: dict[str, Any] | None = None, suited
     result: dict[str, Any] = {"profiles": [], "missing_roles": {phase: names for phase, names in missing.items() if names}}
     if not known:
         return result
-    attributes = _attributes(bridge)
+    attributes = squad_attributes(bridge)
     names = {number: name for player in attributes.values() for number, name in player["names"].items()}
     slots = (suited or lineup.suitability(bridge))["slots"]
     for index, (slot, players) in enumerate(zip(tactic["lineup"], slots, strict=True)):
@@ -102,7 +102,7 @@ def _stars(player: dict[str, Any]) -> float | None:
     return None if None in ranges else sum(map(sum, ranges)) / 4
 
 
-def _attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
+def squad_attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
     paths = ["UniqueId", "Name", condition.IS_KEEPER, *condition.ATTRIBUTE_PATHS]
     rows, _ = squad_rows(bridge, paths, condition.ATTRIBUTE_CONTEXTS)
     players = {}

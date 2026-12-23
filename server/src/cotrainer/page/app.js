@@ -565,6 +565,50 @@ async function trainingView() {
   ];
 }
 
+const SESSION_KINDS = {
+  tactical: ["in_possession_shape", "passing_style", "build_up", "chance_creation", "out_of_possession_shape", "line_of_engagement", "pressing_intensity", "pressing_trap"],
+  preparation: ["ball_progression", "final_third", "defensive_block", "defensive_positioning", "corners", "free_kicks", "penalties"],
+  development: ["individual_development", "attacking_ball_work", "defensive_ball_work", "possession_ball_work"],
+  physical: ["rest", "recovery", "light_conditioning", "conditioning"],
+  together: ["team_bonding"],
+};
+const kindOf = (session) => Object.keys(SESSION_KINDS).find((kind) => SESSION_KINDS[kind].includes(session));
+const sessionName = (session) => term("sessions", session);
+const shortDay = (value) => new Date(`${value}T12:00:00`).toLocaleDateString(texts.locale, { day: "numeric", month: "numeric" });
+
+function plannedDay({ date, match, sessions }) {
+  return el("li", {}, el("strong", {}, weekday(date, "short"), " ", el("small", {}, shortDay(date))),
+    match ? el("span", { class: "session match" }, match.opponent || t("plan.assumed"), match.opponent ? el("small", {}, t(`plan.${match.venue}`)) : null)
+      : sessions.map((session) => el("span", { class: `session ${session === "rest" ? "free" : kindOf(session)}` }, sessionName(session))));
+}
+
+function weakArea(area) {
+  const held = area.held_back_by.map((player) => t("plan.lowest", player));
+  return el("li", {}, el("strong", {}, sessionName(area.session)),
+    el("span", { class: `tag ${area.left_out ? "fair" : "low"}` }, area.learned === null ? `Ø ${decimal(area.average)}` : t("plan.learned", { value: area.learned })),
+    el("small", {}, `${t(area.left_out ? "plan.left_out" : "plan.more")}${held.length ? ` ${t("plan.held_back", { players: together(held) })}` : ""}`));
+}
+
+async function trainingPlanView() {
+  const plan = await read("training-plan");
+  const weak = plan.areas.filter((area) => area.weak);
+  return [
+    card(t("plan.title"),
+      el("p", { class: "kinds" }, Object.keys(SESSION_KINDS).map((kind) => el("span", { class: `kind ${kind}` }, t(`plan.${kind}`)))),
+      ...plan.weeks.flatMap((entry) => [
+        el("h3", {}, t("plan.week", { number: entry.number, date: shortDay(entry.starts) }), entry.same_as ? el("small", { class: "soft" }, ` ${t("plan.same", { number: entry.same_as })}`) : null),
+        el("div", { class: "scroll" }, el("ol", { class: "week plan" }, entry.days.map(plannedDay))),
+        entry.match_assumed ? el("p", { class: "soft" }, t("plan.no_fixture")) : null,
+      ]),
+      el("p", { class: "soft" }, t("plan.by_hand"))),
+    card(t("plan.why"),
+      weak.length ? el("ul", { class: "people" }, weak.map(weakArea)) : el("p", {}, t("plan.no_weakness")),
+      el("p", {}, t(`plan.${plan.style}`), " ", t(plan.pressing ? "plan.pressing" : "plan.no_pressing")),
+      plan.low_stamina ? el("p", {}, t("plan.unfit", { value: decimal(plan.stamina) })) : null,
+      el("p", { class: "soft" }, t(plan.basis === "learned" ? "plan.basis_learned" : "plan.basis"))),
+  ];
+}
+
 async function individualView() {
   const training = await read("training");
   const rated = [...training.players].sort((a, b) => (a.training_rating ?? 99) - (b.training_rating ?? 99));
@@ -1446,7 +1490,7 @@ const MENU = {
   squad: { overview: squadView, contracts: contractsView, loans: loansView },
   tactics: { overview: tacticView, matches: matchesView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, search: searchView, hiring: hiringView },
-  training: { overview: trainingView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
+  training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, staff: staffView },
 };
 const address = (menu, screen) => (screen === "overview" ? `#${menu}` : `#${menu}/${screen}`);
