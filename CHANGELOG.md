@@ -11,6 +11,10 @@ Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README
   gescoutete Spieler und die deiner Liga in genau den Rollen, die der Platz hat, auf Wunsch nur in deinem Transferbudget.
 - Auf Wunsch sucht er dafür auch weltweit mit der Spielersuche des Spiels. Achtung: Dein Filter in der Spielersuche geht dabei
   verloren. Die Seite warnt davor, und ohne dein Häkchen bleibt der Filter, wie er ist. Während eines Spiels geht es nicht.
+- Fehlen dem Co-Trainer die wichtigen Attribute einer Rolle, sagt die Seite das jetzt, statt niemanden zu finden.
+
+Bekannter Mangel: Bei einer neuen Installation fehlen diese Attribute noch für alle Rollen. Spieler anderer Vereine kann der
+Co-Trainer dann nicht bewerten, die Suche nach besseren Spielern und die Suchprofile bleiben leer. Das behebt die nächste Version.
 
 ## 1.5.0 (23.12.2026)
 
