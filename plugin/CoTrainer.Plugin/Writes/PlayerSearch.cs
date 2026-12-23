@@ -10,7 +10,7 @@ namespace CoTrainer.Plugin.Writes;
 // does. It takes one position and nothing else from the caller, so no request can make it send any other event.
 //
 // Searching stores the filter's rules, clears it, asks for the position and starts the search. Restoring puts the stored
-// rules back.
+// rules back, and the quick filters as they were.
 internal static class PlayerSearch
 {
     private const string SearchPath = "HumanPersonSearch";
@@ -24,6 +24,12 @@ internal static class PlayerSearch
     // The game's flags: a player whose best position it is (or one of them), and one the scouts know well.
     private const uint NaturalPosition = 1;
     private const int WellKnown = 8192;
+
+    // Every quick filter of the search: transfer-listed, listed for loan, out of contract and so on.
+    private static readonly int[] QuickFilters = [1, 2, 4, 8, 16, 128, 256, 512, 1024, 2048, 4096, WellKnown, 16384];
+
+    // Those that were on before the first search since the last restore.
+    private static HashSet<int>? _before;
 
     // GK, SW, DR, DL, DC, WBR, WBL, DM, MR, ML, MC, AMR, AML, AMC, ST: a position is one bit.
     private const int Positions = 15;
@@ -45,6 +51,7 @@ internal static class PlayerSearch
 
         try
         {
+            _before ??= await QuickFiltersOnAsync(timeout);
             await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterStoreFilter, null, timeout);
 
             try
@@ -56,19 +63,15 @@ internal static class PlayerSearch
                 // With true the filter counts as it now stands, and the search runs.
                 await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterRestoreFilter, () => TypedValue.Create(true), timeout);
 
-                // Last, because sent right after the reset it could be cleared with the rest. Each event flips it.
-                if (await IsWellKnownOnAsync(timeout) != wellKnown)
-                {
-                    await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterToggleQuickFilter, () => TypedValue.Create(WellKnown), timeout);
-                }
+                // Last, because sent right after the reset they could be cleared with the rest.
+                var on = await SetQuickFiltersAsync(wellKnown ? [WellKnown] : [], timeout);
+                return Json.Serialize(new Dictionary<string, object?> { ["position"] = positionMask, ["quickFilters"] = on });
             }
             catch
             {
-                await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterRestoreFilter, () => TypedValue.Create(false), timeout);
+                await PutBackAsync(timeout);
                 throw;
             }
-
-            return Json.Serialize(new Dictionary<string, object?> { ["position"] = positionMask, ["wellKnown"] = await IsWellKnownOnAsync(timeout) });
         }
         finally
         {
@@ -82,8 +85,12 @@ internal static class PlayerSearch
 
         try
         {
-            await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterRestoreFilter, () => TypedValue.Create(false), timeout);
-            return Json.Serialize(new Dictionary<string, object?> { ["restored"] = true });
+            if (_before is null)
+            {
+                throw new ArgumentException("There is no search to restore the filter after.");
+            }
+
+            return Json.Serialize(new Dictionary<string, object?> { ["restored"] = true, ["quickFilters"] = await PutBackAsync(timeout) });
         }
         finally
         {
@@ -91,15 +98,40 @@ internal static class PlayerSearch
         }
     }
 
-    private static async Task<bool> IsWellKnownOnAsync(TimeSpan timeout)
+    private static async Task<List<int>> PutBackAsync(TimeSpan timeout)
     {
-        var binding = await MainThreadDispatcher.RunAcrossFramesAsync(
-            () => PropertyRequest.Start(Human(), [QuickFilterPath], Contexts(new ContextLiteral(QuickFilterContext, WellKnown))),
-            request => request.IsComplete,
-            request => request.FinishWithCaptures()[0],
+        await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterRestoreFilter, () => TypedValue.Create(false), timeout);
+        var on = await SetQuickFiltersAsync(_before ?? [], timeout);
+        _before = null;
+        return on;
+    }
+
+    // Flips those that differ and gives back which are on then.
+    private static async Task<List<int>> SetQuickFiltersAsync(HashSet<int> wanted, TimeSpan timeout)
+    {
+        var on = await QuickFiltersOnAsync(timeout);
+
+        foreach (var flag in QuickFilters.Where(flag => on.Contains(flag) != wanted.Contains(flag)))
+        {
+            await SendAsync(SearchPath, InteropEventIDs.EventFmxFilterToggleQuickFilter, () => TypedValue.Create(flag), timeout);
+        }
+
+        return (await QuickFiltersOnAsync(timeout)).OrderBy(flag => flag).ToList();
+    }
+
+    private static async Task<HashSet<int>> QuickFiltersOnAsync(TimeSpan timeout)
+    {
+        var requests = await MainThreadDispatcher.RunAcrossFramesAsync(
+            () => PropertyRequest.StartAll(
+                QuickFilters.Select(flag => (Human()!, (IReadOnlyList<RequestContext>)Contexts(new ContextLiteral(QuickFilterContext, flag)))).ToList(),
+                [QuickFilterPath]),
+            all => all.All(request => request.IsComplete),
+            all => all.Select(request => request.FinishWithCaptures()[0]).ToList(),
             timeout);
 
-        return binding.Value as bool? ?? throw new InvalidOperationException("The game didn't say which quick filters are on.");
+        return requests.All(answer => answer.Value is bool)
+            ? QuickFilters.Where((_, i) => requests[i].Value is true).ToHashSet()
+            : throw new InvalidOperationException("The game didn't say which quick filters are on.");
     }
 
     // Binds the record, sends the event to it and keeps it bound for a moment.
