@@ -210,7 +210,7 @@ def test_no_context_twice():
 def test_searching_the_world(fake, monkeypatch):
     bridge = career(fake, WageBudget=1, WagesData={}, TransferBudget=100, PlayerInterestTypeString="Transfer")
     _, answers, requests = fake
-    single, totals = answers["/get"], iter([24, 203, 203])
+    single, looks = answers["/get"], iter([(24, "D (C)"), (24, "ST (C)"), (24, "ST (C)"), (203, "D (C)"), (203, "D (C)")])
     level = {"ActualValue": 2, "MaxValue": 5, "Text": "Minimale Kenntnisse"}
     monkeypatch.setattr(ratings.scouting.time, "sleep", lambda _: None)
     monkeypatch.setattr(ratings, "_own", lambda _: {
@@ -228,8 +228,10 @@ def test_searching_the_world(fake, monkeypatch):
         if "list" not in q:
             return single(q)
         assert (q["list"], q["ctx"][0]) == (["HumanPersonSearch.PersonList"], "Type:1")
-        if q["take"] == ["1"]:
-            return 200, {"total": next(totals), "items": []}
+        if q["props"] == ["UniqueId,PositionCombinedString"]:
+            # The strikers are the last search, which stays for a while.
+            total, played = next(looks)
+            return 200, {"total": total, "items": [{"values": {"UniqueId": 1, "PositionCombinedString": played}}]}
         first = 100 + int(q["skip"][0])
         return 200, {"total": 203, "items": [person(number) for number in range(first, min(first + 200, 303))]}
 
@@ -237,6 +239,7 @@ def test_searching_the_world(fake, monkeypatch):
     answers["/player-search"] = lambda q: (200, {"position": 16})
     found = ratings.rate_search(bridge, "DC")
     assert [query for path, query in requests if path == "/player-search"] == [{"position": ["16"]}]
+    assert next(looks, None) is None
     # Neither staff nor the user's own players.
     assert (found["found"], found["interest"], len(found["players"])) == (203, ["Transfer"], 201)
     by_id = {one["id"]: one for one in found["players"]}

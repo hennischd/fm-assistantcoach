@@ -1120,6 +1120,7 @@
     "world": "Worldwide search",
     "everywhere": "Search the whole world, too",
     "warning": "Careful: this deletes the filter you have set in FM's player search. It can't be brought back.",
+    "filter_maybe_gone": "Your filter in FM's player search may have been lost. Best check there.",
     "filter_gone": "Your filter in FM's player search is gone. Only the position searched for is set there now.",
     "searched": {"one": "The worldwide search found {count} player.", "other": "The worldwide search found {count} players."},
     "interest": "FM is set to: {setting}. That's why other players don't show up.",

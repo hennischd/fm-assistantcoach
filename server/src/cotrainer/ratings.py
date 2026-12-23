@@ -10,10 +10,9 @@ from . import club, condition, history, lineup, planning, player, profile, scout
 from .bridge import Bridge, BridgeError
 from .game import squad, squad_rows, status
 from .matches import number
+from .scouting import POSITIONS
 
 PHASES = {"in_possession": True, "out_of_possession": False}
-# The sweeper is left out, the game doesn't use that position any more.
-POSITIONS = {"GK": 0, "DR": 2, "DL": 3, "DC": 4, "WBR": 5, "WBL": 6, "DM": 7, "MR": 8, "ML": 9, "MC": 10, "AMR": 11, "AML": 12, "AMC": 13, "ST": 14}
 WEIGHTS = {"attributes": 50, "stars": 25, "performance": 15, "training": 10}
 # A key attribute counts as much as this many useful ones.
 _KEY = 2
@@ -193,7 +192,7 @@ def rate_search(bridge: Bridge, position: str) -> dict[str, Any]:
         raise ValueError(f"position is one of {', '.join(POSITIONS)}")
     own = _own(bridge)
     roles = {(role["phase"], role["position"], role["role"]): role for role in own["roles"]}
-    search = scouting.searched(bridge, 1 << POSITIONS[position])
+    search = scouting.searched(bridge, position)
     prices = _budget(bridge, search["players"])
     return _compared(own, search["players"], roles, None) | prices | {"found": search["found"], "interest": search["interest"]}
 

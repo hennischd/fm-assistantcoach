@@ -11,6 +11,8 @@ from .game import open_properties
 from .league import TEAMS
 
 PLAYERS = "ScoutingCentreActions.Players"
+# The game's bit for each position. The sweeper is left out, the game doesn't use that position any more.
+POSITIONS = {"GK": 0, "DR": 2, "DL": 3, "DC": 4, "WBR": 5, "WBL": 6, "DM": 7, "MR": 8, "ML": 9, "MC": 10, "AMR": 11, "AML": 12, "AMC": 13, "ST": 14}
 _SEARCH, _PAGE = "HumanPersonSearch.PersonList", 200
 # The game fills the list in steps, and the first look may still show the last search. It took two seconds when tried.
 _WAIT, _TRIES = 2, 12
@@ -156,18 +158,20 @@ def league_players(bridge: Bridge) -> list[dict[str, Any]]:
     return _league(bridge, _budget(bridge))
 
 
-def searched(bridge: Bridge, position: int) -> dict[str, Any]:
-    """Whom the game's player search finds for a position (the game's bit), all over the world. Replaces the filter the user
+def searched(bridge: Bridge, position: str) -> dict[str, Any]:
+    """Whom the game's player search finds for a position such as "DC", all over the world. Replaces the filter the user
     had set there. How interested a player has to be is a setting of the search that stays, so it's given back too."""
-    bridge.search_players(position)
+    bridge.search_players(1 << POSITIONS[position])
     source = [("root", "Human"), ("list", _SEARCH), ("contexts", True), ("ctx", "Type:1")]
     total = None
     for _ in range(_TRIES):
         time.sleep(_WAIT)
-        now = bridge.get("/get", [*source, ("skip", 0), ("take", 1), ("props", "UniqueId")])["total"]
-        if now == total:
+        page = bridge.get("/get", [*source, ("skip", 0), ("take", _PAGE), ("props", "UniqueId,PositionCombinedString")])
+        shown = [values.positions(row["values"].get("PositionCombinedString")) for row in page["items"]]
+        # Anybody who doesn't play there is left over from the last search.
+        if page["total"] == total and all(position in played for played in shown if played):
             break
-        total = now
+        total = page["total"]
     else:
         raise BridgeError(f"The player search isn't complete yet, it lists {total} players. Wait a moment and try again.")
     own, budget = _own_club(bridge), _budget(bridge)

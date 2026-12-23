@@ -415,8 +415,10 @@ async function replacements(slot, world, tell) {
     tell(t("replace.loading", { source: t(source) }));
     try { results.push([await (name ? read(name) : everywhere(slot)), source]); } catch (error) { failed.push(el("p", { class: "soft" }, `${t(source)}: ${t("common.unreadable", { error: error.message })}`)); }
   }
-  if (!results.length) return failed;
   const searched = results.find(([, source]) => source === "replace.world")?.[0];
+  // Whether a search that failed got as far as the filter isn't known here.
+  if (world && !searched) failed.push(el("p", {}, t("replace.filter_maybe_gone")));
+  if (!results.length) return failed;
   const seen = new Set();
   const rated = results.flatMap(([found, source]) => betterAt(slot, found, source)).filter(({ player }) => !seen.has(player.id) && seen.add(player.id));
   rated.sort((a, b) => (b.better ?? 0) - (a.better ?? 0) || b.index - a.index);
@@ -462,17 +464,15 @@ async function replacementCard() {
   const label = (slot) => `${position(slot.position_in_possession)}${slot.name ? `, ${t("planning.search_now", { player: slot.name })}` : ""}`;
   const select = options(el("select", { "aria-label": t("replace.place") }), places.map((slot, i) => [String(i), label(slot)]), "0");
   const result = el("div", {});
-  // Off until asked for, because it costs the user the filter in the game.
-  let wanted = null;
-  try { wanted = localStorage.getItem("search the world"); } catch { /* stays off */ }
-  const world = el("input", { type: "checkbox", ...(wanted === "yes" ? { checked: "" } : {}), onchange: () => {
-    try { localStorage.setItem("search the world", world.checked ? "yes" : "no"); } catch { /* lasts until the page closes */ }
-  } });
+  // Asked for anew for every search, because each one costs the user the filter in the game.
+  const world = el("input", { type: "checkbox" });
   const start = el("button", { type: "button", class: "strong", onclick: async () => {
     start.disabled = true;
+    const wide = world.checked;
+    world.checked = false;
     const slot = places[Number(select.value)];
     try {
-      const found = await replacements(slot, world.checked, (text) => result.replaceChildren(el("p", { class: "soft" }, text)));
+      const found = await replacements(slot, wide, (text) => result.replaceChildren(el("p", { class: "soft" }, text)));
       result.replaceChildren(el("h3", {}, t("replace.found", { place: label(slot) })), ...found);
     } finally { start.disabled = false; }
   } }, t("replace.start"));

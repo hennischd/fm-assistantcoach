@@ -1120,6 +1120,7 @@
     "world": "Weltweite Suche",
     "everywhere": "Auch weltweit suchen",
     "warning": "Achtung: Das löscht den Filter, den du in FM bei der Spielersuche eingestellt hast. Er lässt sich nicht wiederherstellen.",
+    "filter_maybe_gone": "Dein Filter bei der Spielersuche in FM ist dabei vielleicht verloren gegangen. Sieh am besten dort nach.",
     "filter_gone": "Dein Filter bei der Spielersuche in FM ist weg. Dort steht jetzt nur noch die gesuchte Position.",
     "searched": {"one": "Die weltweite Suche hat {count} Spieler gefunden.", "other": "Die weltweite Suche hat {count} Spieler gefunden."},
     "interest": "In FM ist dabei eingestellt: {setting}. Andere Spieler tauchen deshalb nicht auf.",
