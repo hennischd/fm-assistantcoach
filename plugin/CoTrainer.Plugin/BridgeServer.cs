@@ -5,20 +5,23 @@ using System.Text;
 using BepInEx.Logging;
 using CoTrainer.Plugin.Data;
 using CoTrainer.Plugin.Inspection;
+using CoTrainer.Plugin.Writes;
 
 namespace CoTrainer.Plugin;
 
-// The bridge's HTTP side: GET only, localhost only, read only. The query language of /get follows MCPFM's, so its
+// The bridge's HTTP side, localhost only. It reads, except for one thing: setting the filter of the game's player search. The query language of /get follows MCPFM's, so its
 // findings about the game's property paths carry over.
 internal sealed class BridgeServer(int port, CheckedReads? checkedReads, ManualLogSource log) : IDisposable
 {
     public const int DefaultPort = 5127;
+    private const string OwnHeader = "X-CoTrainer";
 
     private const string Help =
-        "FM CoTrainer bridge (read only). Endpoints: /status, /squad?props=, /get?root=Human&props=A,B.C with optional "
+        "FM CoTrainer bridge. Endpoints: /status, /squad?props=, /get?root=Human&props=A,B.C with optional "
         + "base=, list=, itemAs=, index=, skip=, take=, each=Name:from:to, ctx=Name:value, ref=Name:path, refList=Name:path, "
         + "contexts=true, debug=true, timeoutMs=; /catalog?set=property|reference|context&filter=, "
-        + "/schema?type=person|team|club|...&filter=, /enums?types=, /names?ids=. Only reads on the checked list are answered.";
+        + "/schema?type=person|team|club|...&filter=, /enums?types=, /names?ids=. Only reads on the checked list are answered. "
+        + "POST with the header X-CoTrainer: true: /player-search?position=<bit>&known=true, /player-search/restore.";
 
     // Data requests wait a few frames per step for the game to answer.
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(75);
@@ -89,12 +92,16 @@ internal sealed class BridgeServer(int port, CheckedReads? checkedReads, ManualL
 
         try
         {
-            if (request.HttpMethod != "GET")
+            var path = request.Url!.AbsolutePath;
+            var searches = path.StartsWith("/player-search", StringComparison.Ordinal);
+
+            // A web page open in the browser can't send this header to localhost, so it can't set the search either.
+            if (searches ? request.HttpMethod != "POST" || request.Headers[OwnHeader] != "true" : request.HttpMethod != "GET")
             {
-                return Reply.Text(405, "The bridge only reads: use GET.");
+                return Reply.Text(405, $"Use GET to read. Only the player search takes POST, with the header {OwnHeader}: true.");
             }
 
-            if (Route(request.Url!.AbsolutePath, request.QueryString) is not { } route)
+            if (Route(path, request.QueryString) is not { } route)
             {
                 return Reply.Text(404, Help);
             }
@@ -132,6 +139,9 @@ internal sealed class BridgeServer(int port, CheckedReads? checkedReads, ManualL
         "/status" => OnMainThread(() => Json.Serialize(GameStatus.Describe())),
         "/squad" => () => DataQueries.RunAsync(Checked(SquadQuery(query)), AnswerTimeout(query), query["debug"] == "true"),
         "/get" => () => DataQueries.RunAsync(Checked(GetQuery(query)), AnswerTimeout(query), query["debug"] == "true"),
+        "/player-search" => () => PlayerSearch.SearchAsync(
+            (uint)(OptionalInt(query["position"]) ?? 0), query["known"] == "true", AnswerTimeout(query)),
+        "/player-search/restore" => () => PlayerSearch.RestoreAsync(AnswerTimeout(query)),
         "/catalog" => OnMainThread(() => Json.Serialize(IdentifierCatalog.Describe(query["set"], query["filter"]))),
         "/schema" => OnMainThread(() => PropertySchema.Describe(query["type"] ?? "person", query["filter"])),
         "/enums" => OnMainThread(() => Json.Serialize(EnumCatalog.Describe(query["types"]))),

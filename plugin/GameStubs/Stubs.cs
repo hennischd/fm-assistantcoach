@@ -161,6 +161,11 @@ namespace SI.Core
         public Number m_value;
     }
 
+    public static class GameSubsystems
+    {
+        public static List<Il2CppSystem.Object> s_subsystems => throw new NotSupportedException();
+    }
+
     public class Record(IntPtr pointer) : Dictionary<uint, TypedValue>(pointer);
 }
 
@@ -270,6 +275,17 @@ namespace FM.GamePlugin
     public struct GameDate
     {
         public static Il2CppSystem.DateTime ToDateTime(GameDate date) => throw new NotSupportedException();
+    }
+
+    public enum InteropEventIDs : uint
+    {
+        EventFmxFilterStoreFilter, EventFmxFilterRestoreFilter, EventFmxResetFilter, EventFmxFilterToggleQuickFilter,
+        EventFmxSelectFilterEnabled, EventFmxSelectFilterCompareFlag, EventFmxSelectFilterValue
+    }
+
+    public class GameInteropSubsystem(IntPtr pointer) : Il2CppSystem.Object(pointer)
+    {
+        public void SendEvent(uint id, SI.Interop.InteropReference target, SI.Core.TypedValue data) => throw new NotSupportedException();
     }
 }
 

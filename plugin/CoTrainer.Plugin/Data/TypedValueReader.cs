@@ -70,6 +70,12 @@ internal static class TypedValueReader
         return value is null ? null : ContentOf(value)?.TryCast<TypedValueList>();
     }
 
+    // The game record a value refers to, or null if it holds something else.
+    public static InteropReference? AsReference(TypedValue? value)
+    {
+        return value is null ? null : ContentOf(value)?.TryCast<InteropReference>();
+    }
+
     private static Il2CppObject? ContentOf(TypedValue value)
     {
         var reference = value.TryCast<ReferenceTypedValue>();

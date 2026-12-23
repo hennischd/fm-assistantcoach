@@ -4,8 +4,8 @@ using CoTrainer.Plugin.Data;
 
 namespace CoTrainer.Plugin;
 
-// Entry point: BepInEx loads this into Football Manager 27, on macOS and Windows alike. It only answers questions
-// about the loaded career on localhost. Nothing here changes the game or its files.
+// Entry point: BepInEx loads this into Football Manager 27, on macOS and Windows alike. It answers questions
+// about the loaded career on localhost. All it changes is the filter of the game's player search (Writes/PlayerSearch.cs).
 [BepInPlugin(Id, Name, Version)]
 public sealed class Plugin : BasePlugin
 {
