@@ -3,11 +3,11 @@
 Ein eigener Co-Trainer für Football Manager 27. Er liest die laufende Karriere über die Datenschicht, aus der das Spiel seine
 Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Nebel des Spiels auch hier.
 
-**Stand: Prototyp.** Der Kader lässt sich so aus dem laufenden Spiel lesen, geprüft mit FM 27.2.1 auf dem Mac.
+Geprüft mit FM 27.2.1 auf dem Mac. Welche Version was gebracht hat, steht in den [Änderungen](CHANGELOG.md).
 
 | | macOS (Apple Silicon) | Windows |
 |---|---|---|
-| Plugin | liest den Kader in FM 27.2.1 | im Spiel ungetestet, kein Testgerät vorhanden |
+| Plugin | geprüft im Spiel mit FM 27.2.1 | im Spiel ungetestet, kein Testgerät vorhanden |
 | Server | automatische Tests | automatische Tests |
 
 **[Zur Installation für Mac und Windows](#installation)**
@@ -254,6 +254,8 @@ Spieldaten, die sie dafür liest, gehen an Anthropic oder OpenAI.
 
 ### Aktualisieren
 
+Welche Version bei dir läuft, steht unten auf der Seite. Nenn sie bitte, wenn du einen Fehler meldest.
+
 - **Nach einem Spielupdate:** Spiel einmal bis zum Hauptmenü starten, beenden und das Plugin neu bauen (letzter Befehl der
   Installation).
 - **Neue Fassung des Co-Trainers:** Spiel und Co-Trainer beenden, dann die Befehle zum Herunterladen und Bauen aus deiner
@@ -305,6 +307,17 @@ cd server && uv run pytest                                   # Server gegen eine
 
 Die Platzhalter in `plugin/GameStubs` beweisen nur, dass der Code in sich stimmt. Ob das Spiel die Funktionen wirklich so
 anbietet, zeigt erst ein Bau gegen die echten Dateien, die BepInEx beim ersten Spielstart erzeugt. Diese stammen aus dem Spiel und gehören nicht ins Repo.
+
+### Versionen
+
+Die Version hat drei Zahlen, zum Beispiel 1.2.3: Neue Funktionen erhöhen die mittlere, reine Fehlerbehebungen die letzte. Die
+erste steigt, wenn Nutzer nach dem Update etwas umstellen müssen. Weil die Installation immer den neuesten Stand lädt, bringt
+jeder Pull Request, von dem Nutzer etwas merken, seine Version gleich mit:
+
+1. Neue Version in `server/src/cotrainer/__init__.py` und `plugin/CoTrainer.Plugin/Plugin.cs` eintragen. Ist eine neue FM-Version
+   im Spiel geprüft, dort auch `TESTED_GAME` ändern.
+2. In `CHANGELOG.md` oben einen Abschnitt für die Version ergänzen. Ein Test prüft, dass alle drei Stellen übereinstimmen.
+3. Nach dem Mergen auf GitHub ein Release `v1.2.3` mit diesem Abschnitt als Text anlegen.
 
 ## Lizenz
 

@@ -1517,6 +1517,24 @@ function drawMenu({ menu, screen }) {
   document.getElementById("submenu").replaceChildren(el("strong", {}, t(`nav.${menu}`)), screens(menu, screen));
 }
 
+// Which version runs here. Known without the game, so it stands there even when nothing else does.
+const REPOSITORY = "https://github.com/hennischd/fm-assistantcoach";
+const own = fetch("/api/version").then((response) => (response.ok ? response.json() : {})).catch(() => ({}));
+async function showVersion() {
+  const { version, tested_game: game } = await own;
+  if (!version) return;
+  document.getElementById("version").replaceChildren(
+    el("a", { href: `${REPOSITORY}/blob/HEAD/CHANGELOG.md`, target: "_blank", rel: "noopener noreferrer" }, t("version.own", { version })), ` · ${t("version.tested", { game })}`);
+}
+// After half an update the plugin in the game and this page don't belong together, and answers may be wrong or missing.
+function compareVersions({ bridge, cotrainer }) {
+  const box = document.getElementById("mismatch");
+  box.hidden = !bridge || !cotrainer || bridge === cotrainer;
+  if (!box.hidden) box.replaceChildren(el("h2", {}, t("version.mismatch")), el("p", {}, t("version.mismatch_help", { plugin: bridge, page: cotrainer })),
+    el("p", {}, el("a", { href: `${REPOSITORY}#aktualisieren`, target: "_blank", rel: "noopener noreferrer" }, t("version.how"))));
+}
+
+const state = (status) => `${status.club} ${status.game_date} ${status.warning} ${status.bridge}`;
 let drawing = 0;
 async function draw() {
   const mine = ++drawing;
@@ -1528,7 +1546,8 @@ async function draw() {
   try {
     const status = await read("status");
     if (mine === drawing) connect(status.career_loaded ? [status.club, day(status.game_date)] : [t("connection.no_career")]);
-    shown = `${status.club} ${status.game_date} ${status.warning}`;
+    if (mine === drawing) compareVersions(status);
+    shown = state(status);
     if (status.warning) {
       answers = new Map();
       content = wrongTeam(status);
@@ -1611,7 +1630,7 @@ document.addEventListener("visibilitychange", async () => {
   const during = drawing;
   answers.delete("status");
   const status = await read("status").catch(() => ({}));
-  const now = `${status.club} ${status.game_date} ${status.warning}`;
+  const now = state(status);
   if (during !== drawing || now === shown) return;
   answers = new Map([["status", Promise.resolve(status)]]);
   if (!status.club) answers.delete("status");
@@ -1646,6 +1665,7 @@ async function speak(language) {
   label();
   for (const node of document.querySelectorAll("[data-t-label]")) node.setAttribute("aria-label", t(node.dataset.tLabel));
   connect([t("connection.connecting")]);
+  showVersion();
   find.placeholder = t("nav.find");
   await draw();
 }

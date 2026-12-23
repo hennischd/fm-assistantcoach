@@ -65,6 +65,13 @@
     "again": "Neu lesen",
     "nothing": "Dazu zeigt das Spiel gerade nichts."
   },
+  "version": {
+    "own": "Version {version}",
+    "tested": "geprüft mit FM {game}",
+    "mismatch": "Plugin und Seite passen nicht zusammen",
+    "mismatch_help": "Das Plugin im Spiel hat Version {plugin}, diese Seite Version {page}. Wahrscheinlich ist ein Update nur halb angekommen, deshalb können Werte fehlen oder falsch sein. Beende das Spiel und den Co-Trainer und führ die Befehle zum Aktualisieren noch einmal aus.",
+    "how": "So aktualisierst du den Co-Trainer"
+  },
   "connection": {
     "connecting": "Verbinde …",
     "none": "Nicht verbunden",

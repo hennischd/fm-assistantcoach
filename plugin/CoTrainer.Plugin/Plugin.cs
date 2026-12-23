@@ -11,7 +11,8 @@ public sealed class Plugin : BasePlugin
 {
     public const string Id = "fm.cotrainer.bridge";
     public const string Name = "FM CoTrainer Bridge";
-    public const string Version = "0.1.0";
+    // The same as __version__ in server/src/cotrainer/__init__.py. The page warns when they differ.
+    public const string Version = "1.0.0";
 
     private BridgeServer? _server;
 

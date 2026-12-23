@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from . import (
-    club, coaching, condition, game, history, league, matches, mentoring, patches, planning, player, profile, schedule, scouting, staff,
+    TESTED_GAME, __version__, club, coaching, condition, game, history, league, matches, mentoring, patches, planning, player, profile, schedule, scouting, staff,
     tactics, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
@@ -133,6 +133,8 @@ class _Handler(BaseHTTPRequestHandler):
             if ai not in ASSISTANTS:
                 return self._json(400, {"error": "Unknown AI"})
             return self._json(200, {"messages": self.server.chat.messages(ai)})
+        if url.path == "/api/version":  # known without the game
+            return self._json(200, {"version": __version__, "tested_game": TESTED_GAME})
         if url.path == "/api/setup":
             return self._json(200, _setup())
         if url.path in _READS:
