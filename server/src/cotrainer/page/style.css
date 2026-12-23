@@ -197,7 +197,10 @@ main.wide { padding-top: 14px; padding-bottom: 24px; }
 
 .who { display: grid; min-width: 9em; }
 .who small, .place small { font-weight: 400; }
-.verdict { min-width: 16em; white-space: normal; }
+.verdict { min-width: 12em; white-space: normal; }
+/* Tables below each other whose columns should line up. */
+.same table { min-width: 860px; table-layout: fixed; }
+.same td, .same th { white-space: normal; }
 .verdict summary { cursor: pointer; }
 .verdict li.good::marker { color: var(--good); }
 .verdict li.low::marker { color: var(--low); }
