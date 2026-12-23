@@ -3,11 +3,12 @@
 What goes in is what the game shows the manager: the attributes it marks for the role, its stars for the role, the match
 ratings and the training rating. How much each of them counts is our own guide value, not the game's."""
 
+import time
 from typing import Any
 
 from . import condition, history, lineup, planning, player, profile, scouting, tactics, training, values
 from .bridge import Bridge, BridgeError
-from .game import squad, squad_rows
+from .game import squad, squad_rows, status
 from .matches import number
 
 PHASES = {"in_possession": True, "out_of_possession": False}
@@ -18,6 +19,12 @@ WEIGHTS = {"attributes": 50, "stars": 25, "performance": 15, "training": 10}
 _KEY = 2
 # With this many minutes a season's match rating counts in full, with fewer in proportion.
 _FULL_MINUTES = 900
+# What a match or training rating of 7.0 stands for. Better ones lift the index, worse ones lower it.
+_SOLID = 60
+# How long the squad's ratings serve as what others are compared with, in seconds.
+_RECENT = 600
+# So many players without a match rating for the season before are enough to know that the game has none.
+_ASKED = 3
 _RATING = "PlayerTraining.TrainingRating"
 _FORM = "LastFiveMatchesForm.LastFiveMatchesRating"
 _NOW, _LATER = "CoachCurrentAbilityStarRange", "CoachPotentialAbilityStarRange"
@@ -32,6 +39,8 @@ _PER_90 = {
     "clean_sheets": "CleanSheets", "goals_prevented": "ExpectedGoalsPrevented",
 }
 _FIRST = [("root", "Human"), ("list", "Team.Players"), ("contexts", True)]
+_recent: dict[str, Any] = {}
+_seasons: dict[Any, dict[str, Any] | None] = {}
 
 
 def rate_squad(bridge: Bridge) -> dict[str, Any]:
@@ -56,6 +65,12 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
     per_90 = _newer(lambda: _per_90(bridge, _FIRST), {}, unread, "per_90")
     earlier = _newer(lambda: _last_season(bridge, list(seasons)), {}, unread, "last_season")
 
+    # Some of the squad belong to another team, where the game keeps their stars and training.
+    others = [one["id"] for one in everyone if one["id"] not in profiles]
+    for shown in _newer(lambda: _from_other_teams(bridge, set(others)), [], unread, "youth") if others else []:
+        profiles[shown.get("UniqueId")] = shown
+        trained[shown.get("UniqueId")] = shown.get(_RATING)
+
     players = []
     for one in everyone:
         season, shown, state = seasons.get(one["id"], {}), profiles.get(one["id"], {}), states[one["id"]]
@@ -69,7 +84,7 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
             **{field: one[field] for field in ("id", "name", "age", "positions", "first_team_squad")},
             **{field: state[field] for field in ("available", "injured", "loaned_out", "borrowed")},
             "stars": lineup.middle(shown.get(_NOW)), "potential_stars": lineup.middle(shown.get(_LATER)),
-            "performance": rest["performance"],
+            "performance": None if rest["performance"] is None else round(rest["performance"]),
             "training_rating": round(trained[one["id"]], 1) if trained.get(one["id"]) and not state["loaned_out"] else None,
             "last_five_average": values.rating(shown.get(_FORM)),
             **{field: season.get(field) for field in _NUMBERS},
@@ -80,11 +95,44 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
             "attributes": known["values"],
             "roles": _rated(one["id"], known["values"], roles, stars, rest, weights),
         })
-    return {
+    result = {
         "unread": unread,
         **{f"formation_{phase}": tactic[f"formation_{phase}"] for phase in PHASES}, "tactic": tactic["name"], "lineup": tactic["lineup"], "weights": WEIGHTS,
         "roles": list(roles.values()), "attribute_names": _names(attributes), "players": players,
         "roles_without_attributes": sorted({role["role"] for role in roles.values() if not role["key"]})}
+    _recent.update(bridge=bridge, career=_career(bridge), at=time.monotonic(), squad=result)
+    return result
+
+
+def _own(bridge: Bridge) -> dict[str, Any]:
+    """The squad to compare others with. Reading it takes the game a while, so what was read a moment ago will do."""
+    if _recent.get("bridge") is bridge and time.monotonic() - _recent["at"] < _RECENT and _recent["career"] == _career(bridge):
+        return _recent["squad"]
+    return rate_squad(bridge)
+
+
+def _career(bridge: Bridge) -> tuple[Any, ...]:
+    now = status(bridge)
+    return tuple(now.get(field) for field in ("manager", "club", "game_date"))
+
+
+def _from_other_teams(bridge: Bridge, wanted: set[Any]) -> list[dict[str, Any]]:
+    found: dict[Any, dict[str, Any]] = {}
+    for _, source in _other_teams(bridge):
+        if found.keys() >= wanted:
+            break
+        rows = bridge.get("/get", [*source, ("props", f"UniqueId,{_NOW},{_LATER},{_RATING}")])["items"]
+        found |= {row["values"].get("UniqueId"): row["values"] for row in rows if row["values"].get("UniqueId") in wanted}
+    return list(found.values())
+
+
+def _other_teams(bridge: Bridge) -> list[tuple[str, list[tuple[str, Any]]]]:
+    """The club's teams besides the user's own: a short name, and where their players are."""
+    own = bridge.get("/get", [("root", "Human"), ("contexts", True), ("props", "Team.Name,Club.Name")])["values"]
+    teams = bridge.get("/get", [("root", "Human"), ("list", "Club.Teams"), ("contexts", True), ("props", "Name,UniqueId")])["items"]
+    names = [row["values"].get("Name") or "" for row in teams]
+    return [(name.removeprefix(own.get("Club.Name") or "").strip() or name, [("root", "Human"), ("list", f"Club.Teams[{index}].Players"), ("contexts", True)])
+            for index, name in enumerate(names) if name != own.get("Team.Name")]
 
 
 def rate_youth(bridge: Bridge) -> dict[str, Any]:
@@ -95,15 +143,10 @@ def rate_youth(bridge: Bridge) -> dict[str, Any]:
 
 def _youth(bridge: Bridge) -> dict[str, Any]:
     marks = profile.role_marks()
-    own = bridge.get("/get", [("root", "Human"), ("contexts", True), ("props", "Team.Name,Club.Name")])["values"]
     known = {raw.get("UniqueId") for _, raw in squad_rows(bridge, ["UniqueId"])[0]}
-    teams = bridge.get("/get", [("root", "Human"), ("list", "Club.Teams"), ("contexts", True), ("props", "Name,UniqueId")])["items"]
     everyone: dict[Any, dict[str, Any]] = {}
     roles: dict[Any, dict[str, Any]] = {}
-    for index, team in enumerate(row["values"].get("Name") or "" for row in teams):
-        if team == own.get("Team.Name"):
-            continue
-        source = [("root", "Human"), ("list", f"Club.Teams[{index}].Players"), ("contexts", True)]
+    for team, source in _other_teams(bridge):
         rows = [row["values"] for row in bridge.get("/get", [*source, *condition.ATTRIBUTE_CONTEXTS, ("props", ",".join([
             "UniqueId", "Name", "Age", "PositionCombinedString", _NOW, _LATER, _RATING, condition.IS_KEEPER, *condition.ATTRIBUTE_PATHS]))])["items"]]
         rows = [raw for raw in rows if raw.get("UniqueId") not in known and raw.get("UniqueId") not in everyone]
@@ -115,7 +158,7 @@ def _youth(bridge: Bridge) -> dict[str, Any]:
             shown = _attributes(raw)
             everyone[raw.get("UniqueId")] = {
                 "id": raw.get("UniqueId"), "name": raw.get("Name"), "age": raw.get("Age"), "positions": raw.get("PositionCombinedString"),
-                "team": team.removeprefix(own.get("Club.Name") or "").strip() or team, "first_team_squad": False,
+                "team": team, "first_team_squad": False,
                 "stars": lineup.middle(raw.get(_NOW)), "potential_stars": lineup.middle(raw.get(_LATER)),
                 "training_rating": round(raw[_RATING], 1) if raw.get(_RATING) else None,
                 "rising": shown["rising"], "falling": shown["falling"], "attributes": shown["values"],
@@ -125,7 +168,7 @@ def _youth(bridge: Bridge) -> dict[str, Any]:
 
 def rate_scouted(bridge: Bridge) -> dict[str, Any]:
     """The scouts' players against the best of the user's own for the same role, by the attributes and stars both have."""
-    own, marks = rate_squad(bridge), profile.role_marks()
+    own, marks = _own(bridge), profile.role_marks()
     source = [("root", "Human"), ("list", scouting.PLAYERS), ("contexts", True)]
     players = scouting.known_players(bridge)
     roles, stars = _role_stars(bridge, _positions([one["positions"] for one in players]), marks, source)
@@ -136,7 +179,7 @@ def rate_scouted(bridge: Bridge) -> dict[str, Any]:
 
 def rate_league(bridge: Bridge) -> dict[str, Any]:
     """The same for the other clubs of the league. The game shows no stars for their roles, so only attributes count."""
-    own = rate_squad(bridge)
+    own = _own(bridge)
     roles = {(role["phase"], role["position"], role["role"]): role for role in own["roles"]}
     return _compared(own, scouting.league_players(bridge), roles, None)
 
@@ -187,28 +230,31 @@ def _rated(
     player_id: Any, attributes: dict[int, Any], roles: dict[Any, dict[str, Any]], stars: dict[Any, Any] | None, rest: dict[str, float | None],
     weights: dict[str, float], positions: set[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Every role the player can play. Where the game gives stars it says so itself, otherwise the positions do."""
+    """Every role the player can play. Where the game gives stars it says so itself, otherwise the positions do.
+    Attributes and stars place a player. Match and training ratings only say how it goes at the player's own level, so they move
+    the index by how far they are from a solid one and can't lift a youth player just for being there."""
     result = []
     for key, role in roles.items():
         shown = None if stars is None else stars[key].get(player_id)
         if shown is None and (stars is not None or role["position"] not in (positions or ())):
             continue
         parts = {"attributes": _fit(attributes, role), "stars": shown and sum(shown) * 10}
-        base = _mix(parts, WEIGHTS)
+        base = _mix(parts)
         if base is None:
             continue
+        index = base + sum((value - _SOLID) * weights[name] / 100 for name, value in rest.items() if value is not None)
         result.append({
-            "phase": role["phase"], "position": role["position"], "role": role["role"], "index": round(_mix(parts | rest, weights)),
+            "phase": role["phase"], "position": role["position"], "role": role["role"], "index": round(max(0, min(100, index))),
             "base": round(base), "attributes": None if parts["attributes"] is None else round(parts["attributes"]),
             "stars": shown and sum(shown) / 2})
     return result
 
 
-def _mix(parts: dict[str, float | None], weights: dict[str, float]) -> float | None:
+def _mix(parts: dict[str, float | None]) -> float | None:
     """What isn't known counts neither for nor against a player: the rest is shared out anew."""
-    known = {name: value for name, value in parts.items() if value is not None and weights[name]}
-    whole = sum(weights[name] for name in known)
-    return sum(value * weights[name] for name, value in known.items()) / whole if whole else None
+    known = {name: value for name, value in parts.items() if value is not None}
+    whole = sum(WEIGHTS[name] for name in known)
+    return sum(value * WEIGHTS[name] for name, value in known.items()) / whole if whole else None
 
 
 def _fit(attributes: dict[int, Any], role: dict[str, Any]) -> float | None:
@@ -223,12 +269,12 @@ def _fit(attributes: dict[int, Any], role: dict[str, Any]) -> float | None:
 
 def _performance(rating: float | None) -> float | None:
     """A match rating of 7.0 is a solid season and stands for 60, like an attribute of 12."""
-    return None if not rating else max(0, min(100, 60 + (rating - 7) * 40))
+    return None if not rating else max(0, min(100, _SOLID + (rating - 7) * 40))
 
 
 def _training(rating: float | None) -> float | None:
     """A training rating of 7.0 stands for 60 as well."""
-    return None if not rating else max(0, min(100, 60 + (rating - 7) * 20))
+    return None if not rating else max(0, min(100, _SOLID + (rating - 7) * 20))
 
 
 def _role_stars(bridge: Bridge, places: set[str], marks: dict[str, Any], source: list[tuple[str, Any]]) -> tuple[dict[Any, dict[str, Any]], dict[Any, dict[Any, Any]]]:
@@ -288,21 +334,34 @@ def _amount(value: Any) -> float | None:
 
 
 def _last_season(bridge: Bridge, players: list[Any]) -> dict[Any, dict[str, Any]]:
-    """Match rating and appearances in the season before, over all clubs of a player."""
+    """Match rating and appearances in the season before, over all clubs of a player. The game takes a second per player, so
+    what is over is asked for once. It has no ratings for the time before a career began."""
     today = str(bridge.get("/get", [("root", "game"), ("contexts", True), ("props", "CurrentGameDate")])["values"].get("CurrentGameDate"))
     year = int(today[:4]) - (today[5:7] < "07")
-    result = {}
+    career = _career(bridge)[:2]
+    silent = 0
     for player_id in players:
+        key = (*career, year, player_id)
+        if key in _seasons:
+            continue
+        if silent >= _ASKED:
+            break
         rows = [row["values"] for row in bridge.get("/get", [
             ("root", "Human"), ("list", f"Team.Players[UniqueId={player_id}].CareerStatsPerSeason"), ("contexts", True),
             ("props", "SeasonYear,Appearances,AverageRating")])["items"]]
+        _seasons[key] = None
         # Leagues that play from spring to autumn may name a single year.
-        rated = [(rating, games) for raw in rows if raw.get("SeasonYear") in (f"{year - 1}"[2:] + "-" + f"{year}"[2:], str(year - 1))
-                 if (rating := _amount(raw.get("AverageRating"))) and (games := player.count(raw.get("Appearances")))]
+        seasons = (f"{year - 1}"[2:] + "-" + f"{year}"[2:], str(year - 1))
+        played = [(_amount(raw.get("AverageRating")), games) for raw in rows
+                  if raw.get("SeasonYear") in seasons and (games := player.count(raw.get("Appearances")))]
+        rated = [(rating, games) for rating, games in played if rating]
         if rated:
             games = sum(count for _, count in rated)
-            result[player_id] = {"average_rating": values.rating(sum(rating * count for rating, count in rated) / games), "appearances": games}
-    return result
+            _seasons[key] = {"average_rating": values.rating(sum(rating * count for rating, count in rated) / games), "appearances": games}
+            silent = 0
+        elif played:
+            silent += 1
+    return {player_id: found for player_id in players if (found := _seasons.get((*career, year, player_id)))}
 
 
 def _positions(shown: list[str | None]) -> set[str]:

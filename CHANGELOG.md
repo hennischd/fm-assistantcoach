@@ -14,6 +14,14 @@ Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README
 - Kaderplanung > Rollenvergleich: gescoutete Spieler und Spieler deiner Liga gegen deinen Besten in derselben Rolle.
 - Pfeile für die Entwicklung seit Saisonbeginn, sobald zwei Spieltage gespeichert sind.
 
+## 1.1.0 (23.12.2026)
+
+Ein neues Plugin ist dafür nicht nötig.
+
+- Taktiken > Spielstile: welche Spielstile zu deiner Startelf passen, mit Stärken, Lücken und kurzer Anleitung. Daneben stehen
+  die Stile, die das Spiel selbst empfiehlt.
+- Schwachstellen deiner Taktik: welcher Bereich abfällt, an welchen Spielern es liegt und was hilft.
+
 ## 1.0.0 (23.12.2026)
 
 Die erste nummerierte Version, geprüft mit FM 27.2.1 auf dem Mac. Unter Windows noch nicht im Spiel getestet.
@@ -22,7 +30,7 @@ Die erste nummerierte Version, geprüft mit FM 27.2.1 auf dem Mac. Unter Windows
 
 - Spieleranweisungen je Spieler, getrennt nach eigenen und durch die Rolle vorgegebenen.
 - Seite „Nächster Gegner“ mit dem Scoutbericht, bisher vor Auswärtsspielen.
-- Die Seite zeigt unten ihre Version und die FM-Version, mit der sie geprüft ist.
+- Die Seite hat einen Footer. Er nennt ihre Version und die FM-Version, mit der sie geprüft ist.
 - Die Seite warnt, wenn das Plugin im Spiel und sie selbst nicht zusammenpassen, zum Beispiel nach einem halben Update.
 
 **Das kann der Co-Trainer**

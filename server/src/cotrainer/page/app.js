@@ -486,6 +486,52 @@ async function tacticView() {
   ];
 }
 
+const styleName = (style) => t(`styles.names.${style}`);
+
+function styleFits({ styles, current, recommended_by_game: advised }) {
+  const known = styles.filter((entry) => entry.average !== null);
+  if (!known.length) return el("p", {}, t("styles.unknown"));
+  const better = known.filter((entry) => entry.clearly_better);
+  const valued = (items) => el("span", {}, together(items.map((item) => t("styles.value", { name: skill(item), value: item.average }))) || EMPTY);
+  return [
+    el("p", { class: "hint" }, !current ? t("styles.unclear", { style: styleName(known[0].style) })
+      : better.length ? t("styles.others", { style: styleName(current), styles: together(better.map((entry) => styleName(entry.style))) })
+        : t("styles.fits", { style: styleName(current) })),
+    advised.length ? el("p", {}, t("styles.game", { styles: together(advised.map((style) => term("styles", "game_names")[style] || style)) })) : null,
+    table([t("styles.style"), t("styles.average"), t("styles.strong"), t("styles.gaps")], known.map((entry) => [
+      by(styleName(entry.style), el("span", { class: "who" }, styleName(entry.style),
+        entry.style === current ? el("small", {}, t("styles.now")) : entry.clearly_better ? el("small", { class: "good" }, t("styles.better")) : null)),
+      by(entry.average, el("b", {}, decimal(entry.average))), valued(entry.strengths), valued(entry.gaps)])),
+    el("h3", {}, t("styles.how")),
+    ...known.map((entry) => el("details", { class: "verdict" }, el("summary", {}, styleName(entry.style)),
+      el("p", {}, t(`styles.ways.${entry.style}`), " ", t("styles.fits_least", { players: together(entry.fits_least.map((player) => t("styles.value", { name: player.name, value: player.average }))) })))),
+    el("p", { class: "soft" }, t("styles.basis")),
+  ].filter(Boolean);
+}
+
+function weakSpot(area) {
+  return el("li", {}, el("strong", {}, sessionName(area.session)), el("span", { class: `tag ${area.hardly_used ? "fair" : "low"}` }, `Ø ${decimal(area.average)}`),
+    ...area.held_back_by.map((player) => el("small", {}, nameLink(player), ", ", t("styles.held_back", { value: player.value, position: position(player.position), attribute: skill({ name: player.attribute, attribute_id: player.attribute_id }) }),
+      player.better_role ? ` ${t("styles.role", { role: player.better_role.role, stars: player.better_role.stars, now: player.better_role.stars_now, phase: t(`common.${area.phase}`) })}` : null)),
+    el("small", {}, [area.learned === null ? null : t("styles.learned", { value: area.learned }), area.hardly_used ? t("styles.hardly_used") : null].filter(Boolean).join(" ")));
+}
+
+async function stylesView() {
+  const found = await read("styles");
+  const { areas } = found;
+  return [
+    card(t("styles.title"), ...[styleFits(found)].flat()),
+    card(t("styles.weak"),
+      areas.length ? el("ul", { class: "people" }, areas.map(weakSpot)) : el("p", {}, t("styles.no_weak")),
+      areas.length ? el("h3", {}, t("styles.help")) : null,
+      areas.length ? el("ul", {},
+        el("li", {}, el("a", { href: "#training/plan" }, t("styles.train", { session: sessionName(areas[0].session) }))),
+        el("li", {}, el("a", { href: "#tactics" }, t("styles.line_up"))),
+        el("li", {}, el("a", { href: "#recruitment/search" }, t("styles.sign")))) : null,
+      el("p", { class: "soft" }, t("styles.weak_basis"))),
+  ];
+}
+
 async function matchesView() {
   const matches = await read("matches");
   const counted = matches.played.filter((match) => !match.friendly);
@@ -521,7 +567,7 @@ async function opponentView() {
   const report = await read("opponent");
   const points = (texts) => el("ul", {}, texts.map((text) => el("li", {}, text)));
   const list = (key) => (report[key].length ? card(t(`opponent.${key}`), points(report[key].slice(0, 8)),
-    report[key].length > 8 ? el("details", {}, el("summary", {}, t("opponent.more", { count: report[key].length - 8 })), points(report[key].slice(8))) : null) : null);
+    report[key].length > 8 ? el("details", { class: "verdict" }, el("summary", {}, t("opponent.more", { count: report[key].length - 8 })), points(report[key].slice(8))) : null) : null);
   const used = (phase) => [el("h3", {}, t(`common.${phase}`)), table([t("opponent.formation_head"), t("opponent.minutes"), t("opponent.share"), t("opponent.chances")],
     report.formations.used[phase].map((line) => [show(line.formation), line.minutes, by(line.share, t("common.percent", { value: decimal(line.share) })), line.chances]))];
   return [
@@ -811,7 +857,7 @@ function recommended({ places, missing_roles: missing }) {
 
 function scoutedPlayers({ players, scouted_players: count }) {
   if (!players.length) return el("p", {}, t("common.nothing"));
-  const verdict = ({ pros, cons }) => (pros.length || cons.length ? el("details", {}, el("summary", {}, t("scouting.pros_cons", { pros: pros.length, cons: cons.length })),
+  const verdict = ({ pros, cons }) => (pros.length || cons.length ? el("details", { class: "verdict" }, el("summary", {}, t("scouting.pros_cons", { pros: pros.length, cons: cons.length })),
     el("ul", { class: "verdict" }, pros.map((text) => el("li", { class: "good" }, firstLine(text))), cons.map((text) => el("li", { class: "low" }, firstLine(text))))) : null);
   return [
     count ? el("p", {}, t("scouting.count", { count: players.length, all: count })) : null,
@@ -1536,7 +1582,7 @@ async function mentoringView() {
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, roles: rolesView, contracts: contractsView, loans: loansView },
-  tactics: { overview: tacticView, eleven: elevenView, matches: matchesView, opponent: opponentView, patches: patchesView },
+  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, opponent: opponentView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, outside: outsideView, search: searchView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, staff: staffView },
@@ -1562,9 +1608,9 @@ const REPOSITORY = "https://github.com/hennischd/fm-assistantcoach";
 const own = fetch("/api/version").then((response) => (response.ok ? response.json() : {})).catch(() => ({}));
 async function showVersion() {
   const { version, tested_game: game } = await own;
-  if (!version) return;
-  document.getElementById("version").replaceChildren(
-    el("a", { href: `${REPOSITORY}/blob/HEAD/CHANGELOG.md`, target: "_blank", rel: "noopener noreferrer" }, t("version.own", { version })), ` · ${t("version.tested", { game })}`);
+  const link = (text, path = "") => el("a", { href: REPOSITORY + path, target: "_blank", rel: "noopener noreferrer" }, text);
+  document.getElementById("about").replaceChildren(el("span", {}, t("version.by", { name: "Hennisch" })), link("GitHub"), link(t("version.license"), "/blob/HEAD/LICENSE"),
+    ...(version ? [el("span", { class: "end" }, t("version.tested", { game })), link(t("version.own", { version }), "/blob/HEAD/CHANGELOG.md")] : []));
 }
 // After half an update the plugin in the game and this page don't belong together, and answers may be wrong or missing.
 function compareVersions({ bridge, bridge_needed: needed }) {

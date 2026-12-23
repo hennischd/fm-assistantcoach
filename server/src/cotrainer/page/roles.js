@@ -125,6 +125,13 @@ function youthSwitch(redraw) {
   return el("label", { class: "check" }, input, t("roles.youth"), note);
 }
 
+// Every role is a question of its own to the game, so say why it takes longer than elsewhere.
+function rated() {
+  const note = view.querySelector(".loading");
+  if (note) note.textContent = t("roles.loading");
+  return read("ratings");
+}
+
 async function withYouth(data) {
   if (!picked.youth) return data;
   const youth = await read("ratings-youth");
@@ -133,7 +140,7 @@ async function withYouth(data) {
 }
 
 async function rolesView() {
-  const squad = await read("ratings");
+  const squad = await rated();
   const chosen = [];
   const [filter, list, duel, notes] = [el("div", {}), el("div", {}), el("div", {}), el("div", { class: "notes" })];
   let data = squad;
@@ -169,7 +176,8 @@ async function rolesView() {
     const pair = chosen.map((id) => data.players.find((player) => player.id === id)).filter(Boolean);
     duel.replaceChildren(...(pair.length === 2 ? [versus(...pair, roles, data.attribute_names, "index", () => { chosen.length = 0; draw(); })] : pair.length ? [el("p", { class: "hint" }, t("roles.one_more", { player: pair[0].name }))] : []));
     const since = data.players.map((player) => player.development?.this_season?.since).filter(Boolean).sort()[0];
-    notes.replaceChildren(...[unknownRoles(data), missingFigures(data), el("p", { class: "soft" }, since ? t("roles.since", { since: day(since) }) : t("roles.no_development")), el("p", { class: "soft" }, t("roles.basis", data.weights))].filter(Boolean));
+    notes.replaceChildren(...[unknownRoles(data), missingFigures(data), el("p", { class: "soft" }, since ? t("roles.since", { since: day(since) }) : t("roles.no_development")),
+      !data.unread.includes("last_season") && data.players.every((player) => !player.last_season) ? el("p", { class: "soft" }, t("roles.no_last_season")) : null, el("p", { class: "soft" }, t("roles.basis"))].filter(Boolean));
   };
   const redraw = async () => {
     data = await withYouth(squad);
@@ -210,7 +218,7 @@ function seat(players, count, worth) {
 }
 
 async function elevenView() {
-  const squad = await read("ratings");
+  const squad = await rated();
   const PHASES = ["in_possession", "out_of_possession"];
   // Remembered per formation, because another one has other places.
   const store = `eleven ${squad.formation_in_possession} ${squad.formation_out_of_possession}`;
@@ -321,7 +329,7 @@ function outsiders(found) {
       [t("player.club"), (player) => player.club || t("coaching.free")],
       [t("roles.role"), (player) => roleCell(best.get(player), roles)],
       [t("roles.index"), (player) => by(best.get(player).index, points(best.get(player).index))],
-      [t("roles.own_best"), (player) => { const mine = best.get(player).own_best; return by(mine ? mine.name : null, mine ? el("span", {}, nameLink(mine), ` ${mine.index}`) : t("roles.no_own")); }],
+      [t("roles.own_best"), (player) => { const mine = best.get(player).own_best; return by(mine ? mine.name : null, mine ? el("span", { class: "who" }, el("span", {}, nameLink(mine), ` ${mine.index}`), own.get(mine.id).injured ? el("small", { class: "low" }, t("common.injured")) : null) : t("roles.no_own")); }],
       [t("roles.difference"), (player) => difference(best.get(player).difference)],
       [t("roles.stars"), starPair, true],
       [t("roles.attributes"), (player) => by(best.get(player).attributes, show(best.get(player).attributes))],

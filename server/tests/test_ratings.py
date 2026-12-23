@@ -58,10 +58,14 @@ def test_what_is_unknown_is_left_out():
     [plain] = ratings._rated(7, attributes, roles, stars, {"performance": None, "training": None}, ratings.WEIGHTS)
     assert (plain["attributes"], plain["stars"], plain["index"], plain["base"]) == (60, 3.5, 63, 63)
     [full] = ratings._rated(7, attributes, roles, stars, {"performance": 100, "training": 0}, ratings.WEIGHTS)
-    assert (full["index"], full["base"]) == (62, 63)
+    assert (full["index"], full["base"]) == (63, 63)
     # Hardly any minutes: the match rating hardly counts.
     [fresh] = ratings._rated(7, attributes, roles, stars, {"performance": 100, "training": 0}, ratings.WEIGHTS | {"performance": 0})
-    assert fresh["index"] == 56
+    assert fresh["index"] == 57
+    # A solid 7.0 in training lifts nobody, however low the player stands.
+    weak, solid = {"k": {7: [1.0, 1.0]}}, {"performance": ratings._performance(7.0), "training": ratings._training(7.0)}
+    [young] = ratings._rated(7, {1: 8, 2: 8, 3: 8}, roles, weak, solid, ratings.WEIGHTS)
+    assert young["index"] == young["base"] == 33
     # No stars at a position: the game says that the player can't play there.
     assert ratings._rated(8, attributes, roles, stars, {}, ratings.WEIGHTS) == []
 
@@ -111,10 +115,12 @@ def test_an_older_plugin_only_costs_the_new_figures():
 
 def test_per_90_and_last_season(fake):
     bridge, answers, _ = fake
+    asked = []
 
     def get(q):
-        if q.get("root") == ["game"]:
-            return 200, {"source": {}, "values": {"CurrentGameDate": "2026-08-22T00:00:00"}}
+        if "list" not in q:
+            return 200, {"source": {}, "values": {"Name": "M", "Club.Name": "C", "Team.Name": "C", "CurrentGameDate": "2026-08-22T00:00:00"}}
+        asked.append(q["list"][0])
         if "CareerStatsPerSeason" in q["list"][0]:
             rows = [("26-27", 1, 9.0), ("25-26", 10, 7.0), ("25-26", "30", 6.0), ("25-26", "-", 0), ("24-25", 5, 8.0)]
             return 200, {"items": [{"source": {}, "values": {"SeasonYear": y, "Appearances": a, "AverageRating": r}} for y, a, r in rows]}
@@ -122,10 +128,60 @@ def test_per_90_and_last_season(fake):
             {"source": {}, "values": {"UniqueId": 1, "Minutes": {"PropertyValue": 90.0}, "GoalsPer90": {"PropertyValue": 0.5, "Count": 1}}},
             {"source": {}, "values": {"UniqueId": 2, "Minutes": {"PropertyValue": 0}, "GoalsPer90": {"PropertyValue": 0.0}}}]}
 
-    answers["/get"] = get
+    answers["/get"], answers["/status"] = get, lambda q: (200, {})
+    ratings._seasons.clear()
     found = ratings._per_90(bridge, ratings._FIRST, ["Minutes"])
     assert found[1]["per_90"] == {"goals": 0.5} and found[2]["per_90"] == {}
     assert ratings._last_season(bridge, [1]) == {1: {"average_rating": 6.25, "appearances": 40}}
+    # A season that is over isn't asked for twice.
+    count = len(asked)
+    assert ratings._last_season(bridge, [1]) and len(asked) == count
+
+
+def test_stops_asking_for_a_season_without_ratings(fake):
+    bridge = career(fake)
+    _, answers, _ = fake
+    single, asked = answers["/get"], []
+
+    def get(q):
+        if "list" not in q:
+            return single(q)
+        asked.append(q["list"][0])
+        return 200, {"items": [{"source": {}, "values": {"SeasonYear": "25-26", "Appearances": 34, "AverageRating": None}}]}
+
+    answers["/get"] = get
+    ratings._seasons.clear()
+    assert ratings._last_season(bridge, list(range(30))) == {} and len(asked) == ratings._ASKED
+
+
+def test_compares_with_what_was_just_read(fake, monkeypatch):
+    bridge = career(fake)
+    fresh = {"players": ["fresh"]}
+    monkeypatch.setattr(ratings, "rate_squad", lambda bridge: fresh)
+    monkeypatch.setattr(ratings, "_recent", {"bridge": bridge, "career": ("M", "C", "2026-08-22"), "at": ratings.time.monotonic(), "squad": "kept"})
+    assert ratings._own(bridge) == "kept"
+    career(fake, CurrentGameDate="2026-08-23")
+    assert ratings._own(bridge) is fresh
+
+
+def test_finds_the_squads_players_in_other_teams(fake):
+    bridge = career(fake)
+    _, answers, _ = fake
+    single, asked = answers["/get"], []
+
+    def get(q):
+        if "list" not in q:
+            return single(q)
+        asked.append(q["list"][0])
+        if q["list"] == ["Club.Teams"]:
+            return 200, {"items": [{"source": {}, "values": {"Name": name}} for name in ("C", "C U19", "C II")]}
+        return 200, {"items": [{"source": {}, "values": {"UniqueId": player_id}} for player_id in (5, 6)]}
+
+    answers["/get"] = get
+    assert [raw["UniqueId"] for raw in ratings._from_other_teams(bridge, {5})] == [5]
+    # Never the user's own team, and no further once everybody is found.
+    assert asked == ["Club.Teams", "Club.Teams[1].Players"]
+    assert [name for name, _ in ratings._other_teams(bridge)] == ["U19", "II"]
 
 
 def test_every_read_is_on_the_list():

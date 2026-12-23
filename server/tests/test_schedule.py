@@ -55,7 +55,7 @@ def test_same_rhythm_repeats_every_other_week(plan):
 def test_the_weakest_area_comes_up_most(plan):
     result = plan()
     assert result["areas"][0]["session"] == "in_possession_shape" and result["areas"][0]["weak"]
-    assert result["areas"][0]["held_back_by"][0] == {"id": 1, "name": "P1", "attribute": "A33", "value": 8}
+    assert result["areas"][0]["held_back_by"][0] == {"id": 1, "name": "P1", "attribute_id": 33, "attribute": "A33", "value": 8}
     for week in result["weeks"]:
         given = [session for day in sessions(week) for session in day if session in schedule.AREAS]
         assert given.count("in_possession_shape") == max(map(given.count, given)) >= 2

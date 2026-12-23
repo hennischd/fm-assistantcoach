@@ -23,7 +23,7 @@ INSTRUCTIONS = {
     "defensive_transition": "DefensiveTransition",
 }
 _SLOTS = [path for number in (1, 2, 3) for path in (f"TacticSlot{number}Name", f"TacticSlot{number}Valid")]
-_SLOT_PLAYER = "PlayerFromTeamSelectionIndex"
+SLOT_PLAYER = "PlayerFromTeamSelectionIndex"
 _EFFECT = "TacticalEffectivenessForTacticSlot"
 _EFFECTS = {
     "player_ability": "PlayerAbility", "player_buy_in": "PlayerBuyIn", "tactical_understanding": "TacticalUnderstanding",
@@ -43,8 +43,8 @@ def managed_tactic(bridge: Bridge) -> dict[str, Any]:
     lineup = []
     for with_ball, without_ball in zip(phases[True][1], phases[False][1], strict=True):
         lineup.append({
-            "id": with_ball.get(f"{_SLOT_PLAYER}.UniqueId"),
-            "name": with_ball.get(f"{_SLOT_PLAYER}.Name"),
+            "id": with_ball.get(f"{SLOT_PLAYER}.UniqueId"),
+            "name": with_ball.get(f"{SLOT_PLAYER}.Name"),
             "position_in_possession": values.position(with_ball.get("PositionValue")),
             "role_in_possession": values.role(bridge, with_ball.get("RoleValue"), True),
             "position_out_of_possession": values.position(without_ball.get("PositionValue")),
@@ -92,8 +92,8 @@ def player_instructions(bridge: Bridge) -> dict[str, Any]:
                         "group": groups.get(number), "instruction": options.get(chosen, f"unknown ({chosen})"),
                         "set_by_role": row["values"].get("PlayerInstructionGroupIsLocked")})
         players.append({
-            "id": with_ball.get(f"{_SLOT_PLAYER}.UniqueId"),
-            "name": with_ball.get(f"{_SLOT_PLAYER}.Name"),
+            "id": with_ball.get(f"{SLOT_PLAYER}.UniqueId"),
+            "name": with_ball.get(f"{SLOT_PLAYER}.Name"),
             "position_in_possession": values.position(with_ball.get("PositionValue")),
             "role_in_possession": values.role(bridge, with_ball.get("RoleValue"), True),
             "position_out_of_possession": values.position(without_ball.get("PositionValue")),
@@ -132,10 +132,10 @@ def bench(bridge: Bridge) -> dict[str, Any]:
     """The eleven and who sits on the bench, in the game's order."""
     eleven = phase(bridge, True)[1]
     seats = bridge.get("/get", [*_TACTIC, ("each", "TeamSelectionIndex:11:20"), (
-        "props", f"{_SLOT_PLAYER}.UniqueId,{_SLOT_PLAYER}.Name")])["items"]
+        "props", f"{SLOT_PLAYER}.UniqueId,{SLOT_PLAYER}.Name")])["items"]
 
     def person(raw: dict[str, Any]) -> dict[str, Any]:
-        return {"id": raw.get(f"{_SLOT_PLAYER}.UniqueId"), "name": raw.get(f"{_SLOT_PLAYER}.Name")}
+        return {"id": raw.get(f"{SLOT_PLAYER}.UniqueId"), "name": raw.get(f"{SLOT_PLAYER}.Name")}
 
     return {
         "eleven": [person(raw) | {"position": values.position(raw.get("PositionValue"))} for raw in eleven],
@@ -177,6 +177,6 @@ def phase(bridge: Bridge, in_possession: bool) -> tuple[str | None, list[dict[st
     """The formation and the raw values of its eleven places."""
     params = [*_TACTIC, ("ctx", f"InPossession:{str(in_possession).lower()}")]
     formation = bridge.get("/get", [*params, ("props", "FormationName")])["values"].get("FormationName")
-    paths = [f"{_SLOT_PLAYER}.UniqueId", f"{_SLOT_PLAYER}.Name", "PositionValue", "RoleValue"]
+    paths = [f"{SLOT_PLAYER}.UniqueId", f"{SLOT_PLAYER}.Name", "PositionValue", "RoleValue"]
     slots = bridge.get("/get", [*params, ("each", "TeamSelectionIndex:0:10"), ("props", ",".join(paths))])
     return formation, [item["values"] for item in slots["items"]]

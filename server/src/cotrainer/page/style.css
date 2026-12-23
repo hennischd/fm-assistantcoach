@@ -37,7 +37,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: var(--ground); color: var(--ink); font: 400 15px/1.4 var(--text); }
+body { display: flex; flex-direction: column; margin: 0; min-height: 100vh; background: var(--ground); color: var(--ink); font: 400 15px/1.4 var(--text); }
 .wide { width: 100%; max-width: 1640px; margin: 0 auto; padding: 0 20px; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 h1, h2, .brand { font-family: var(--display); font-weight: 700; line-height: 1.1; text-wrap: balance; }
@@ -114,8 +114,13 @@ input[type="search"], select { display: block; max-width: 340px; margin: 4px 0 1
 
 main.wide { padding-top: 14px; padding-bottom: 24px; }
 #mismatch { border-color: var(--fair); }
-#version { padding-bottom: 14px; color: var(--soft); font-size: 12px; }
-#version a { font-weight: 500; }
+/* At the end of the page, and at the bottom of the window when the page is shorter. */
+footer { margin-top: auto; background: var(--head); color: var(--on-head); font-size: 12px; }
+#about { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; min-height: 36px; padding-block: 6px; }
+#about > * { opacity: .78; }
+#about a { font-weight: 500; text-decoration: none; }
+#about a:hover { opacity: 1; text-decoration: underline; }
+#about .end { margin-left: auto; }
 .hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; padding: 2px 0 12px; }
 .hero h1 { margin: 0; }
 .hero p { margin: 0; font-size: 17px; }
