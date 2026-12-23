@@ -5,7 +5,6 @@ import json
 import pytest
 
 from cotrainer import club, condition, league, opponent, player, profile, scouting, tactics
-from cotrainer.bridge import BridgeError
 from cotrainer.values import positions
 
 STARS = {"MinValue": 16, "MaxValue": 16, "IsScoutsOpinion": False}
@@ -182,11 +181,7 @@ def test_opponent_and_goals(career, monkeypatch):
         "assists_from": {"own_half": 1}, "assist_types": {}, "findings": ["9 von 14"]}
     assert found["formations"]["used"]["in_possession"][0]["minutes_per_chance"] == 53
     monkeypatch.setitem(ONES, "Team.NextFixture", {"HomeTeam.Name": "1. FC Köln"})
-    with pytest.raises(BridgeError, match="plays away"):
-        opponent.report(bridge)
-    # As soon as the read is on the list, the away team is the opponent at home.
-    monkeypatch.setattr(opponent, "unchecked", lambda params: None)
-    monkeypatch.setattr("cotrainer.bridge.unchecked", lambda params: None)
+    # At home the away team is the opponent.
     monkeypatch.setitem(ONES, "Team.NextFixture.AwayTeam", {"Name": "TSG Hoffenheim"})
     assert (opponent.report(bridge)["opponent"], opponent.report(bridge)["venue"]) == ("TSG Hoffenheim", "home")
 

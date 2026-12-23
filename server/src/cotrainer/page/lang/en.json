@@ -256,6 +256,7 @@
     "formation": "Formation: {formation}",
     "style": "Style: {style}",
     "weaknesses": "Where they are vulnerable",
+    "no_points": "The scouts' report doesn't name strengths or weaknesses yet.",
     "strengths": "What they do well",
     "more": "{count} more",
     "used": "Their formations",

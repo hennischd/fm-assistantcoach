@@ -256,6 +256,7 @@
     "formation": "Formation: {formation}",
     "style": "Stil: {style}",
     "weaknesses": "Hier ist der Gegner verwundbar",
+    "no_points": "Zu Stärken und Schwächen steht im Scoutbericht noch nichts.",
     "strengths": "Das kann der Gegner gut",
     "more": "{count} weitere",
     "used": "Formationen des Gegners",

@@ -549,6 +549,17 @@
       "MatchRules.SquadRegistration",
       "MatchRules.SubstituteString"
     ],
+    "Human/Team.NextFixture.AwayTeam": [
+      "ExpectedFormations",
+      "ExpectedTacticalStyle",
+      "KeyPlayer.Name",
+      "Name",
+      "NextOppositionThreatLevelAssessment",
+      "ScoutReportStrengths",
+      "ScoutReportWeaknesses",
+      "TeamReportExpectedTactic",
+      "TeamReportProvider.Name"
+    ],
     "Human/Team.NextFixture.HomeTeam": [
       "ExpectedFormations",
       "ExpectedTacticalStyle",

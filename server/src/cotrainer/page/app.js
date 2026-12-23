@@ -583,7 +583,7 @@ async function opponentView() {
         report.expected_style_means ? el("p", {}, report.expected_style_means) : null,
         report.expected_approach ? el("p", {}, report.expected_approach) : null),
       card(t("opponent.used"), ...["in_possession", "out_of_possession"].filter((phase) => report.formations.used[phase].length).flatMap(used))),
-    el("div", { class: "grid two" }, list("weaknesses"), list("strengths")),
+    report.weaknesses.length || report.strengths.length ? el("div", { class: "grid two" }, list("weaknesses"), list("strengths")) : el("p", {}, t("opponent.no_points")),
     el("p", { class: "soft" }, report.report_by ? t("opponent.by", { name: report.report_by }) : t("opponent.basis")),
   ];
 }

@@ -261,8 +261,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
 
     @server.tool()
     def fm_get_opponent_report() -> dict[str, Any]:
-        """The scouts' report on the next opponent: assessment, strengths, weaknesses, key player, expected formation and style.
-        Only readable while the user's team plays away next."""
+        """The scouts' report on the next opponent: assessment, strengths, weaknesses, key player, expected formation and style."""
         return opponent.report(bridge)
 
     @server.tool()

@@ -3,6 +3,12 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.3.0 (23.12.2026)
+
+Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
+
+- Taktiken > Nächster Gegner: Der Scoutbericht kommt jetzt auch vor Heimspielen.
+
 ## 1.2.0 (23.12.2026)
 
 Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
