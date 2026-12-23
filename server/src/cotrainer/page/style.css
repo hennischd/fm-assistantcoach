@@ -113,6 +113,9 @@ input[type="search"], select { display: block; max-width: 340px; margin: 4px 0 1
 [hidden] { display: none !important; }
 
 main.wide { padding-top: 14px; padding-bottom: 24px; }
+#mismatch { border-color: var(--fair); }
+#version { padding-bottom: 14px; color: var(--soft); font-size: 12px; }
+#version a { font-weight: 500; }
 .hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; padding: 2px 0 12px; }
 .hero h1 { margin: 0; }
 .hero p { margin: 0; font-size: 17px; }

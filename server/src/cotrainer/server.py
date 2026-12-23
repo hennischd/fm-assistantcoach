@@ -21,7 +21,11 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
 
     @server.tool()
     def fm_status() -> dict[str, Any]:
-        """Check the connection: game version, platform, and which career (manager, club, date) is loaded."""
+        """Check the connection: game version, platform, and which career (manager, club, date) is loaded.
+
+        cotrainer is the version of these tools, bridge the one of the plugin in the game. If bridge is not bridge_needed, an update
+        was only half installed: tell the user to close the game and repeat the update steps from the README.
+        """
         return game.status(bridge)
 
     @server.tool()

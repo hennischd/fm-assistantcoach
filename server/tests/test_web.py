@@ -9,7 +9,7 @@ from importlib import resources
 
 import pytest
 
-from cotrainer import condition, history, web, workload
+from cotrainer import TESTED_GAME, __version__, condition, history, web, workload
 from cotrainer.bridge import Bridge, BridgeError
 
 
@@ -38,6 +38,10 @@ def test_serves_the_page(page):
     assert status == 200
     assert "<title>Co-Trainer</title>" in body  # how a second start recognises the first
     assert page("/app.js")[0] == page("/style.css")[0] == 200
+
+
+def test_tells_its_version_without_the_game(page):
+    assert json.loads(page("/api/version")[1]) == {"version": __version__, "tested_game": TESTED_GAME}
 
 
 def test_serves_every_file_the_page_names():
