@@ -1,5 +1,6 @@
 """The league, the other clubs in it and what lies ahead."""
 
+import re
 from typing import Any
 
 from .bridge import Bridge, BridgeError
@@ -22,6 +23,12 @@ _COMPETITIONS = "Team.CurrentComps"
 _OPINION = ["ScoutRecommendation", "ScoutCurrentAbilityStarRange", "ScoutPotentialAbilityStarRange"]
 _MATCH_NUMBERS = {"goals": "Score", "xg": "ExpectedGoals", "possession": "Possession", "shots": "Shots", "shots_on_target": "ShotsOnTarget"}
 
+# The game's numbers for its player rankings. Each list ends after 100 players.
+_LEADERS = {
+    "goals": 2, "assists": 5, "average_rating": 27, "xg": 68, "xa": 69, "key_passes": 23, "chances_created": 54, "dribbles": 62,
+    "progressive_passes": 126, "tackles_won": 63, "interceptions": 26, "possession_won": 67, "clean_sheets": 20, "saves": 103,
+}
+
 
 def table(bridge: Bridge) -> dict[str, Any]:
     """The table of the user's league."""
@@ -40,6 +47,27 @@ def table(bridge: Bridge) -> dict[str, Any]:
         teams = [{field: row["values"].get(path) for field, path in _TABLE.items()} for row in rows]
         return {"stage": stage["values"].get("RowData.Name"), "table": sorted(teams, key=lambda team: team["position"] or len(teams))}
     raise BridgeError("The game shows no league table for the user's league at the moment.")
+
+
+def leaders(bridge: Bridge, limit: int = 10) -> dict[str, Any]:
+    """The best players of the user's league by each statistic, and where the user's own stand."""
+    own = bridge.get("/get", [("root", "Human"), ("props", "Team.Name")])["values"].get("Team.Name")
+    paths = ["Player.UniqueId", "Player.Name", "Player.Age", "Player.PositionCombinedString", "Team.Name", "StatValueFloat", "Position"]
+    rankings = {}
+    for stat, kind in _LEADERS.items():
+        rows = bridge.get("/get", [
+            ("root", "Human"), ("ctx", "Gender:0"), ("ctx", "Stage:-1"), ("ctx", f"Type:{kind}"), ("list", f"{_LEAGUE}.PlayerStats.Players"),
+            ("props", ",".join(paths))])["items"]
+        ranked, rank = [], None
+        for raw in (row["values"] for row in rows):
+            # Only the first of several equals carries the number ("1."), the others a "=".
+            rank = int(found[0]) if (found := re.findall(r"\d+", raw.get("Position") or "")) else rank
+            ranked.append({
+                "rank": rank, "id": raw.get("Player.UniqueId"), "name": raw.get("Player.Name"), "age": raw.get("Player.Age"),
+                "positions": raw.get("Player.PositionCombinedString"), "team": raw.get("Team.Name"),
+                "value": rating(raw.get("StatValueFloat")) if stat == "average_rating" else number(raw.get("StatValueFloat"))})
+        rankings[stat] = {"best": ranked[:limit], "own": [one for one in ranked if own and one["team"] == own], "listed": len(ranked)}
+    return {"team": own, "rankings": rankings}
 
 
 def rival_squad(bridge: Bridge, team: str) -> dict[str, Any]:
@@ -98,14 +126,21 @@ def unread_messages(bridge: Bridge) -> dict[str, Any]:
          "sender": raw.get("NewsPersonSender.Name")} for raw in (row["values"] for row in rows)]}
 
 
-def inbox(bridge: Bridge, limit: int = 20) -> dict[str, Any]:
-    """The newest messages by title. Reading them here leaves unread ones unread."""
-    answer = bridge.get("/get", [
-        ("root", "Human"), ("list", "HumanPortalFilteredMessages"), ("ctx", "PortalMessagesTab:0"), ("ctx", "StringType:"), ("contexts", True),
-        ("take", limit), ("props", "Date,NewsTitleString,NewsPersonSender.Name,NewsItemHasBeenRead")])
-    return {"messages": [
-        {"date": raw.get("Date"), "title": text(raw.get("NewsTitleString")), "sender": raw.get("NewsPersonSender.Name"),
-         "read": raw.get("NewsItemHasBeenRead")} for raw in (row["values"] for row in answer["items"])]}
+def inbox(bridge: Bridge, limit: int = 20, with_text: bool = False) -> dict[str, Any]:
+    """The newest messages. Reading titles leaves unread ones unread; whether the text does isn't known, so it is only
+    asked for of messages the user has read."""
+    query = [("root", "Human"), ("list", "HumanPortalFilteredMessages"), ("ctx", "PortalMessagesTab:0"), ("ctx", "StringType:"), ("contexts", True)]
+    answer = bridge.get("/get", [*query, ("take", limit), ("props", "Date,NewsTitleString,NewsPersonSender.Name,NewsItemHasBeenRead")])
+    messages = []
+    for place, raw in enumerate(row["values"] for row in answer["items"]):
+        message = {"date": raw.get("Date"), "title": text(raw.get("NewsTitleString")), "sender": raw.get("NewsPersonSender.Name"),
+                   "read": raw.get("NewsItemHasBeenRead")}
+        if with_text and message["read"] is True:
+            found = bridge.get("/get", [*query, ("skip", place), ("take", 1), ("props", "NewsTitleString,NewsBodyString")])["items"]
+            if found and found[0]["values"].get("NewsTitleString") == raw.get("NewsTitleString"):  # no new message came in between
+                message["text"] = text(found[0]["values"].get("NewsBodyString"))
+        messages.append(message)
+    return {"messages": messages}
 
 
 def rival_player(bridge: Bridge, team: str, name: str) -> dict[str, Any]:

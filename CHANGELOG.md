@@ -3,6 +3,28 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.6.0 (23.12.2026)
+
+Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
+
+- Kaderplanung > Spielersuche: Wähle einen Platz in deiner Elf, und der Co-Trainer zeigt dir bessere Spieler dafür. Er vergleicht
+  gescoutete Spieler und die deiner Liga in genau den Rollen, die der Platz hat, auf Wunsch nur in deinem Transferbudget.
+- Auf Wunsch sucht er dafür auch weltweit mit der Spielersuche des Spiels. Achtung: Dein Filter in der Spielersuche geht dabei
+  verloren. Die Seite warnt davor, und ohne dein Häkchen bleibt der Filter, wie er ist. Während eines Spiels geht es nicht.
+
+## 1.5.0 (23.12.2026)
+
+Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
+
+- Taktiken > Laufendes Spiel: Spielstand, Werte beider Mannschaften, Kondition und Note deiner Spieler, Tore und Karten und was
+  dein Trainerteam rät. Am besten in der Halbzeit, wenn das Spiel pausiert.
+- Taktiken > Spiele: Schlüsselerkenntnisse und Spieler des Spiels zu deinen letzten Spielen.
+- Verein > Liga-Statistiken: 14 Ranglisten deiner Liga, von Toren bis Paraden, und wo deine Spieler stehen.
+- Portal > Posteingang: Text der letzten Nachrichten, die du im Spiel schon gelesen hast, zum Beispiel Angebote von Spielervermittlern.
+- Trainersuche: Die Seite sagt, wie viele Personen sie durchsucht hat, und warnt, wenn in der Mitarbeitersuche im Spiel
+  vermutlich ein Filter aktiv ist.
+- Die Sperre für ungeprüfte Abfragen lehnt jetzt auch doppelte Angaben in einer Abfrage ab.
+
 ## 1.4.0 (23.12.2026)
 
 Seit 1.3.0 ist dafür kein neues Plugin nötig.

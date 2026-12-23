@@ -1,0 +1,152 @@
+"""The user's match while it is being played. The game keeps this record only from kick-off until the match is left."""
+
+from typing import Any
+
+from . import matches, values
+from .bridge import Bridge, BridgeError
+from .tactics import SLOT_PLAYER
+
+_MATCH = [("root", "Match"), ("contexts", True)]
+_HEAD = [
+    "FixtureDate", "Competition.Name", "HomeTeam.UniqueId", "HomeTeam.Name", "AwayTeam.UniqueId", "AwayTeam.Name", "MatchTime",
+    "MatchStatePeriod", "MatchHomeScore", "MatchAwayScore",
+]
+_EVENTS = {1: "goal", 2: "own_goal", 3: "penalty", 7: "shootout_scored", 8: "shootout_missed", 38: "booking"}
+_TEAM = {
+    "shots": "TotalShots", "shots_on_target": "ShotsOnTarget", "long_shots": "LongShots", "xg": "ExpectedGoals",
+    "possession": "TotalPossession", "passes": "PassAttempts", "pass_completion": "PassCompletionPercentage",
+    "final_third_passes": "FinalThirdPasses", "progressive_passes": "ProgressivePasses", "corners": "Corners",
+    "crosses": "CrossAttempts", "crosses_completed": "CrossesCompleted", "tackles_won_percent": "TackleCompletionPercentage",
+    "headers_won_percent": "HeaderCompletionPercentage", "passes_allowed_per_defensive_action": "OppositionPassesPerDefensiveAction",
+    "fouls": "FoulsMade", "yellow_cards": "YellowCards", "red_cards": "RedCards", "rating": "AverageRatingFloat",
+    "lightly_injured": "MatchTeamLightInjuredPlayersCount",
+}
+_PLAYER = {
+    "goals": "Goals", "assists": "Assists", "xg": "ExpectedGoals", "xa": "ExpectedAssists", "shots": "TotalShots",
+    "shots_on_target": "ShotsOnTarget", "key_passes": "KeyPasses", "clear_cut_chances": "ClearCutChances",
+    "passes_attempted": "PassAttempts", "pass_completion": "PassCompletionPercentage", "progressive_passes": "ProgressivePasses",
+    "dribbles": "DribblesMade", "crosses_attempted": "CrossAttempts", "crosses_completed": "CrossesCompleted",
+    "tackles_attempted": "TackleAttempts", "tackles_completed": "TackleCompleted", "interceptions": "Interceptions",
+    "possession_won": "PossessionWon", "possession_lost": "PossessionLost", "aerials_attempted": "AerialDuelsAttempted",
+    "aerials_won": "AerialDuelsCompleted", "saves": "TotalSaves", "distance_km": "DistanceRan",
+    "yellow_card": "YellowCardedInMatch", "red_card": "RedCardedInMatch",
+}
+_CONDITION = ["UniqueId", "player.Player.Name", "player.IsSub", "player.Condition", "player.CameOnMinute", "player.CameOffMinute"]
+
+
+def current(bridge: Bridge) -> dict[str, Any]:
+    """The score, both teams' numbers, the user's players with condition and rating, and what the bench advises."""
+    head = _head(bridge)
+    if head is None:
+        return {"running": False}
+    own = bridge.get("/get", [("root", "Human"), ("props", "Team.UniqueId")])["values"].get("Team.UniqueId")
+    sides = {head.get("HomeTeam.UniqueId"): "home", head.get("AwayTeam.UniqueId"): "away"}
+    if own not in sides:
+        raise BridgeError("The match that is open isn't one of the user's team.")
+    home = sides[own] == "home"
+    us, them = ("Home", "Away") if home else ("Away", "Home")
+    phases = {in_possession: _phase(bridge, in_possession) for in_possession in (True, False)}
+    formations = {key: _formation(bridge, in_possession) for in_possession, key in ((True, "in_possession"), (False, "out_of_possession"))}
+    bench = [place["id"] for place in _places(bridge, "11:20", True)]
+    fitness = {raw.get("UniqueId"): raw for raw in _rows(bridge, [("list", "MatchPlayers"), ("props", ",".join(_CONDITION))])}
+    numbers = _players(bridge, home)
+    ours = {*numbers, *(place["id"] for place in phases[True]), *bench} - {None}
+    lineup = [with_ball | without_ball for with_ball, without_ball in zip(phases[True], phases[False], strict=True) if with_ball["id"]]
+    on_pitch = {place["id"] for place in lineup}
+    return {
+        "running": True, "date": head.get("FixtureDate"), "competition": head.get("Competition.Name"), "venue": "home" if home else "away",
+        "team": head.get(f"{us}Team.Name"), "opponent": head.get(f"{them}Team.Name"),
+        "time": head.get("MatchTime"), "period": head.get("MatchStatePeriod"),
+        "goals_for": head.get(f"Match{us}Score"), "goals_against": head.get(f"Match{them}Score"),
+        "team_stats": _stats(bridge, home), "opponent_stats": _stats(bridge, not home),
+        "formations": formations,
+        "events": _events(bridge, {_name(fitness.get(number)) for number in ours}),
+        "advice": _advice(bridge),
+        "summary": _summary(bridge),
+        "players": [place | _fitness(fitness.get(place["id"])) | numbers.get(place["id"], {}) for place in lineup],
+        "bench": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number)) for number in bench if number],
+        "taken_off": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number)) | numbers[number]
+                      for number in numbers if number not in on_pitch and number not in bench],
+        "opponent_players": [{"id": number, "name": _name(raw)} | _fitness(raw) for number, raw in fitness.items() if number not in ours],
+    }
+
+
+def _head(bridge: Bridge) -> dict[str, Any] | None:
+    """None while no match of the user is open: the game then doesn't even know the record."""
+    try:
+        raw = bridge.get("/get", [*_MATCH, ("props", ",".join(_HEAD))])["values"]
+    except BridgeError as error:
+        if "No root binding named 'Match'" in str(error):
+            return None
+        raise
+    return raw if raw.get("MatchTime") else None
+
+
+def _rows(bridge: Bridge, query: list[tuple[str, Any]]) -> list[dict[str, Any]]:
+    return [row["values"] for row in bridge.get("/get", [*_MATCH, *query])["items"]]
+
+
+def _side(home: bool) -> tuple[str, str]:
+    return "ctx", f"isHomeTeam:{str(home).lower()}"
+
+
+def _stats(bridge: Bridge, home: bool) -> dict[str, Any]:
+    raw = bridge.get("/get", [*_MATCH, _side(home), ("props", "Stats")])["values"].get("Stats") or {}
+    return {field: matches.number(raw.get(path)) for field, path in _TEAM.items()}
+
+
+def _players(bridge: Bridge, home: bool) -> dict[int, dict[str, Any]]:
+    paths = ["Player.UniqueId", "TotalRating", *_PLAYER.values()]
+    rows = _rows(bridge, [("list", "PlayerMatchStats"), _side(home), ("props", ",".join(paths))])
+    return {raw["Player.UniqueId"]: {"rating": values.rating(raw.get("TotalRating"))}
+            | {field: matches.number(raw.get(path)) for field, path in _PLAYER.items()} for raw in rows if raw.get("Player.UniqueId")}
+
+
+def _tactic(in_possession: bool) -> list[tuple[str, Any]]:
+    return [*_MATCH, ("base", "Tactic"), ("ctx", f"InPossession:{str(in_possession).lower()}")]
+
+
+def _formation(bridge: Bridge, in_possession: bool) -> str | None:
+    return bridge.get("/get", [*_tactic(in_possession), ("props", "FormationName")])["values"].get("FormationName")
+
+
+def _places(bridge: Bridge, span: str, in_possession: bool) -> list[dict[str, Any]]:
+    paths = [f"{SLOT_PLAYER}.UniqueId", f"{SLOT_PLAYER}.Name", "PositionValue", "PositionRole"]
+    answer = bridge.get("/get", [*_tactic(in_possession), ("each", f"TeamSelectionIndex:{span}"), ("props", ",".join(paths))])
+    return [{"id": raw.get(paths[0]), "name": raw.get(paths[1]), "position": raw.get(paths[2]), "role": raw.get(paths[3])}
+            for raw in (row["values"] for row in answer["items"])]
+
+
+def _phase(bridge: Bridge, in_possession: bool) -> list[dict[str, Any]]:
+    phase = "in_possession" if in_possession else "out_of_possession"
+    return [{"id": place["id"], "name": place["name"], f"position_{phase}": values.position(place["position"]),
+             f"role_{phase}": values.role(bridge, place["role"], in_possession)} for place in _places(bridge, "0:10", in_possession)]
+
+
+def _name(raw: dict[str, Any] | None) -> str | None:
+    return (raw or {}).get("player.Player.Name")
+
+
+def _fitness(raw: dict[str, Any] | None) -> dict[str, Any]:
+    raw = raw or {}
+    return {"condition": raw.get("player.Condition"), "came_on": raw.get("player.CameOnMinute") or None, "came_off": raw.get("player.CameOffMinute") or None}
+
+
+def _events(bridge: Bridge, own: set[str | None]) -> list[dict[str, Any]]:
+    paths = ["IncidentType", "TimeString", "Player.Name", "Player2.Name"]
+    rows = _rows(bridge, [("list", "Incidents"), ("ctx", "ShowAllEventTypes:true"), ("props", ",".join(paths))])
+    return [{"minute": raw.get("TimeString"), "event": _EVENTS[raw["IncidentType"]], "player": raw.get("Player.Name"),
+             "assist": raw.get("Player2.Name") if raw["IncidentType"] == 1 else None, "own_player": raw.get("Player.Name") in own}
+            for raw in rows if raw.get("IncidentType") in _EVENTS]
+
+
+def _advice(bridge: Bridge) -> list[dict[str, Any]]:
+    """What the staff suggests. Results from other grounds come in the same list, but without a suggestion."""
+    raw = bridge.get("/get", [*_MATCH, ("props", "MatchDugoutTimelineEvents")])["values"].get("MatchDugoutTimelineEvents") or []
+    return [{"minute": one.get("AnalysisFeedbackMinute"), "text": values.text(one.get("Text")), "suggestion": values.text(one["Description"])}
+            for one in raw if one.get("Description")]
+
+
+def _summary(bridge: Bridge) -> str | None:
+    raw = bridge.get("/get", [*_MATCH, ("props", "MatchMomentum")])["values"].get("MatchMomentum") or {}
+    return values.text(raw.get("PerformanceSummary"))

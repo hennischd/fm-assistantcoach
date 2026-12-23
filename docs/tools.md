@@ -5,13 +5,13 @@ wird die Funktion, kein Code (siehe [NOTICE](../NOTICE.md)).
 
 | Stand | Bedeutung | Anzahl |
 |---|---|---|
-| gebaut | es gibt ein Tool dafür | 54 |
+| gebaut | es gibt ein Tool dafür | 59 |
 | teilweise | gebaut, aber mit weniger Umfang als bei FMCP 27 | 24 |
-| offen | noch nicht gebaut oder noch nicht im Spiel zu prüfen | 5 |
+| offen | noch nicht gebaut oder noch nicht im Spiel zu prüfen | 0 |
 | gesperrt | Lesen würde im Spiel etwas verstellen oder eine Eingabe brauchen | 3 |
 | bewusst nicht | freie Abfragen oder solche, die etwas zum Bearbeiten öffnen könnten | 5 |
 
-Alle Abfragen hinter den gebauten Tools sind im Spiel geprüft (FM 27.2.1, Mac, 22.12.2026): Verein, Team und Aufstellung
+Alle Abfragen hinter den gebauten Tools sind im Spiel geprüft (FM 27.2.1, Mac, 23.12.2026): Verein, Team und Aufstellung
 blieben unverändert.
 
 ## Stufe 0: Prototyp
@@ -36,12 +36,12 @@ blieben unverändert.
 | `fm_get_managed_team_sheet` | gebaut | Startelf und Bank, `fm_get_team_sheet` |
 | `fm_find_fixtures` | gebaut | eigene Spiele in `fm_get_matches`, Ligavereine in `fm_get_rival_matches` |
 | `fm_get_fixture` | gebaut |  |
-| `fm_get_match` | gebaut | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen |
+| `fm_get_match` | gebaut | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen, Schlüsselerkenntnisse |
 | `fm_compare_live_match_windows` | gebaut | `fm_compare_matches`: zwei Gruppen von Spielen nebeneinander |
 | `fm_report_retained_shot_quality` | teilweise | in `fm_compare_matches`: xG je Schuss und Tore gegenüber xG, keine einzelnen Schüsse |
 | `fm_compare_team_league_performance` | gebaut | `fm_get_league_performance`: Schnitt je Ligaspiel für alle Vereine |
-| `fm_get_current_match` | offen | laufendes Spiel: Stand, Zeit, Taktik |
-| `fm_get_current_match_player_physical` | offen | Kondition im laufenden Spiel |
+| `fm_get_current_match` | gebaut | laufendes Spiel: Stand, Zeit, Werte, Aufstellung, Ratschläge des Trainerteams |
+| `fm_get_current_match_player_physical` | gebaut | in `fm_get_current_match`: Kondition je Spieler |
 | `fm_get_next_match_squad` | gebaut | `fm_get_upcoming` und `fm_get_team_sheet` |
 
 ## Stufe 2: Training und Zustand
@@ -52,7 +52,7 @@ blieben unverändert.
 | `fm_get_player_individual_training` | gebaut | Fokus, Intensität, Note, Belastung |
 | `fm_get_player_status` | gebaut | Statussymbole des Spielers |
 | `fm_get_player_injury_status` | gebaut | Verletzung und Risiko |
-| `fm_get_player_injury_return_estimates` | teilweise | kürzeste erwartete Ausfallzeit; ob ab Verletzung oder ab heute, ist offen |
+| `fm_get_player_injury_return_estimates` | teilweise | kürzeste verbleibende Ausfallzeit ab heute |
 | `fm_get_player_morale` | gebaut |  |
 | `fm_get_squad_happiness` | gebaut | je Spieler über `fm_get_player_happiness` |
 | `fm_get_player_concern_history` | teilweise | nur aktuelle Sorgen in `fm_get_player_happiness` |
@@ -118,9 +118,9 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
 | `fm_get_competition_stages` | teilweise | Liga in `fm_get_league_table`, laufende Pokalrunde in `fm_get_cups` |
 | `fm_get_competition_teams` | teilweise | Liga und laufende Pokalrunde |
 | `fm_get_competition_registrations` | bewusst nicht | Lesen könnte eine Bearbeitung der Meldeliste öffnen |
-| `fm_get_league_scorers` | offen | war beim Prüfen leer, weil noch kein Ligaspiel gespielt war |
-| `fm_rank_league_players` | offen | war beim Prüfen leer, weil noch kein Ligaspiel gespielt war |
-| `fm_get_league_player_statistics` | offen | war beim Prüfen leer, weil noch kein Ligaspiel gespielt war |
+| `fm_get_league_scorers` | gebaut | `fm_get_league_leaders`: Tore, Vorlagen und zwölf weitere Ranglisten |
+| `fm_rank_league_players` | gebaut | in `fm_get_league_leaders` |
+| `fm_get_league_player_statistics` | gebaut | in `fm_get_league_leaders`, je Rangliste höchstens 100 Spieler |
 | `fm_get_team_squad` | gebaut | `fm_get_rival_squad` für die eigene Liga, mit Marktwert |
 | `fm_query_team_players` | gebaut | wie oben |
 | `fm_get_club_squads` | gebaut | `fm_get_other_team`: zweite Mannschaft und U19 |
@@ -156,7 +156,7 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
 | `fm_get_club_vision` | teilweise | `fm_get_board_view`: Ziel dieser und der letzten Saison, die ganze Liste antwortet nicht |
 | `fm_get_club_vision_progress` | teilweise | Einschätzung des Vorstands als Text, die Zahlen sind ungeklärte Codes |
 | `fm_get_board_confidence` | gebaut | `fm_get_board_view` |
-| `fm_get_inbox` | teilweise | `fm_get_inbox` und `fm_get_unread_messages`: Titel und Absender, nicht der Text |
+| `fm_get_inbox` | teilweise | `fm_get_inbox` und `fm_get_unread_messages`: Titel und Absender, bei gelesenen Nachrichten auch der Text |
 | `fm_get_calendar` | teilweise | `fm_get_upcoming`: diese Woche und die nächsten fünf Spiele |
 | `fm_get_managed_penalty_takers` | gebaut | `fm_get_penalty_takers` |
 | `fm_get_ui_screen` | teilweise | Gegnerbericht, Tor- und Vorlagenanalyse, Taktik-Wirkung; Standardanalyse war leer |

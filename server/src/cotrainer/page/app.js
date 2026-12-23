@@ -542,6 +542,13 @@ async function matchesView() {
       el("p", {}, counted.length
         ? [t("matches.summary", { count: counted.length, points: points / counted.length, xg_for: mean("xg_for"), xg_against: mean("xg_against") }), ...(counted.length < 8 ? [t("matches.few")] : [])].join(" ")
         : t("matches.none_competitive"))),
+    later(t("review.title"), "review", ({ matches: latest }) => {
+      const shown = latest.filter((match) => match.key_findings.length);
+      return shown.length ? shown.map((match, i) => el("details", { class: "verdict", ...(i ? {} : { open: "" }) },
+        el("summary", {}, t(match.venue === "home" ? "matches.home" : "matches.away", match), " ", score(match)),
+        el("ul", {}, match.key_findings.map((point) => el("li", {}, point))),
+        match.player_of_the_match ? el("p", {}, t("review.best", { name: match.player_of_the_match, rating: match.player_of_the_match_rating })) : null)) : el("p", {}, t("review.none"));
+    }),
     card(t("matches.all"), matches.played.length ? table([t("matches.opponent"), t("matches.date"), t("matches.competition"), t("matches.result"), "xG", t("matches.shots")],
       [...matches.played].reverse().map((match) => [
         t(match.venue === "home" ? "matches.home" : "matches.away", match), dated(match.date), match.friendly ? t("common.friendly") : show(match.competition),
@@ -586,6 +593,34 @@ async function opponentView() {
     report.weaknesses.length || report.strengths.length ? el("div", { class: "grid two" }, list("weaknesses"), list("strengths")) : el("p", {}, t("opponent.no_points")),
     el("p", { class: "soft" }, report.report_by ? t("opponent.by", { name: report.report_by }) : t("opponent.basis")),
   ];
+}
+
+const LIVE_STATS = ["xg", "shots", "shots_on_target", "long_shots", "possession", "pass_completion", "final_third_passes", "corners", "crosses", "crosses_completed", "tackles_won_percent", "headers_won_percent", "fouls", "yellow_cards", "red_cards"];
+const PERCENT = new Set(["possession", "pass_completion", "tackles_won_percent", "headers_won_percent"]);
+async function liveView() {
+  const now = await read("live");
+  const again = el("p", {}, el("button", { type: "button", onclick: () => { answers.delete("live"); draw(); } }, t("live.again")));
+  if (!now.running) return [card(t("nav.live"), el("p", {}, t("live.none")), again)];
+  const stat = (key, value) => (PERCENT.has(key) ? t("common.percent", { value: decimal(value) }) : decimal(value));
+  // Under 70 the legs get heavy; the staff starts to speak up around there.
+  const condition = (value) => by(value, el("span", value === null ? {} : { class: value < 70 ? "tag low" : value < 80 ? "tag fair" : "" }, value === null ? EMPTY : t("common.percent", { value })));
+  const minutes = (player) => [player.came_on ? t("live.on", { minute: player.came_on }) : null, player.came_off ? t("live.off", { minute: player.came_off }) : null, player.yellow_card ? t("live.yellow") : null, player.red_card ? t("live.red") : null].filter(Boolean).join(", ");
+  const people = (players) => table([t("common.player"), t("live.condition"), t("live.rating"), t("live.goals"), t("live.assists"), "xG", t("live.shots_on"), t("live.key_passes"), t("live.passes"), t("live.tackles")], players.map((player) => [
+    by(show(player.name), el("span", { class: "who" }, el("span", {}, show(player.name)), el("small", {}, [player.position_in_possession ? position(player.position_in_possession) : null, minutes(player)].filter(Boolean).join(", ")))),
+    condition(player.condition), by(player.rating, decimal(player.rating)), player.goals, player.assists, by(player.xg, decimal(player.xg)), by(player.shots, `${show(player.shots)} (${show(player.shots_on_target)})`), player.key_passes,
+    by(player.pass_completion, player.passes_attempted ? t("common.percent", { value: player.pass_completion }) : EMPTY), by(player.tackles_completed, `${show(player.tackles_completed)}/${show(player.tackles_attempted)}`)]));
+  return [
+    card(t(`live.title_${now.venue}`, now),
+      el("p", {}, score(now), " ", t(`live.${now.period === "HalfTime" ? "half_time" : "minute"}`, { time: now.time }), ", ", show(now.competition)),
+      now.events.length ? el("ul", { class: "people" }, now.events.map((event) => el("li", {}, el("strong", {}, show(event.player)), el("span", {}, show(event.minute)),
+        el("small", {}, [t(`live.events.${event.event}`), event.assist ? t("live.assist", { name: event.assist }) : null, event.own_player ? null : show(now.opponent)].filter(Boolean).join(", "))))) : null,
+      now.summary ? el("p", {}, now.summary) : null,
+      again),
+    now.advice.length ? card(t("live.advice"), el("ul", {}, now.advice.map((one) => el("li", {}, el("strong", {}, one.suggestion), el("br", {}), t("live.said", { minute: one.minute, text: show(one.text) }))))) : null,
+    card(t("live.numbers"), table([t("live.number"), show(now.team), show(now.opponent)], LIVE_STATS.map((key) => [t(`live.stats.${key}`), stat(key, now.team_stats[key]), stat(key, now.opponent_stats[key])]))),
+    card(t("live.players"), now.formations.in_possession ? el("p", { class: "soft" }, t("live.formations", { with: now.formations.in_possession, without: show(now.formations.out_of_possession) })) : null, people(now.players)),
+    card(t("live.bench"), table([t("common.player"), t("live.condition")], now.bench.map((player) => [show(player.name), condition(player.condition)])), now.taken_off.length ? [el("h3", {}, t("live.taken_off")), people(now.taken_off)] : null),
+  ].filter(Boolean);
 }
 
 const patchesView = async () => [later(t("matches.patches"), "patches", patchView)];
@@ -1026,7 +1061,7 @@ function newCoach(training, people) {
 // The search in the game lists thousands of people and takes about a minute, so it only runs when asked for.
 function market(training, choose) {
   const now = new Map(training.areas.map((area) => [area.category, area.stars]));
-  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "market", ({ staff, needed }) => {
+  return el("div", {}, el("h3", {}, t("coaching.rivals")), onDemand(t("coaching.rivals_load"), t("coaching.rivals_loading"), "market", ({ staff, needed, looked_at: read }) => {
     const list = el("div", {});
     const draw = () => {
       const [wanted, present] = [select.value, now.get(select.value)];
@@ -1044,6 +1079,8 @@ function market(training, choose) {
       list.replaceChildren(
         el("p", {}, present === null ? t("coaching.area_vacant") : t("coaching.area_now", { stars: stars(present) }), " ", least || !ranked.length ? outcome : null),
         el("p", {}, t("coaching.goal_needs", { attributes: together(needed[wanted].map((key) => term("attributes", key))) })),
+        // Unfiltered, the search lists more than 5,000 people. We only get what the user's filter leaves.
+        el("p", { class: read.staff_search < 2000 ? "hint" : "soft" }, t(read.staff_search < 2000 ? "coaching.search_filtered" : "coaching.search_read", { count: read.staff_search })),
         table([...["name", "stars", "job", "club", "contract"].map((name) => t(`coaching.rival_${name}`)), ...needed[wanted].map((key) => term("attributes", key))], best.map((person) => [
           el("button", { type: "button", class: "plain", onclick: () => choose(person) }, person.name),
           by(person.ranks[wanted], el("span", person.stars[wanted] > (present ?? 0) ? { class: "tag good" } : {}, stars(person.stars[wanted]))),
@@ -1448,7 +1485,9 @@ async function scheduleView() {
 
 async function inboxView() {
   const { messages } = await read("messages");
-  return [card(t("inbox.title"), messages.length ? table([t("inbox.subject"), t("inbox.sender"), t("matches.date")], messages.map((message) => [show(message.title), show(message.sender), dated(message.date)])) : el("p", {}, t("inbox.none")))];
+  return [card(t("inbox.latest"), onDemand(t("inbox.load"), t("inbox.loading"), "inbox", ({ messages: latest }) => el("div", {}, latest.map((message) => el("details", { class: "verdict" },
+    el("summary", {}, `${day(message.date)}: ${show(message.title)}`),
+    el("p", {}, message.read ? show(message.text) : t("inbox.unread")), el("p", { class: "soft" }, show(message.sender))))), t("inbox.failed"))), card(t("inbox.title"), messages.length ? table([t("inbox.subject"), t("inbox.sender"), t("matches.date")], messages.map((message) => [show(message.title), show(message.sender), dated(message.date)])) : el("p", {}, t("inbox.none")))];
 }
 
 async function contractsView() {
@@ -1525,6 +1564,27 @@ async function tableView() {
   ];
 }
 
+async function leadersView() {
+  const { team, rankings } = await read("leaders");
+  const kinds = Object.keys(rankings);
+  const own = new Map();
+  for (const kind of kinds) for (const one of rankings[kind].own) if (one.rank <= 10) own.set(one.name, [...(own.get(one.name) || []), t("leaders.place", { kind: t(`leaders.kinds.${kind}`), rank: one.rank, value: one.value })]);
+  const place = el("div", {});
+  const pick = el("select", { onchange: () => fill(pick.value) }, kinds.map((kind) => el("option", { value: kind }, t(`leaders.kinds.${kind}`))));
+  const fill = (kind) => {
+    const { best, own: ours, listed } = rankings[kind];
+    const rows = [...best, ...ours.filter((one) => !best.includes(one) && one.rank > best.at(-1).rank)];
+    place.replaceChildren(listed ? table(["#", t("common.player"), t("league.team"), t("squad.position"), t("squad.age"), t(`leaders.kinds.${kind}`)], rows.map((one) => [
+      by(one.rank, show(one.rank)), one.team === team ? el("strong", { class: "good" }, show(one.name)) : show(one.name), show(one.team),
+      el("span", { class: `spot ${line(one.positions)}` }, show(one.positions)), by(one.age, show(one.age)), by(one.value, decimal(one.value))])) : el("p", {}, t("leaders.none")));
+  };
+  fill(kinds[0]);
+  return [
+    card(t("leaders.own"), own.size ? el("ul", { class: "people" }, [...own].map(([name, places]) => el("li", {}, el("strong", {}, name), el("small", {}, places.join(", "))))) : el("p", {}, t("leaders.no_own"))),
+    card(t("nav.leaders"), el("div", { class: "choices" }, el("label", {}, t("leaders.pick"), pick)), place, el("p", { class: "soft" }, t("leaders.basis"))),
+  ];
+}
+
 // The game can take another club's team for the manager's; the server then refuses to read anything.
 function wrongTeam(status) {
   return [
@@ -1582,10 +1642,10 @@ async function mentoringView() {
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, roles: rolesView, contracts: contractsView, loans: loansView },
-  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, opponent: opponentView, patches: patchesView },
+  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, live: liveView, opponent: opponentView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, outside: outsideView, search: searchView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
-  club: { overview: clubView, finances: financesView, table: tableView, staff: staffView },
+  club: { overview: clubView, finances: financesView, table: tableView, leaders: leadersView, staff: staffView },
 };
 const address = (menu, screen) => (screen === "overview" ? `#${menu}` : `#${menu}/${screen}`);
 const screens = (menu, chosen) => el("ul", {}, Object.keys(MENU[menu]).map((screen) =>

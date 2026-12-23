@@ -1,0 +1,109 @@
+"""The match being played, in the shape the game gave at half-time of a real one. Names are made up."""
+
+import pytest
+
+from conftest import row
+from cotrainer import league, live
+from cotrainer.bridge import BridgeError
+
+HEAD = {
+    "FixtureDate": "2026-08-29", "Competition.Name": "Liga", "HomeTeam.UniqueId": 916, "HomeTeam.Name": "SC", "AwayTeam.UniqueId": 5,
+    "AwayTeam.Name": "TSG", "MatchTime": "45:00", "MatchStatePeriod": "HalfTime", "MatchHomeScore": 1, "MatchAwayScore": 0}
+ADVICE = [
+    {"AnalysisFeedbackMinute": 23, "Text": "RB – BMG 2:0", "PropertyValue": []},
+    {"AnalysisFeedbackMinute": 30, "Text": "Neun ist müde.", "Description": "Zwölf einwechseln", "PropertyValue": {}}]
+
+
+def game_with(answers, head=HEAD, own=916):
+    def person(number, **more):
+        return row({"UniqueId": number, "player.Player.Name": f"P{number}", "player.IsSub": False, "player.Condition": 90,
+                    "player.CameOnMinute": 0, "player.CameOffMinute": 0} | more)
+
+    def place(number, position):
+        return row({"PlayerFromTeamSelectionIndex.UniqueId": number, "PlayerFromTeamSelectionIndex.Name": f"P{number}", "PositionValue": position, "PositionRole": 0})
+
+    def get(q):
+        if q["root"] == ["Human"]:
+            return 200, row({"Team.UniqueId": own})
+        contexts, props = q.get("ctx", []), q["props"][0]
+        if "list" in q:
+            return 200, {"items": {
+                "Incidents": [row({"IncidentType": 38, "TimeString": "9'", "Player.Name": "P8"}, pending=["Player2.Name"]),
+                              row({"IncidentType": 1, "TimeString": "29'", "Player.Name": "P9", "Player2.Name": "P8"}),
+                              row({"IncidentType": 99, "TimeString": "30'"})],
+                "PlayerMatchStats": [row({"Player.UniqueId": 9, "TotalRating": 7.599999, "Goals": 1, "ExpectedGoals": 0.4567}),
+                                     row({"Player.UniqueId": 7, "TotalRating": 6.5, "Goals": 0})],
+                "MatchPlayers": [person(9, **{"player.Condition": 63}), person(8), person(7, **{"player.CameOffMinute": 40}), person(12), person(50)],
+            }[q["list"][0]]}
+        if q.get("base") == ["Tactic"]:
+            if props == "FormationName":
+                return 200, row({"FormationName": "4-3-3" if "InPossession:true" in contexts else "4-1-4-1"})
+            if q["each"] == ["TeamSelectionIndex:11:20"]:
+                return 200, {"items": [place(12, 0), row({"PositionValue": 0, "PositionRole": 0}, pending=["PlayerFromTeamSelectionIndex.UniqueId"])]}
+            return 200, {"items": [place(8, 128), place(9, 16384 if "InPossession:true" in contexts else 512)]}
+        if props == "Stats":
+            return 200, row({"Stats": {"TotalShots": 18 if "isHomeTeam:true" in contexts else 7, "ExpectedGoals": 1.3189976}})
+        if props == "MatchMomentum":
+            return 200, row({"MatchMomentum": {"PerformanceSummary": "Besser im Spiel.\n\n"}})
+        return 200, row({"MatchDugoutTimelineEvents": ADVICE} if props == "MatchDugoutTimelineEvents" else head)
+
+    answers["/get"] = get
+    answers["/enums"] = lambda q: (200, {q["types"][0]: {}})
+
+
+def test_current_match(fake):
+    bridge, answers, _ = fake
+    game_with(answers)
+    now = live.current(bridge)
+    assert (now["running"], now["venue"], now["opponent"], now["period"], now["goals_for"], now["goals_against"]) == (True, "home", "TSG", "HalfTime", 1, 0)
+    assert (now["team_stats"]["shots"], now["opponent_stats"]["shots"], now["team_stats"]["xg"]) == (18, 7, 1.32)
+    assert [(one["event"], one["player"], one["assist"], one["own_player"]) for one in now["events"]] == [
+        ("booking", "P8", None, True), ("goal", "P9", "P8", True)]
+    assert now["advice"] == [{"minute": 30, "text": "Neun ist müde.", "suggestion": "Zwölf einwechseln"}]
+    striker = now["players"][1]
+    assert (striker["name"], striker["condition"], striker["rating"], striker["position_in_possession"], striker["position_out_of_possession"]) == (
+        "P9", 63, 7.59, "ST", "ML")
+    assert [player["id"] for player in now["bench"]] == [12]
+    assert [(player["id"], player["came_off"]) for player in now["taken_off"]] == [(7, 40)]
+    assert [player["id"] for player in now["opponent_players"]] == [50]
+    assert now["formations"] == {"in_possession": "4-3-3", "out_of_possession": "4-1-4-1"}
+
+
+def test_away_the_sides_swap(fake):
+    bridge, answers, _ = fake
+    game_with(answers, own=5)
+    now = live.current(bridge)
+    assert (now["venue"], now["opponent"], now["goals_for"], now["team_stats"]["shots"]) == ("away", "SC", 0, 7)
+
+
+@pytest.mark.parametrize("answer", [(400, "No root binding named 'Match'. See /bindings for the available ones."), (200, row({}, pending=["MatchTime"]))])
+def test_no_match_open(fake, answer):
+    bridge, answers, _ = fake
+    answers["/get"] = lambda q: answer
+    assert live.current(bridge) == {"running": False}
+
+
+def test_someone_elses_match_is_refused(fake):
+    bridge, answers, _ = fake
+    game_with(answers, own=1)
+    with pytest.raises(BridgeError, match="isn't one of the user's"):
+        live.current(bridge)
+
+
+def test_league_leaders(fake):
+    bridge, answers, requests = fake
+
+    def get(q):
+        if "list" not in q:
+            return 200, row({"Team.Name": "SC"})
+        return 200, {"items": [row({"Player.UniqueId": number, "Player.Name": f"P{number}", "Team.Name": team, "Position": place, "StatValueFloat": value})
+                               for number, team, place, value in ((1, "TSG", "1.", 2), (2, "RB", "2.", 1), (3, "SC", "=", 1), (4, "RB", "4.", 0.5))]}
+
+    answers["/get"] = get
+    found = league.leaders(bridge, 2)
+    assert found["team"] == "SC"
+    goals = found["rankings"]["goals"]
+    assert [(one["rank"], one["name"], one["value"]) for one in goals["best"]] == [(1, "P1", 2), (2, "P2", 1)]
+    assert [(one["rank"], one["name"]) for one in goals["own"]] == [(2, "P3")]
+    assert goals["listed"] == 4
+    assert all("ref" not in query for _, query in requests)
