@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from . import (
     club, coaching, condition, game, history, league, matches, mentoring, opponent, patches, planning, player, profile, schedule, scouting, staff,
-    tactics, training, workload)
+    styles, tactics, training, workload)
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -276,6 +276,17 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         fixture is known that far ahead, so a match on Saturday is assumed. The plan and the averages are our own guide
         values, not the game's: say so. Nothing is changed in the game; the user enters the plan there."""
         return schedule.training_plan(bridge)
+
+    @server.tool()
+    def fm_suggest_styles() -> dict[str, Any]:
+        """Which styles of play suit the user's starting eleven, and which areas of the tactic its players hold back.
+        styles come best first, with the average of the attributes (1 to 20) each asks for, strengths, gaps and the players who
+        suit it least. current is the one closest to the team instructions, clearly_better means at least 0.3 above it.
+        recommended_by_game are the styles the game itself advises, in its order. areas
+        are only the weak ones; learned is the game's rating in per cent of how well the team knows them, better_role a role at
+        the same position the game gives the player more stars for. Which attributes count is our own guide value, not the
+        game's: say so. Smaller differences mean little. Nothing is changed in the game."""
+        return styles.style_check(bridge)
 
     @server.tool()
     def fm_get_squad_condition() -> dict[str, Any]:
