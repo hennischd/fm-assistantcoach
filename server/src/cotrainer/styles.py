@@ -27,6 +27,8 @@ STYLES: dict[str, list[tuple[set[str], list[int]]]] = {
 # Smaller differences between two averages mean nothing.
 _CLEAR = 0.3
 _SHOWN = 2
+# What fewer players need is one player's value, not a strength or gap of the team.
+_SHARED = 3
 # A role is worth a hint if the game gives the player at least half a star more for it.
 _BETTER_ROLE = 0.5
 
@@ -92,7 +94,7 @@ def _fit(style: str, starters: list[dict[str, Any]]) -> dict[str, Any]:
             by_attribute.setdefault(number, []).append((starter["values"][number], starter["names"].get(number)))
     attributes = sorted((
         {"attribute_id": number, "name": rated[0][1], "average": round(sum(value for value, _ in rated) / len(rated), 1)}
-        for number, rated in by_attribute.items()), key=lambda item: -item["average"])
+        for number, rated in by_attribute.items() if len(rated) >= _SHARED), key=lambda item: -item["average"])
     players.sort(key=lambda item: item[0])
     return {
         "style": style,

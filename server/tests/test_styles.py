@@ -85,3 +85,8 @@ def test_every_style_counts_the_whole_team():
     places = {place.split(" ")[0] for place in PLACES} - {"GK"}
     for style, asked in styles.STYLES.items():
         assert places <= set().union(*(positions for positions, _ in asked)), style
+
+
+def test_one_players_value_is_no_strength_of_the_team(check):
+    for item in check(values={45: 20, 5: 20})["styles"]:
+        assert not {45, 5} & {attribute["attribute_id"] for attribute in [*item["strengths"], *item["gaps"]]}
