@@ -9,7 +9,7 @@ from .bridge import Bridge
 from .game import open_properties
 from .league import TEAMS
 
-_PLAYERS = "ScoutingCentreActions.Players"
+PLAYERS = "ScoutingCentreActions.Players"
 _FOCUSES = "ScoutingInfo.RecruitmentFocusesList"
 _REPORT = "PlayerReportForContextTeam"
 _IDENTITY = ["UniqueId", "Name", "Age", "PositionCombinedString", "Club.Name", "TransferValueRange", "FullContract.EndDate"]
@@ -29,7 +29,7 @@ def found(bridge: Bridge) -> dict[str, Any]:
     scouted = bridge.get("/get", [("root", "Human"), ("ctx", "IsPlayerRecruitment:true"), ("contexts", True), (
         "props", "HumanScoutedPlayersCount")])["values"]
     own = _own_club(bridge)
-    rows = bridge.get("/get", [("root", "Human"), ("list", _PLAYERS), ("contexts", True), ("props", ",".join([
+    rows = bridge.get("/get", [("root", "Human"), ("list", PLAYERS), ("contexts", True), ("props", ",".join([
         *_IDENTITY, *_OPINION, "Nation.Name", "ScoutingKnowledgeLevel", "IsShortlisted", "IsBeingScouted", "DaysSinceLastScouted",
         "ScoutedMinWage", "ScoutedMaxWage", "ScoutedBestPosition", "ScoutedBestRole", "ScoutedBestRoleOop", "ScoutedStrongestArea",
         "ScoutedWeakestArea", *(f"{_REPORT}.{path}" for path in (
@@ -109,8 +109,7 @@ def recommendations(bridge: Bridge, position: str | None = None, include_league:
     places = [
         (index, slot) for index, slot in enumerate(tactic["lineup"])
         if position is None or _base(slot["position_in_possession"]) == position.strip().upper()]
-    own = bridge.get("/get", [("root", "Human"), ("base", "Club"), ("contexts", True), ("props", "TransferBudget")])["values"]
-    budget = own.get("TransferBudget")
+    budget = _budget(bridge)
 
     scouted, tables, left_open = _scouted(bridge, budget) if places else ([], {}, {})
     league = _league(bridge, budget) if places and include_league else []
@@ -141,16 +140,35 @@ def recommendations(bridge: Bridge, position: str | None = None, include_league:
         "missing_roles": profiles["missing_roles"]} | left_open
 
 
-def _scouted(bridge: Bridge, budget: int | None) -> tuple[list[dict[str, Any]], dict[Any, float], dict[str, Any]]:
-    """The scouting centre's players, and their stars per place of the tactic (its index) and player."""
-    source = [("root", "Human"), ("list", _PLAYERS), ("contexts", True)]
-    rows = bridge.get("/get", [*source, *condition.ATTRIBUTE_CONTEXTS, (
+def known_players(bridge: Bridge) -> list[dict[str, Any]]:
+    """The scouting centre's players with what is known of their attributes."""
+    return _known(bridge, _budget(bridge))[0]
+
+
+def league_players(bridge: Bridge) -> list[dict[str, Any]]:
+    """The same for the players of the league's other clubs, without goalkeepers."""
+    return _league(bridge, _budget(bridge))
+
+
+def _budget(bridge: Bridge) -> int | None:
+    return bridge.get("/get", [("root", "Human"), ("base", "Club"), ("contexts", True), ("props", "TransferBudget")])["values"].get("TransferBudget")
+
+
+def _known(bridge: Bridge, budget: int | None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    rows = bridge.get("/get", [("root", "Human"), ("list", PLAYERS), ("contexts", True), *condition.ATTRIBUTE_CONTEXTS, (
         "props", ",".join([*_IDENTITY, *_OPINION, *condition.ATTRIBUTE_PATHS]))])["items"]
     own = _own_club(bridge)
     players = [_candidate(row["values"], budget) for row in rows if row["values"].get("Club.Name") != own]
     for player in players:
         if player["club"] is None:
             player["within_transfer_budget"] = True
+    return players, rows
+
+
+def _scouted(bridge: Bridge, budget: int | None) -> tuple[list[dict[str, Any]], dict[Any, float], dict[str, Any]]:
+    """The scouting centre's players, and their stars per place of the tactic (its index) and player."""
+    source = [("root", "Human"), ("list", PLAYERS), ("contexts", True)]
+    players, rows = _known(bridge, budget)
     phases = {phase: tactics.phase(bridge, with_ball)[1] for phase, with_ball in _PHASES.items()}
     tables: dict[Any, Any] = {}
     stars: dict[Any, float] = {}
@@ -218,14 +236,15 @@ def _public(player: dict[str, Any]) -> dict[str, Any]:
 def _attributes_met(player: dict[str, Any], profiled: dict[str, Any] | None) -> dict[str, Any]:
     """How many key attributes reach the search profile's lowest value. Where the scouts only know a range, its middle counts."""
     keys = [item for item in (profiled or {}).get("attributes", []) if item["importance"] == "key" and item["floor"]]
-    known = [(item, value) for item in keys if (value := _number(player["attributes"].get(item["attribute_id"]))) is not None]
+    known = [(item, value) for item in keys if (value := middle(player["attributes"].get(item["attribute_id"]))) is not None]
     if not keys or len(known) < len(keys):
         return {"key_attributes_met": None, "key_attributes": len(keys) or None, "below": []}
     below = [item["name"] for item, value in known if value < item["floor"]]
     return {"key_attributes_met": len(keys) - len(below), "key_attributes": len(keys), "below": below}
 
 
-def _number(value: int | str | None) -> float | None:
+def middle(value: int | str | None) -> float | None:
+    """An attribute as a number. Where the scouts only know a range, its middle."""
     if isinstance(value, str):
         low, _, high = value.partition("-")
         return (int(low) + int(high)) / 2 if low.isdigit() and high.isdigit() else None

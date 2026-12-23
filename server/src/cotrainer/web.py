@@ -16,8 +16,7 @@ from typing import Any
 
 from . import (
     TESTED_GAME, __version__, club, coaching, condition, game, history, league, matches, mentoring, opponent, patches, planning, player, profile,
-    schedule, scouting, staff,
-    tactics, training, workload,
+    ratings, schedule, scouting, staff, tactics, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
 from .bridge import Bridge, BridgeError
@@ -88,6 +87,10 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/scouting": scouting.found,
     "/api/recruitment-focuses": scouting.focuses,
     "/api/recommendations": scouting.recommendations,
+    "/api/ratings": ratings.rate_squad,
+    "/api/ratings-youth": ratings.rate_youth,
+    "/api/rated-scouted": ratings.rate_scouted,
+    "/api/rated-league": ratings.rate_league,
 }
 _PLAYER_READS: dict[str, Callable[[Bridge, int], dict[str, Any]]] = {
     "/api/player": lambda bridge, player_id: condition.player_development(bridge, player_id),

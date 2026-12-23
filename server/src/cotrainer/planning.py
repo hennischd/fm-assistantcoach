@@ -106,12 +106,17 @@ def _share_out(wanted: dict[str, int], covered: dict[str, list[dict[str, Any]]])
 
 
 def _read(bridge: Bridge) -> tuple[Places, Players]:
-    club = game.status(bridge).get("club")
     eleven = tactics.managed_tactic(bridge)["lineup"]
     slots = lineup.suitability(bridge)["slots"]
     places = [
         {"player_id": holder["id"], "position": holder["position_in_possession"], "stars": {row["id"]: _stars(row) for row in slot["players"]}}
         for holder, slot in zip(eleven, slots, strict=True)]
+    return places, squad_state(bridge)
+
+
+def squad_state(bridge: Bridge) -> Players:
+    """Who is there, who can play and in what shape."""
+    club = game.status(bridge).get("club")
     states = {state["id"]: state for state in condition.squad_condition(bridge)["players"]}
     players = {}
     for player in game.squad(bridge)["players"]:
@@ -127,7 +132,7 @@ def _read(bridge: Bridge) -> tuple[Places, Players]:
             "much_played": (workload.minutes_played(state.get("match_load")) or 0) >= workload.MANY_MINUTES,
             "available": not (loaned_out or injured or state.get("bans")),
         }
-    return places, players
+    return players
 
 
 def _stars(row: dict[str, Any]) -> float | None:
