@@ -9,7 +9,7 @@ Seit 1.3.0 ist dafür kein neues Plugin nötig.
 
 - Kaderplanung > Rollenvergleich: Du kannst nur Spieler zeigen, deren Marktwert in dein Transferbudget passt. Bei der Liga ist
   das voreingestellt. Einen Betrag obendrauf, etwa aus einem Verkauf, wählst du aus (500.000 bis 10 Mio.) oder stellst ihn mit
-  Plus und Minus ein.
+  Plus und Minus in Schritten von 500.000 ein.
 
 ## 1.3.0 (23.12.2026)
 

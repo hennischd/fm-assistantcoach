@@ -10,6 +10,7 @@ const BENCH = 9;
 const NOISE = 2;
 // What a sale could add to the transfer budget, in the user's currency.
 const EXTRAS = [0, 5e5, 1e6, 2e6, 5e6, 1e7];
+const STEP = 5e5;
 const EVEN = 5; // from here on an arrow points straight up or down
 
 const roleKey = (entry) => `${entry.phase}|${entry.position}|${entry.role}`;
@@ -61,8 +62,8 @@ function budgetFilter({ transfer_budget: budget, currency }, on, changed) {
   const only = el("input", { type: "checkbox", ...(on ? { checked: "" } : {}), onchange: () => changed() });
   const total = el("output", {});
   const presets = EXTRAS.map((value) => el("input", { type: "radio", name, onchange: () => add(value) }));
-  const less = el("button", { type: "button", class: "pick", "aria-label": t("roles.extra_less"), onclick: () => add(Math.max(0, extra - (extra > 1e7 ? 1e6 : 5e5))) }, "−");
-  const more = el("button", { type: "button", class: "pick", "aria-label": t("roles.extra_more"), onclick: () => add(extra + (extra >= 1e7 ? 1e6 : 5e5)) }, "+");
+  const less = el("button", { type: "button", class: "pick", "aria-label": t("roles.extra_less"), onclick: () => add(Math.max(0, extra - STEP)) }, "−");
+  const more = el("button", { type: "button", class: "pick", "aria-label": t("roles.extra_more"), onclick: () => add(extra + STEP) }, "+");
   const refresh = () => {
     EXTRAS.forEach((value, i) => { presets[i].checked = value === extra; });
     less.disabled = !extra;
