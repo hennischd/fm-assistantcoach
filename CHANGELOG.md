@@ -3,6 +3,14 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.4.0 (23.12.2026)
+
+Seit 1.3.0 ist dafür kein neues Plugin nötig.
+
+- Kaderplanung > Rollenvergleich: Du kannst nur Spieler zeigen, deren Marktwert in dein Transferbudget passt. Bei der Liga ist
+  das voreingestellt. Einen Betrag obendrauf, etwa aus einem Verkauf, wählst du aus (500.000 bis 10 Mio.) oder stellst ihn mit
+  Plus und Minus in Schritten von 500.000 ein.
+
 ## 1.3.0 (23.12.2026)
 
 Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).

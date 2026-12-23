@@ -57,6 +57,14 @@ def finances(bridge: Bridge) -> dict[str, Any]:
     return result | ({"not_shown_to_the_manager": hidden} if hidden else {}) | unanswered
 
 
+def transfer_budget(bridge: Bridge) -> tuple[int | None, str, float]:
+    """The budget in the user's currency, that currency, and what a pound is worth in it."""
+    raw, _ = _read(bridge, _CLUB, ["TransferBudget", "WageBudget", "CommittedWageSpending", "WagesData"])
+    currency, rate = _currency(raw, raw.get("WagesData") or {})
+    pounds = raw.get("TransferBudget")
+    return None if pounds is None else round(pounds * rate), currency, rate
+
+
 def transfer_clauses(bridge: Bridge) -> dict[str, Any]:
     """Clauses and instalments of past transfers and loans."""
     answer = bridge.get("/get", [
