@@ -1668,8 +1668,9 @@ const REPOSITORY = "https://github.com/hennischd/fm-assistantcoach";
 const own = fetch("/api/version").then((response) => (response.ok ? response.json() : {})).catch(() => ({}));
 async function showVersion() {
   const { version, tested_game: game } = await own;
-  const link = (text, path = "") => el("a", { href: REPOSITORY + path, target: "_blank", rel: "noopener noreferrer" }, text);
+  const link = (text, path = "", site = REPOSITORY) => el("a", { href: site + path, target: "_blank", rel: "noopener noreferrer" }, text);
   document.getElementById("about").replaceChildren(el("span", {}, t("version.by", { name: "Hennisch" })), link("GitHub"), link(t("version.license"), "/blob/HEAD/LICENSE"),
+    link(t("version.adapted", { name: "Kaderkompass" }), "", "https://github.com/grimmok/Kaderkompass"),
     ...(version ? [el("span", { class: "end" }, t("version.tested", { game })), link(t("version.own", { version }), "/blob/HEAD/CHANGELOG.md")] : []));
 }
 // After half an update the plugin in the game and this page don't belong together, and answers may be wrong or missing.

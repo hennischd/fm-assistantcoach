@@ -5,6 +5,9 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 
 Geprüft mit FM 27.2.1 auf dem Mac. Welche Version was gebracht hat, steht in den [Änderungen](CHANGELOG.md).
 
+Trainingsplan und Spielstile sind angelehnt an [Kaderkompass](https://github.com/grimmok/Kaderkompass) von grimmok. Was genau
+daher stammt, steht in der [NOTICE.md](NOTICE.md).
+
 | | macOS (Apple Silicon) | Windows |
 |---|---|---|
 | Plugin | geprüft im Spiel mit FM 27.2.1 | im Spiel ungetestet, kein Testgerät vorhanden |
