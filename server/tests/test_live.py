@@ -69,6 +69,13 @@ def test_current_match(fake):
     assert now["formations"] == {"in_possession": "4-3-3", "out_of_possession": "4-1-4-1"}
 
 
+@pytest.mark.parametrize("time, period, summed_up", [("00:59", "FirstHalf", False), ("44:10", "HalfTime", True), ("45:00", "HalfTime", True), ("61:12", "SecondHalf", True)])
+def test_sums_up_the_first_half_only_once_it_is_over(fake, time, period, summed_up):
+    bridge, answers, _ = fake
+    game_with(answers, head=HEAD | {"MatchTime": time, "MatchStatePeriod": period})
+    assert live.current(bridge)["summary"] == ("Besser im Spiel." if summed_up else None)
+
+
 def test_away_the_sides_swap(fake):
     bridge, answers, _ = fake
     game_with(answers, own=5)

@@ -395,6 +395,8 @@ tbody tr:nth-child(even) { background: var(--row); }
 .bar > h2 { margin: 0 auto 0 0; }
 td select { width: 290px; min-height: 28px; margin: 0; }
 .card .check { margin: 12px 0; }
+.card .renew { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 12px; }
+.card .renew .check { margin: 0; }
 .notes { margin-top: 14px; }
 .duel { scroll-margin-top: 100px; }
 .fewer .good { color: var(--low); }
