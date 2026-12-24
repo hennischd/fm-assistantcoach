@@ -210,7 +210,7 @@ try {
 
     Step '[2/6] BepInEx' '[2/6] BepInEx'
     Install-BepInEx $Game
-    Step '[3/6] .NET SDK (rund 200 MB, das kann dauern)' '[3/6] .NET SDK (about 200 MB, this can take a while)'
+    Step '[3/6] .NET SDK (rund 300 MB, das kann dauern)' '[3/6] .NET SDK (about 300 MB, this can take a while)'
     Install-Sdk
     Step '[4/6] uv' '[4/6] uv'
     $uv = Install-Uv
