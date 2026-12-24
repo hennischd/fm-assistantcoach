@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from . import (
     club, coaching, condition, game, history, league, live, matches, menus, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
-    styles, tactics, training, workload)
+    staff_advice, styles, tactics, training, workload)
 from .bridge import Bridge
 
 INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
@@ -284,6 +284,15 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_opponent_report() -> dict[str, Any]:
         """The scouts' report on the next opponent: assessment, strengths, weaknesses, key player, expected formation and style."""
         return opponent.report(bridge)
+
+    @server.tool()
+    def fm_get_staff_tactical_advice() -> dict[str, Any]:
+        """What the assistant in the game advises for the next match, in the game's own words: advice on the team instructions
+        and against single opponents, with applied telling whether the user took it, and the opposition instructions the user
+        has set. Read it for every plan against the next opponent, to say where you agree with it and where not. against names
+        the match it is for: if that isn't the next opponent, the advice is out of date. Empty lists mean that the game has no
+        advice open now, not that the assistant agrees with you."""
+        return staff_advice.advice(bridge)
 
     @server.tool()
     def fm_get_goal_analysis() -> dict[str, Any]:

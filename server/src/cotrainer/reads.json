@@ -125,6 +125,78 @@
       "Name",
       "UniqueId"
     ],
+    "Human/Club.StaffMeetingAllCategories": [
+      "TacticalMeetingCompetitionString",
+      "TacticalMeetingOppositionString"
+    ],
+    "Human/Club.StaffMeetingAllCategories.StaffMeetingAllCategoriesSplitTopicList.TacticsAdviceData": [
+      "StaffMeetingSplitTopicsList",
+      "SuggestionProvider.Name"
+    ],
+    "Human/Club.StaffMeetingAllCategories.StaffMeetingAllCategoriesSplitTopicList.TacticsAdviceData.StaffMeetingSplitTopicsList.StaffMeetingActionableSuggestions": [
+      "IntroString",
+      "SuggestionList",
+      "TopicName"
+    ],
+    "Human/Club.StaffMeetingAllCategories.StaffMeetingAllCategoriesSplitTopicList.TacticsAdviceData.StaffMeetingSplitTopicsList.StaffMeetingActionableSuggestions[].SuggestionList": [
+      "ActionString",
+      "IsSuggestionAcknowledged",
+      "IsSuggestionActioned",
+      "SuggestionExplanationString",
+      "SuggestionSubSubject.Name",
+      "SuggestionSubject.Person.Name",
+      "TacticalAdviceType"
+    ],
+    "Human/Club.StaffMeetingAllCategories.StaffMeetingAllCategoriesSplitTopicList.TacticsAdviceData.StaffMeetingSplitTopicsList.StaffMeetingObservations": [
+      "IntroString",
+      "SuggestionList",
+      "TopicName"
+    ],
+    "Human/Club.StaffMeetingAllCategories.StaffMeetingAllCategoriesSplitTopicList.TacticsAdviceData.StaffMeetingSplitTopicsList.StaffMeetingObservations[].SuggestionList": [
+      "ActionString",
+      "IsSuggestionAcknowledged",
+      "IsSuggestionActioned",
+      "SuggestionExplanationString",
+      "SuggestionSubSubject.Name",
+      "SuggestionSubject.Person.Name",
+      "TacticalAdviceType"
+    ],
+    "Human/Club.TacticalAdviceMeeting": [
+      "TacticalMeetingCompetitionString",
+      "TacticalMeetingOppositionString"
+    ],
+    "Human/Club.TacticalAdviceMeeting.StaffMeetingSplitTopicsList": [
+      "StaffMeetingSplitTopicsList",
+      "SuggestionProvider.Name"
+    ],
+    "Human/Club.TacticalAdviceMeeting.StaffMeetingSplitTopicsList.StaffMeetingSplitTopicsList.StaffMeetingActionableSuggestions": [
+      "IntroString",
+      "SuggestionList",
+      "TopicName"
+    ],
+    "Human/Club.TacticalAdviceMeeting.StaffMeetingSplitTopicsList.StaffMeetingSplitTopicsList.StaffMeetingActionableSuggestions[].SuggestionList": [
+      "ActionString",
+      "IsSuggestionAcknowledged",
+      "IsSuggestionActioned",
+      "SuggestionExplanationString",
+      "SuggestionSubSubject.Name",
+      "SuggestionSubject.Person.Name",
+      "TacticalAdviceType"
+    ],
+    "Human/Club.TacticalAdviceMeeting.StaffMeetingSplitTopicsList.StaffMeetingSplitTopicsList.StaffMeetingObservations": [
+      "IntroString",
+      "SuggestionList",
+      "TopicName"
+    ],
+    "Human/Club.TacticalAdviceMeeting.StaffMeetingSplitTopicsList.StaffMeetingSplitTopicsList.StaffMeetingObservations[].SuggestionList": [
+      "ActionString",
+      "IsSuggestionAcknowledged",
+      "IsSuggestionActioned",
+      "SuggestionExplanationString",
+      "SuggestionSubSubject.Name",
+      "SuggestionSubject.Person.Name",
+      "TacticalAdviceType"
+    ],
     "Human/Club.Teams": [
       "Name",
       "UniqueId"
@@ -851,6 +923,9 @@
       "GoalkeeperDistributionTarget",
       "LineOfEngagement",
       "MentalityString",
+      "NextOppositionInstructions",
+      "NextOppositionInstructionsSummary",
+      "NextOppositionInstructionsSummaryCount",
       "PassReception",
       "PassingDirectness",
       "Patience",
@@ -884,6 +959,31 @@
       "Tempo",
       "TimeWasting",
       "TopThreeRecommendedTacticalStyles"
+    ],
+    "Human/Team.Tactic.AllOppositionInstructionSuggestions": [
+      "FeedbackString",
+      "FeedbackType",
+      "IsDisabled",
+      "Player.Name",
+      "Player.UniqueId"
+    ],
+    "Human/Team.Tactic.NextOppositionInstructions.OppositionAllPositionsInstructions": [
+      "OppositionPlayerMarkingString",
+      "OppositionPlayerPressingTriggerString",
+      "OppositionPlayerShowOnToFootString",
+      "OppositionPlayerTacklingString",
+      "Player.Name",
+      "Player.UniqueId",
+      "Position"
+    ],
+    "Human/Team.Tactic.NextOppositionInstructions.OppositionPredictedLineupInstructions": [
+      "OppositionPlayerMarkingString",
+      "OppositionPlayerPressingTriggerString",
+      "OppositionPlayerShowOnToFootString",
+      "OppositionPlayerTacklingString",
+      "Player.Name",
+      "Player.UniqueId",
+      "Position"
     ],
     "Human/Team.Tactic.SetPiece": [
       "PrimaryPenaltyTaker.Name",

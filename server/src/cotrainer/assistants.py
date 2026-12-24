@@ -30,6 +30,14 @@ screen. Read the current tactic first and use the names in its menus, in the lan
 - For a change, the option now and the one you recommend: "**Tempo:** Standard → Höher". Leave out what stays as it is,
   unless the user asked for a check or for everything.
 - What you can't read goes into the same lists at its place, with the option you recommend and a note to look it up there.
+When you plan for the next opponent, also read what the assistant in the game advises for that match and end the plan with a
+comparison under that assistant's name:
+- Where you agree, one line. Where you don't, one line per point: the game's advice, yours, and why, by the same menu names.
+- Look at what each rests on. The game's often counts goals and chances of this season, yours the opponent's strengths and style. Early
+  in a season a few matches prove little: say so. If the game's reason is the better one, change your plan instead of defending it.
+- Go through the advised instructions against single opponents too: which fit your plan and which are risky, such as tackling hard with
+  a player on a booking or marking a man out of your shape. Say which are already set.
+- Say what you would do in the end. If the game gives no advice for this match, say that in one line and don't invent any.
 """
 
 
