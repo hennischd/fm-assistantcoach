@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.7.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Einrichten unter Windows per Doppelklick: `Installieren.bat` holt alles, was noch fehlt, baut das Plugin ein und legt den
+  Co-Trainer auf den Desktop. Dieselbe Datei aktualisiert ihn später. Wie es geht, steht in der
+  [README](README.md#installation-unter-windows).
+- `Co-Trainer.bat` findet uv jetzt auch direkt nach der Installation, ohne neu anzumelden.
+
 ## 1.6.2 (24.12.2026)
 
 Seit 1.6.0 ist dafür kein neues Plugin nötig.
