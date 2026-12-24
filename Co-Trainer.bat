@@ -8,9 +8,11 @@ if exist "%TOOLS%\uv\uv.exe" (
   set "UV_CACHE_DIR=%TOOLS%\uv-cache"
   set "UV_PYTHON_INSTALL_DIR=%TOOLS%\uv-python"
 )
+rem Gleich nach der Installation kennt der Doppelklick den Ordner von uv oft noch nicht.
+if "%UV%"=="uv" if exist "%USERPROFILE%\.local\bin\uv.exe" set "UV=%USERPROFILE%\.local\bin\uv.exe"
 "%UV%" --version >nul 2>&1
 if errorlevel 1 (
-  echo Es fehlt noch das Programm uv: https://docs.astral.sh/uv/
+  echo Es fehlt noch das Programm uv. Doppelklicke zuerst auf Installieren.bat.
   pause
   exit /b 1
 )

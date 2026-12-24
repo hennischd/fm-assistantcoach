@@ -70,11 +70,13 @@ Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm
 
 ## Installation
 
-Du brauchst keine Programmierkenntnisse, nur etwa 30 Minuten. Alle Befehle kannst du kopieren und einfügen.
+Du brauchst keine Programmierkenntnisse, nur etwa 30 Minuten. Unter Windows erledigt ein Doppelklick fast alles, auf dem Mac
+kannst du alle Befehle kopieren und einfügen.
 
 - **[Anleitung für den Mac](#installation-auf-dem-mac)**: mit FM 27.2.1 im Spiel geprüft.
 - **[Anleitung für Windows](#installation-unter-windows)**: noch nie mit dem echten Spiel getestet, weil uns ein Windows-PC mit
-  FM27 fehlt. Übersetzen des Plugins und Server werden dort nur automatisch geprüft. Rückmeldungen gern als
+  FM27 fehlt. Einrichtung, Übersetzen des Plugins und Server werden dort nur automatisch geprüft, mit einem nachgestellten
+  Spiel. Rückmeldungen gern als
   [Issue](https://github.com/hennischd/fm-assistantcoach/issues).
 
 > **Vorher sichern:** Speichere deine Karriere im Spiel unter einem zweiten Namen und probiere den Co-Trainer zuerst damit aus.
@@ -169,6 +171,22 @@ Am Ende steht dort `Installed … Restart the game to load it.` Weiter geht es m
 **Voraussetzungen:** Windows 10 oder 11 (64 Bit) und FM27 über Steam. Mit der Epic-Version sollte es gehen, probiert haben wir
 es nicht. Bei der Game-Pass-Version berichten Nutzer von Abstürzen mit BepInEx.
 
+1. Lade den Co-Trainer als [ZIP-Datei](https://github.com/hennischd/fm-assistantcoach/archive/refs/heads/main.zip) und öffne sie.
+2. Doppelklicke im Ordner darin auf `Installieren.bat`. Warnt Windows vor einer unbekannten Datei, wähle „Weitere Informationen“ und
+   „Trotzdem ausführen“ oder „Ausführen“. Die Warnung kommt, weil die Datei aus dem Internet stammt und nicht signiert ist.
+3. Drücke Enter und warte. Beim ersten Mal startet dabei das Spiel: Warte bis zum Hauptmenü und beende es wieder, danach geht es
+   von selbst weiter. Das kann einige Minuten dauern und wie eingefroren wirken.
+
+Steht dort „Fertig!“, liegt „FM CoTrainer“ auf deinem Desktop. Weiter geht es mit [Co-Trainer starten](#co-trainer-starten). Die
+ZIP-Datei kannst du löschen.
+
+`Installieren.bat` startet das PowerShell-Skript [install_windows.ps1](scripts/install_windows.ps1). Es braucht keine
+Administratorrechte, lädt nur, was noch fehlt (BepInEx, .NET SDK, uv), jeweils von der offiziellen Quelle, und legt den
+Co-Trainer in den Ordner `fm-assistantcoach` in deinem Benutzerordner. Findet es das Spiel nicht über Steam, fragt es nach dem Ordner.
+
+<details>
+<summary><b>Lieber alles von Hand einrichten</b></summary>
+
 Mehrere Schritte brauchen die **PowerShell**: Windows-Taste drücken, `PowerShell` tippen, Enter. Befehl einfügen, wieder Enter.
 Administratorrechte brauchst du dafür nicht.
 
@@ -226,11 +244,14 @@ uv run --no-project scripts/build_plugin.py
 
 Am Ende steht dort `Installed … Restart the game to load it.`
 
+</details>
+
 ### Co-Trainer starten
 
 1. Starte FM27 über Steam und lade deine Karriere.
-2. Öffne den Ordner `fm-assistantcoach` in deinem Benutzerordner und doppelklicke auf `Co-Trainer.command` (Mac) oder
-   `Co-Trainer.bat` (Windows). Beim ersten Mal lädt uv noch einige Pakete.
+2. **Windows:** Doppelklicke auf dem Desktop auf „FM CoTrainer“. **Mac:** Öffne den Ordner `fm-assistantcoach` in deinem
+   Benutzerordner und doppelklicke auf `Co-Trainer.command`. Von Hand eingerichtet, liegt dort unter Windows `Co-Trainer.bat`.
+   Beim ersten Mal lädt uv noch einige Pakete.
 3. Die Seite öffnet sich im Browser unter <http://localhost:5128>. Lass das Fenster dahinter offen, solange du sie nutzt.
 
 Die Seite ist nur auf deinem Rechner erreichbar.
@@ -266,7 +287,8 @@ Spieldaten, die sie dafür liest, gehen an Anthropic oder OpenAI.
 | `… has no interop assemblies yet` | Das Spiel lief noch nicht mit BepInEx. Einmal bis zum Hauptmenü starten, auf dem Mac vorher die Startoption prüfen. |
 | `The .NET SDK (8 or newer) is missing` | .NET SDK installieren und das Terminal oder die PowerShell neu öffnen. |
 | `Can't write …` | Das Spiel läuft noch. Beenden und noch einmal bauen. |
-| `Es fehlt noch das Programm uv` | uv installieren. Unter Windows danach einmal ab- und wieder anmelden, falls der Doppelklick es weiter nicht findet. |
+| `Es fehlt noch das Programm uv` | Mac: uv installieren. Windows: auf `Installieren.bat` doppelklicken. |
+| Windows: `Installieren.bat` bricht ab | Noch einmal öffnen, Fertiges wird übersprungen. Hilft das nicht, melde es als [Issue](https://github.com/hennischd/fm-assistantcoach/issues) mit einem Bild des Fensters. |
 | Die Seite öffnet sich, zeigt aber keine Daten | Läuft das Spiel mit geladener Karriere? <http://localhost:5127/squad> muss den Kader als Text zeigen. Wenn nicht, steht der Grund oft am Ende von `LogOutput.log` im Ordner `BepInEx`. |
 | Mac: Steam meldet `OS Error 0` | Rosetta installieren, dann Steam neu starten: `softwareupdate --install-rosetta --agree-to-license` |
 | Mac: eine Datei „kann nicht geöffnet werden“ | Systemeinstellungen > Datenschutz & Sicherheit, dort „Dennoch öffnen“ wählen. |
@@ -276,15 +298,18 @@ Spieldaten, die sie dafür liest, gehen an Anthropic oder OpenAI.
 
 Welche Version bei dir läuft, steht unten auf der Seite. Nenn sie bitte, wenn du einen Fehler meldest.
 
-- **Nach einem Spielupdate:** Spiel einmal bis zum Hauptmenü starten, beenden und das Plugin neu bauen (letzter Befehl der
+- **Windows:** Spiel und Co-Trainer beenden und im Ordner `fm-assistantcoach` in deinem Benutzerordner auf `Installieren.bat`
+  doppelklicken. Das gilt für neue Fassungen und nach einem Spielupdate. Deine gespeicherten Verläufe bleiben erhalten.
+- **Mac, nach einem Spielupdate:** Spiel einmal bis zum Hauptmenü starten, beenden und das Plugin neu bauen (letzter Befehl der
   Installation).
-- **Neue Fassung des Co-Trainers:** Spiel und Co-Trainer beenden, dann die Befehle zum Herunterladen und Bauen aus deiner
+- **Mac, neue Fassung des Co-Trainers:** Spiel und Co-Trainer beenden, dann die Befehle zum Herunterladen und Bauen aus deiner
   Anleitung noch einmal ausführen. Deine gespeicherten Verläufe bleiben erhalten.
 
 ### Entfernen
 
 - **Mac:** Startoption in Steam leeren und den Ordner `FM27-BepInEx` aus dem Spielordner löschen.
-- **Windows:** Im Spielordner `BepInEx`, `dotnet`, `winhttp.dll`, `doorstop_config.ini` und `.doorstop_version` löschen.
+- **Windows:** Im Spielordner `BepInEx`, `dotnet`, `winhttp.dll`, `doorstop_config.ini` und `.doorstop_version` löschen,
+  dazu „FM CoTrainer“ auf dem Desktop.
 - **Beide:** `fm-assistantcoach` und `.fm-cotrainer` in deinem Benutzerordner löschen.
 
 Nutzt du BepInEx auch für andere Mods, lösche statt BepInEx nur den Ordner `BepInEx/plugins/CoTrainer`.
