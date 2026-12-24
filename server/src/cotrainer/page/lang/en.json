@@ -76,6 +76,7 @@
     "own": "Version {version}",
     "by": "Co-Trainer by {name}",
     "license": "MIT License",
+    "adapted": "Training plan and playing styles adapted from {name}",
     "tested": "tested with FM {game}",
     "mismatch": "Plugin and page don't belong together",
     "mismatch_help": "The plugin in the game is version {plugin}, this page needs {needed}. An update probably got only halfway, so values may be missing or wrong. Close the game and Co-Trainer, then run the update commands again.",
