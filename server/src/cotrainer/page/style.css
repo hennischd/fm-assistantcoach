@@ -210,6 +210,12 @@ footer { margin-top: auto; background: var(--head); color: var(--on-head); font-
 /* Tables below each other whose columns should line up. */
 .same table { min-width: 860px; table-layout: fixed; }
 .same td, .same th { white-space: normal; }
+.why { min-width: 22em; margin: 0; padding: 0; list-style: none; white-space: normal; }
+.topics { margin: 0; padding: 0; list-style: none; }
+.topics li { padding: 6px 0; border-top: 1px solid var(--line); }
+.topics li:first-child { border-top: 0; padding-top: 0; }
+.topics summary { cursor: pointer; color: var(--soft); font-size: 13px; }
+.topics details p { margin: 2px 0; }
 .verdict summary { cursor: pointer; }
 .verdict li.good::marker { color: var(--good); }
 .verdict li.low::marker { color: var(--low); }

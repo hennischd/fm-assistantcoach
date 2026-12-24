@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from . import (
-    TESTED_GAME, __version__, club, coaching, condition, game, history, league, live, matches, mentoring, opponent, patches, planning, player, profile,
+    TESTED_GAME, __version__, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, opponent, patches, planning, player, profile,
     ratings, schedule, scouting, staff, styles, tactics, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
@@ -61,6 +61,7 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/tactic": tactics.managed_tactic,
     "/api/instructions": tactics.player_instructions,
     "/api/opponent": opponent.report,
+    "/api/matchup": matchup.suggest,
     "/api/matches": matches.matches,
     "/api/live": live.current,
     "/api/review": matches.review,

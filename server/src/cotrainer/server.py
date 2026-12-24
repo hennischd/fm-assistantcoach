@@ -5,7 +5,7 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, live, matches, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
+    club, coaching, condition, game, history, league, live, matches, matchup, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
     styles, tactics, training, workload)
 from .bridge import Bridge
 
@@ -279,6 +279,17 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_opponent_report() -> dict[str, Any]:
         """The scouts' report on the next opponent: assessment, strengths, weaknesses, key player, expected formation and style."""
         return opponent.report(bridge)
+
+    @server.tool()
+    def fm_suggest_lineup_for_next_match() -> dict[str, Any]:
+        """The eleven suggested against the next opponent, for the user's present tactic, with the reasons. Use it for any question
+        about who should start next. topics are the findings of the scouts' report behind it, with their evidence. Per place:
+        index (0 to 100, how well the player suits the roles), against (points for what this opponent asks for), shape (points
+        lost to missing fitness), total, and instead_of, the player set up now. These are the co-trainer's rules of thumb, not
+        the game's, and no promise of a result. No reasons on a changed place: only the eleven as a whole gets better.
+        formations_against_them: big chances per 90 minutes others had against this opponent, from few matches. Can take half
+        a minute."""
+        return matchup.suggest(bridge)
 
     @server.tool()
     def fm_get_goal_analysis() -> dict[str, Any]:
