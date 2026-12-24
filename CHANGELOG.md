@@ -9,6 +9,7 @@ Seit 1.6.0 ist dafür kein neues Plugin nötig.
 
 - Der Footer und die README nennen jetzt [Kaderkompass](https://github.com/grimmok/Kaderkompass), an das Trainingsplan und
   Spielstile angelehnt sind.
+- Die README nennt unter [Vorbilder und Quellen](README.md#vorbilder-und-quellen) alle Projekte, auf denen der Co-Trainer aufbaut.
 
 ## 1.6.1 (23.12.2026)
 

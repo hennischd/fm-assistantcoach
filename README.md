@@ -5,8 +5,8 @@ Bildschirme füllt, nicht aus dem Arbeitsspeicher. Dadurch gilt der Scouting-Neb
 
 Geprüft mit FM 27.2.1 auf dem Mac. Welche Version was gebracht hat, steht in den [Änderungen](CHANGELOG.md).
 
-Trainingsplan und Spielstile sind angelehnt an [Kaderkompass](https://github.com/grimmok/Kaderkompass) von grimmok. Was genau
-daher stammt, steht in der [NOTICE.md](NOTICE.md).
+Trainingsplan und Spielstile sind angelehnt an [Kaderkompass](https://github.com/grimmok/Kaderkompass) von grimmok. Alle
+Projekte, auf denen der Co-Trainer aufbaut, stehen unter [Vorbilder und Quellen](#vorbilder-und-quellen).
 
 | | macOS (Apple Silicon) | Windows |
 |---|---|---|
@@ -30,6 +30,21 @@ Das Aussehen lässt sich umschalten, hier „FM hell“:
 ![Startseite im hellen Aussehen](docs/screenshots/fm-hell.webp)
 
 Die Bilder zeigen die lokale Seite mit gespeicherten Daten aus einer FM27-Karriere. Der Name des Cheftrainers ist ersetzt.
+
+## Vorbilder und Quellen
+
+Danke an alle, auf deren Arbeit und Ideen der Co-Trainer aufbaut:
+
+| Projekt | Was daher kommt |
+|---|---|
+| [Kaderkompass](https://github.com/grimmok/Kaderkompass) von grimmok | Trainingsplan und Spielstile: welche Attribute zu welcher Einheit und zu welchem Stil gehören und wie eine Trainingswoche aufgebaut ist, angepasst |
+| [MCPFM](https://github.com/FootballManagerMCP/FootballManagerMCP) von Leo Paradowski | der Zugriff auf die Datenschicht des Spiels: Teile des Plugins sind daraus übernommen und angepasst |
+| [FMCP 27](https://github.com/jamespheffernan/fmcp27) von jamespheffernan | Vorbild dafür, welche Tools es gibt, kein Code ([Vergleich](docs/tools.md)) |
+| [fm-mentor-optimizer](https://github.com/ziwtir/fm-mentor-optimizer) von ziwtir | die Idee, Mentoring-Gruppen vorzuschlagen, kein Code |
+| [FootballGPT](https://footballgpt.co/fm) | Ideen für Belastungs-Check, Suchprofile und Patch-Check, keine Texte oder Daten |
+| [Handbuch der Zweierkette](https://fm.zweierkette.de/handbuch/persoenlichkeit) | Grundlage dafür, welche Persönlichkeiten sich als Mentoren eignen |
+
+Lizenzen und Einzelheiten zu übernommenem Code stehen in der [NOTICE.md](NOTICE.md).
 
 ## Aufbau
 
