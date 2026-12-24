@@ -14,7 +14,7 @@ _MENUS = json.loads(Path(__file__).with_name("menus.json").read_text(encoding="u
 def by_phase(instructions: dict[str, str | None]) -> dict[str, list[dict[str, Any]]]:
     """Both sides of the screen with every menu, what is set there and what else there is to choose.
 
-    now is None where the game didn't answer. It is missing where the co-trainer can't read the menu yet."""
+    now is None where the game didn't answer. It is missing where the instructions don't hold the menu at all."""
     shown: dict[str, list[dict[str, Any]]] = {"in_possession": [], "out_of_possession": []}
     for menu in _MENUS:
         entry: dict[str, Any] = {"menu": _named(menu)}

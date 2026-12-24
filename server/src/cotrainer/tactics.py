@@ -21,6 +21,22 @@ INSTRUCTIONS = {
     "pressing_trap": "PressingTrap",
     "attacking_transition": "AttackingTransition",
     "defensive_transition": "DefensiveTransition",
+    "creative_freedom": "CreativeFreedom",
+    "time_wasting": "TimeWasting",
+    "set_pieces": "StoppageStrategy",
+    "patience": "Patience",
+    "long_shots": "ShotsFromDistance",
+    "dribbling": "Dribbling",
+    "supporting_runs": "SupportingRunsCombined",
+    "progress_through": "ProgressThrough",
+    "pass_reception": "PassReception",
+    "build_up_strategy": "BuildUpStrategy",
+    "goal_kicks": "GoalKicks",
+    "goalkeeper_speed": "GoalkeeperDistributionSpeed",
+    "goalkeeper_target": "GoalkeeperDistributionTarget",
+    "tackling": "Tackling",
+    "prevent_short_goalkeeper": "PreventGKShort",
+    "opposing_crosses": "CrossEngagement",
 }
 _SLOTS = [path for number in (1, 2, 3) for path in (f"TacticSlot{number}Name", f"TacticSlot{number}Valid")]
 SLOT_PLAYER = "PlayerFromTeamSelectionIndex"

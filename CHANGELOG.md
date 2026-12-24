@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.9.0 (25.12.2026)
+
+Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
+
+- Der Chat kennt jetzt alle 27 Menüs der Teamanweisungen. Neu dabei sind zum Beispiel Pass-Aufnahme, Abstöße, Tackling und
+  Gegnerische Flanken. Bisher musstest du dort selbst nachsehen.
+
 ## 1.8.0 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.

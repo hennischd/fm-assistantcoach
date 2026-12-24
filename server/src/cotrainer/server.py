@@ -45,8 +45,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         role in and out of possession. Roles and team_instructions are the game's English keys.
 
         menus has the same instructions as the game's tactics screen shows them, in its order and with every option there is.
-        Use these names whenever you tell the user about team instructions. A menu without "now" can't be read yet: its
-        setting is unknown, so name the menu and let the user look."""
+        Use these names whenever you tell the user about team instructions. Where now is null, the
+        game didn't answer: the setting is unknown, so name the menu and let the user look."""
         tactic = tactics.managed_tactic(bridge)
         return tactic | {"menus": menus.by_phase(tactic["team_instructions"])}
 
