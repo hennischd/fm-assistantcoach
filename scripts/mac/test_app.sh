@@ -30,6 +30,7 @@ open "$app"
 wait_for 180 answers
 echo "The page answers."
 grep "bitte selbst starten" "$log"
+pgrep -x osascript >/dev/null || { echo "No window says that the game is missing."; exit 1; }
 osascript -e 'tell application id "com.github.hennischd.fm-cotrainer" to quit'
 wait_for 30 gone
 wait_for 30 ended

@@ -261,7 +261,7 @@ Liegt der Co-Trainer auf einer externen Festplatte, fragt macOS beim ersten Star
 | Was wo liegt | Was passiert |
 |---|---|
 | FM27 über Steam auf einer anderen Festplatte | „FM CoTrainer“ findet es in allen Bibliotheken, die Steam kennt. Die Festplatte muss angeschlossen sein. Mit einem echten zweiten Laufwerk haben wir das noch nicht getestet. |
-| FM27 ohne Steam (Epic oder von Hand kopiert) | Die App findet es nicht. Die Seite öffnet sich trotzdem, das Spiel startest du selbst. Mit Epic geht der Co-Trainer auf dem Mac nicht, weil das BepInEx-Paket es nicht unterstützt. |
+| FM27 ohne Steam (Epic oder von Hand kopiert) | Die App findet es nicht und sagt dir das. Die Seite öffnet sich trotzdem, das Spiel startest du selbst. Mit Epic geht der Co-Trainer auf dem Mac nicht, weil das BepInEx-Paket es nicht unterstützt. |
 | Der Ordner `fm-assistantcoach` | Er darf überall liegen, auch auf einer anderen Festplatte. Hast du ihn verschoben, doppelklicke dort einmal auf `Co-Trainer.command`. Das legt die App passend neu an. |
 
 `Co-Trainer.command` öffnet nur die Seite und startet das Spiel nicht. Findet die Installation das Spiel nicht, gib ihr den Ordner mit

@@ -59,6 +59,11 @@ start_game() {
     done
   done < <(printf '%s\n' "$steam"; sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)".*/\1/p' "$steam/steamapps/libraryfolders.vdf" 2>/dev/null)
   echo "Football Manager 27 über Steam nicht gefunden, bitte selbst starten."
+  # In the background: the page opens meanwhile.
+  osascript - >/dev/null 2>&1 <<'EOF' &
+tell me to activate
+display dialog "FM27 nicht über Steam gefunden, bitte starte es selbst. Liegt es auf einer externen Festplatte, schließ sie vorher an." & return & return & "Couldn't find FM27 through Steam, please start it yourself. If it is on an external disk, connect that first." with title "FM CoTrainer" buttons {"OK"} default button 1 with icon note
+EOF
 }
 
 page() {
