@@ -3,6 +3,17 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.17.0 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung > Verkauf: Die neue Seite zeigt, wer Geld bringen könnte, ohne dass deine beste Elf schwächer wird, jeweils mit
+  Marktwert, Gehalt, Vertragsende, wer den Platz übernimmt und was dafür und dagegen spricht. Darunter steht, wen du besser
+  behältst und warum: Stammspieler, Talente, Nachrücker und wer gebraucht wird, wenn Geliehene gehen oder andere lange verletzt
+  sind. Die Grenzen sind Faustregeln des Co-Trainers.
+- Spielersuche: Von der neuen Seite kommst du mit den möglichen Einnahmen direkt zum Budgetfilter und von dort wieder zurück.
+- Chat: Codex und Claude können die Verkaufskandidaten ebenfalls lesen, zum Beispiel für die Frage „Wen könnte ich verkaufen?“.
+
 ## 1.16.0 (25.12.2026)
 
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.

@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from . import (
     aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, outlook, patches, planning, player,
-    profile, ratings, rotation, schedule, scouting, staff, styles, tactics, talents, today, training, workload)
+    profile, ratings, rotation, sales, schedule, scouting, staff, styles, tactics, talents, today, training, workload)
 from .bridge import Bridge
 
 # An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
@@ -150,6 +150,23 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         unreadable: what the game didn't answer. fm_get_player_development and fm_suggest_mentoring_groups tell more.
         """
         return talents.talents(bridge)
+
+    @server.tool()
+    def fm_find_sale_candidates() -> dict[str, Any]:
+        """Who the user could sell for money without the best eleven getting weaker, and who should stay. Use it for any question
+        about selling players or raising a transfer budget.
+
+        candidates by level: "sell"; "later" (injured, out on loan, a "fresh" contract, or new cover who is out for long or borrowed); "replace" (cover gets thin, only with a
+        replacement). takes_over: who moves into the best eleven or the cover, empty if nobody has to. against "cover": have of
+        wanted are left at the position; stand_in true: not good enough to count there, but the next best. for: offers,
+        interested clubs, a contract that ends, age. keep: "eleven" (it loses so many points of the index; null: a place stays
+        empty), "loans" (needed once the borrowed players leave), "injuries" (needed while others are out for long), "talent",
+        "successor" (can step up within two years). together: who can go all at once; the others are judged one by one.
+        value, wage and agreed_playing_time are texts as the game writes them; value_from and value_to are its value as numbers in
+        currency. A value isn't an offer, the board decides how much of a fee reaches the transfer budget, and resale shares
+        aren't deducted: say so. borrowed players can't be sold; without_value weren't judged. All limits (guide) are the
+        co-trainer's own rules of thumb, not the game's: say so. Whether a transfer window is open isn't read. Can take half a minute."""
+        return sales.sales(bridge)
 
     @server.tool()
     def fm_get_penalty_takers() -> dict[str, Any]:

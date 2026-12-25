@@ -73,6 +73,23 @@ def text(value: str | None) -> str | None:
     return None if clean in ("", "–", "-") else clean
 
 
+_UNITS = {"": 1, "k": 1e3, "tsd": 1e3, "m": 1e6, "mio": 1e6, "b": 1e9, "mrd": 1e9}
+
+
+def amounts(value: str | None) -> list[int]:
+    """The numbers in what the game writes for money, e.g. "800K € - 10,5Mio. €" or "£1.2M", in the user's currency. Empty if one
+    of them has a unit we don't know, as a thousandth of the truth would be worse than nothing."""
+    found = []
+    for digits, unit in re.findall(r"(\d[\d.,]*)\s*([^\W\d_]*)", value or ""):
+        factor = _UNITS.get(unit.lower())
+        if factor is None:
+            return []
+        # With a unit the separator marks decimals, without one thousands.
+        number = float(re.sub(r"[.,]", "", digits)) if factor == 1 else float(digits.rstrip(".,").replace(",", "."))
+        found.append(round(number * factor))
+    return found
+
+
 def date(value: str | None) -> str | None:
     """The game writes the year 1900 for "none"."""
     return None if not value or value.startswith("1900-") else value

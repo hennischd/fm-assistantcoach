@@ -25,6 +25,7 @@
     "rotation": "Rotation",
     "patches": "Patches",
     "search": "Player search",
+    "sales": "Sales",
     "scouting": "Scouting",
     "hiring": "Staff recruitment",
     "plan": "Training plan",
@@ -1138,6 +1139,66 @@
     "ask": "Ask {ai} for a two-year plan",
     "question": "Which positions in my squad become a problem in the next one or two years, who can step up, and what should I tackle first?"
   },
+  "sales": {
+    "title": "Who you could sell",
+    "together": { "one": "You could let {players} go without your best eleven getting weaker. Value: {amount}.", "other": "You could let {players} go together without your best eleven getting weaker. Combined value: {amount}." },
+    "nobody": "Right now there is nobody you should sell without a second thought.",
+    "range": "{from} to {to}",
+    "levels": {
+      "sell": "Can go",
+      "later": "Better later",
+      "replace": "Only with a replacement"
+    },
+    "search": "Look for players with {amount} added to the budget",
+    "budget": "Your transfer budget is {budget}. The lower end of each value is counted. How much of it really reaches the budget is up to your board.",
+    "candidates": "Candidates",
+    "verdict": "Verdict",
+    "wage": "Wage: {wage}",
+    "takes_over": "Who takes over",
+    "in": {
+      "eleven": "Moves into the best eleven: {position}",
+      "cover": "Then counts as cover: {position}"
+    },
+    "away": "Not needed, out on loan now",
+    "not_needed": "Not needed, doesn't count as cover",
+    "speaks_for": "What speaks for it",
+    "speaks_against": "What speaks against it",
+    "for": {
+      "offers": { "one": "{count} offer is in", "other": "{count} offers are in" },
+      "interest": { "one": "{count} club is interested", "other": "{count} clubs are interested" },
+      "contract": "Contract ends on {date}, free to leave after that",
+      "contract_later": "Contract ends on {date}",
+      "age": "Soon {count} years old and no longer planned with by then"
+    },
+    "against": {
+      "cover": "Leaves only {have} of {wanted} at: {position}",
+      "cover_injured": "{name} would take over, but is out for long",
+      "cover_borrowed": "{name} would take over, but is only on loan here",
+      "stand_in": "Next in line where cover is thin: {position}",
+      "injured": "Injured, which makes a sale harder",
+      "loaned_out": "Out on loan now",
+      "fresh": "New contract only since {date}"
+    },
+    "stay": "Who you should rather keep",
+    "why": "Why",
+    "keep": {
+      "eleven": "Your best eleven loses {points} points without this player",
+      "loans": "Needed once the borrowed players leave: otherwise {points} points less",
+      "injuries": "Needed while others are out for long: otherwise {points} points less",
+      "empty": "Without this player a place in the eleven stays empty",
+      "talent": "Talent: {now} of {later} stars",
+      "successor": "Can step up within the next two years: {positions}"
+    },
+    "nobody_stays": "Nobody",
+    "borrowed": "Only on loan here, so not yours to sell: {players}.",
+    "without_value": "Not judged, because the game names neither contract nor value here: {players}.",
+    "unreadable": {
+      "potential": "The game couldn't name the potential of every player. Young players without it are therefore among those to keep."
+    },
+    "basis": "These are the co-trainer's rules of thumb, not the game's. Only those count as candidates without whom the best eleven loses at most {weaker} points of the index, added up over all places. That has to hold without the borrowed players too, and while others are injured for at least {long_out} days. Players with short injuries count, as they are back soon. Talents aged {talent_age} or younger who are at least {talent_room} stars short of their potential are protected, and so is anyone who can step up where cover will soon be thin. A contract counts as new for {fresh} days. The value isn't an offer, and shares other clubs hold in a resale aren't deducted.",
+    "ask": "Ask {ai} who to sell",
+    "question": "Who in my squad could I sell without my best eleven getting weaker, what could that bring in, and who should I not let go under any circumstances?"
+  },
   "talents": {
     "title": "Talent radar",
     "everyone": "All talents",
@@ -1719,6 +1780,7 @@
     "extra_less": "Less on top",
     "extra_more": "More on top",
     "up_to": "Shows players up to {amount}",
+    "to_sales": "Who you could sell",
     "too_expensive": {"one": "{count} player is hidden, being too expensive or of unknown price.", "other": "{count} players are hidden, being too expensive or of unknown price."},
     "few_minutes": "Means little yet: {players} with fewer than {least} minutes.",
     "no_marks_outside": {"one": "The co-trainer doesn't know the important attributes of {count} role. It rates no players of other clubs there.", "other": "The co-trainer doesn't know the important attributes of {count} roles. It rates no players of other clubs there."},

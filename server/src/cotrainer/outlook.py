@@ -20,15 +20,17 @@ _GROWTH_PER_YEAR = 0.5
 _MOST_SUCCESSORS = 3
 
 
-def outlook(bridge: Bridge) -> dict[str, Any]:
-    """The cover of planning.planning() today, in one year and in two, the most pressing position first."""
-    places, squad = planning.read(bridge)
-    day = _day(game.status(bridge).get("game_date"))
+def outlook(bridge: Bridge, known: tuple[planning.Places, planning.Players] | None = None, signed: dict[Any, dict[str, Any]] | None = None) -> dict[str, Any]:
+    """The cover of planning.planning() today, in one year and in two, the most pressing position first. known, from
+    planning.read(), and signed, the contracts by player, spare the game a second read."""
+    places, squad = known or planning.read(bridge)
+    today = day(game.status(bridge).get("game_date"))
     unreadable, unread = [], []
-    try:
-        signed = {one["id"]: one for one in player.contracts(bridge)["players"]}
-    except BridgeError:
-        signed, unreadable = {}, ["contracts"]
+    if signed is None:
+        try:
+            signed = {one["id"]: one for one in player.contracts(bridge)["players"]}
+        except BridgeError:
+            signed, unreadable = {}, ["contracts"]
     try:
         ability = ratings.ability_stars(bridge, set(squad), unread)
     except BridgeError:
@@ -38,28 +40,26 @@ def outlook(bridge: Bridge) -> dict[str, Any]:
 
     groups, depth = planning.grouped(places), planning.depth(places, squad)
     counts_at = {option["id"]: entry["position"] for entry in depth for option in entry["players"]}
-    players = {number: prospects(one, signed.get(number, {}), ability.get(number, (None, None)), day, _keeper(number, places))
+    players = {number: prospects(one, signed.get(number, {}), ability.get(number, (None, None)), today, _keeper(number, places))
                | {"counts_at": counts_at.get(number)} for number, one in squad.items()}
     positions = [_position(entry, groups[entry["position"] or ""], players) for entry in depth]
     positions.sort(key=_pressing)
     return {
-        "game_date": day and day.isoformat(), "positions": positions, "players": list(players.values()), "unreadable": unreadable,
+        "game_date": today and today.isoformat(), "positions": positions, "players": list(players.values()), "unreadable": unreadable,
         "guide": {"too_old": _TOO_OLD, "too_old_keeper": _TOO_OLD_KEEPER, "growth_per_year": _GROWTH_PER_YEAR}}
 
 
-def prospects(one: dict[str, Any], signed: dict[str, Any], ability: tuple[float | None, float | None], day: date | None, keeper: bool) -> dict[str, Any]:
+def prospects(one: dict[str, Any], signed: dict[str, Any], ability: tuple[float | None, float | None], today: date | None, keeper: bool) -> dict[str, Any]:
     """How long the club can plan with a player and how far they may still grow. one is a player of planning.squad_state(),
     signed theirs of player.contracts(), empty if the game doesn't tell."""
     loan, now, later = signed.get("loan") or {}, *ability
     leaving = []
     if one["borrowed"]:
         # Without a date it's still a loan, and those rarely last longer.
-        year = _within(loan.get("until"), day) if loan.get("until") else YEARS[0]
+        year = _within(loan.get("until"), today) if loan.get("until") else YEARS[0]
         if year:
-            # Of the loan's options, only those about money; the others name a position or a role.
-            options = [f"{option['name']}: {option['value']}" for option in loan.get("options", []) if any(sign in (option["value"] or "") for sign in "€£$")]
-            leaving.append({"reason": "loan", "year": year, "date": loan.get("until"), "buy_option": options[0] if options else None})
-    elif year := _within(signed.get("contract_until"), day):
+            leaving.append({"reason": "loan", "year": year, "date": loan.get("until"), "buy_option": buy_option(loan)})
+    elif year := _within(signed.get("contract_until"), today):
         leaving.append({"reason": "contract", "year": year, "date": signed["contract_until"]})
     limit = _TOO_OLD_KEEPER if keeper else _TOO_OLD
     if not one["borrowed"] and one["age"] and (year := next((year for year in YEARS if one["age"] + year >= limit), None)):
@@ -71,6 +71,12 @@ def prospects(one: dict[str, Any], signed: dict[str, Any], ability: tuple[float 
         "growth": None if now is None or later is None else max(0, later - now),
         "leaving": leaving,
     }
+
+
+def buy_option(loan: dict[str, Any] | None) -> str | None:
+    """Of a loan's options the one about money, as the game words it; the others name a position or a role."""
+    options = (loan or {}).get("options", [])
+    return next((f"{option['name']}: {option['value']}" for option in options if any(sign in (option["value"] or "") for sign in "€£$")), None)
 
 
 def lost_in(prospect: dict[str, Any]) -> int | None:
@@ -126,10 +132,10 @@ def _keeper(number: Any, places: planning.Places) -> bool:
     return {place["position"] for place in places if place["stars"].get(number) is not None} == {"GK"}
 
 
-def _within(value: str | None, day: date | None) -> int | None:
-    until = _day(value)
-    return next((year for year in YEARS if (until - day).days <= year * _YEAR), None) if until and day else None
+def _within(value: str | None, today: date | None) -> int | None:
+    until = day(value)
+    return next((year for year in YEARS if (until - today).days <= year * _YEAR), None) if until and today else None
 
 
-def _day(value: str | None) -> date | None:
+def day(value: str | None) -> date | None:
     return date.fromisoformat(value[:10]) if value else None

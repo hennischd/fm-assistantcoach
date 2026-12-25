@@ -12,7 +12,7 @@ from .bridge import Bridge
 TRENDS = ["up", "flat", "down", "open", "injured"]
 STEPS = ["recover", "play", "loan", "second_team", "check_loan", "train", "renew"]
 # Beyond this age players rarely take big steps. The mentoring groups draw the same line.
-_YOUNG = 23
+YOUNG = 23
 # How far back a trend looks, and how many days it takes at least to say that somebody stands still.
 _SPAN, _ENOUGH_DAYS = 90, 28
 # So many points or arrows more up than down, or the other way round, are more than chance.
@@ -20,17 +20,17 @@ _POINTS, _ARROWS = 2, 3
 # Below this share of the possible minutes a talent plays too little; before so many matches it can't be told.
 _LITTLE, _ENOUGH_MATCHES = 0.25, 5
 # Potential this many stars above today's ability is room worth caring for.
-_ROOM = 0.5
+ROOM = 0.5
 
 
 def talents(bridge: Bridge) -> dict[str, Any]:
-    """Everyone of the squad up to _YOUNG, those with something to do first."""
+    """Everyone of the squad up to YOUNG, those with something to do first."""
     history.record(bridge)
     plan = outlook.outlook(bridge)
     kept, shown = history.recent_changes(bridge, _SPAN), ratings.squad_attributes(bridge)
     seasons = {one["id"]: one for one in player.season(bridge)["players"]}
     played = len(matches.matches(bridge, include_friendlies=False)["played"])
-    young = [one for one in plan["players"] if one["age"] and one["age"] <= _YOUNG]
+    young = [one for one in plan["players"] if one["age"] and one["age"] <= YOUNG]
     lent = player.out_on_loan(bridge)["players"]
     names = [one["name"] for one in plan["players"] if one["loaned_out"]]
     # The game's list of loans has no ids. Of two with the same name neither can be told.
@@ -54,7 +54,7 @@ def talents(bridge: Bridge) -> dict[str, Any]:
         "game_date": plan["game_date"], "matches": played, "players": players, "unreadable": plan["unreadable"],
         # Those the game doesn't keep in the squad: neither age nor attributes come with its list of loans.
         "other_loans": [one["name"] for one in lent if one["name"] not in names],
-        "guide": {"age": _YOUNG, "days": _SPAN, "enough_days": _ENOUGH_DAYS, "enough_matches": _ENOUGH_MATCHES, "little": round(_LITTLE * 100), "room": _ROOM}}
+        "guide": {"age": YOUNG, "days": _SPAN, "enough_days": _ENOUGH_DAYS, "enough_matches": _ENOUGH_MATCHES, "little": round(_LITTLE * 100), "room": ROOM}}
 
 
 def _playing(season: dict[str, Any] | None, played: int) -> dict[str, Any] | None:
@@ -85,7 +85,7 @@ def _way(balance: int, least: int) -> int:
 
 
 def _steps(one: dict[str, Any], leaving: list[dict[str, Any]], played: int) -> list[str]:
-    room = one["growth"] is not None and one["growth"] >= _ROOM
+    room = one["growth"] is not None and one["growth"] >= ROOM
     known = played >= _ENOUGH_MATCHES
     little = known and one["playing"] is not None and one["playing"]["share"] < _LITTLE * 100
     fit = not one["injured"]

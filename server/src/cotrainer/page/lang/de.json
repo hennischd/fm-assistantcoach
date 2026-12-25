@@ -25,6 +25,7 @@
     "rotation": "Rotation",
     "patches": "Patches",
     "search": "Spielersuche",
+    "sales": "Verkauf",
     "scouting": "Scouting",
     "hiring": "Anstellung von Mitarbeitern",
     "plan": "Trainingsplan",
@@ -1138,6 +1139,66 @@
     "ask": "{ai} nach einem Plan für zwei Jahre fragen",
     "question": "Welche Positionen werden in meinem Kader in den nächsten ein bis zwei Jahren zum Problem, wer kann nachrücken und was sollte ich zuerst angehen?"
   },
+  "sales": {
+    "title": "Wen du verkaufen könntest",
+    "together": { "one": "{players} könntest du abgeben, ohne dass deine beste Elf schwächer wird. Marktwert: {amount}.", "other": "{players} könntest du zusammen abgeben, ohne dass deine beste Elf schwächer wird. Marktwert zusammen: {amount}." },
+    "nobody": "Gerade gibt es niemanden, den du ohne Weiteres verkaufen solltest.",
+    "range": "{from} bis {to}",
+    "levels": {
+      "sell": "Kann gehen",
+      "later": "Lieber später",
+      "replace": "Nur mit Ersatz"
+    },
+    "search": "Spieler suchen, mit {amount} dazu im Budget",
+    "budget": "Dein Transferbudget liegt bei {budget}. Gerechnet wird mit dem unteren Ende der Marktwerte. Wie viel davon wirklich ins Budget fließt, entscheidet dein Vorstand.",
+    "candidates": "Kandidaten",
+    "verdict": "Einschätzung",
+    "wage": "Gehalt: {wage}",
+    "takes_over": "Wer übernimmt",
+    "in": {
+      "eleven": "Rückt in die beste Elf: {position}",
+      "cover": "Zählt dann zur Besetzung: {position}"
+    },
+    "away": "Nicht nötig, gerade verliehen",
+    "not_needed": "Nicht nötig, zählt nicht zur Besetzung",
+    "speaks_for": "Was dafür spricht",
+    "speaks_against": "Was dagegen spricht",
+    "for": {
+      "offers": { "one": "{count} Angebot liegt vor", "other": "{count} Angebote liegen vor" },
+      "interest": { "one": "{count} Verein ist interessiert", "other": "{count} Vereine sind interessiert" },
+      "contract": "Vertrag endet am {date}, danach ablösefrei",
+      "contract_later": "Vertrag endet am {date}",
+      "age": "Bald {count} Jahre alt, zählt dann nicht mehr für die Planung"
+    },
+    "against": {
+      "cover": "Danach nur noch {have} von {wanted} auf: {position}",
+      "cover_injured": "{name} würde übernehmen, fällt aber noch lange aus",
+      "cover_borrowed": "{name} würde übernehmen, ist aber nur geliehen",
+      "stand_in": "Nächster Ersatz auf einer dünn besetzten Position: {position}",
+      "injured": "Verletzt, das erschwert einen Verkauf",
+      "loaned_out": "Gerade verliehen",
+      "fresh": "Neuer Vertrag erst seit {date}"
+    },
+    "stay": "Wen du besser behältst",
+    "why": "Warum",
+    "keep": {
+      "eleven": "Deine beste Elf verliert ohne diesen Spieler {points} Punkte",
+      "loans": "Wird gebraucht, wenn die Geliehenen gehen: sonst {points} Punkte weniger",
+      "injuries": "Wird gebraucht, solange andere lange verletzt sind: sonst {points} Punkte weniger",
+      "empty": "Ohne diesen Spieler bleibt ein Platz in der Elf leer",
+      "talent": "Talent: {now} von {later} Sternen",
+      "successor": "Kann in den nächsten zwei Jahren nachrücken: {positions}"
+    },
+    "nobody_stays": "Niemand",
+    "borrowed": "Nur geliehen und deshalb nicht zu verkaufen: {players}.",
+    "without_value": "Nicht bewertet, weil das Spiel hier weder Vertrag noch Marktwert nennt: {players}.",
+    "unreadable": {
+      "potential": "Das Potenzial konnte das Spiel nicht für alle Spieler nennen. Junge Spieler ohne diese Angabe stehen deshalb bei denen, die bleiben sollten."
+    },
+    "basis": "Das sind Faustregeln des Co-Trainers, nicht des Spiels. Kandidat ist nur, ohne wen die beste Elf höchstens {weaker} Punkte im Index verliert, über alle Plätze zusammengezählt. Das muss auch ohne die Geliehenen gelten und solange andere mindestens {long_out} Tage verletzt sind. Kurz Verletzte zählen mit, weil sie bald zurück sind. Geschützt sind Talente bis {talent_age} Jahre, denen noch mindestens {talent_room} Sterne zum Potenzial fehlen, und wer auf einer bald dünn besetzten Position nachrücken kann. Ein Vertrag gilt {fresh} Tage lang als neu. Der Marktwert ist kein Angebot, und Beteiligungen anderer Vereine am Weiterverkauf sind nicht abgezogen.",
+    "ask": "{ai} fragen, wen du verkaufen solltest",
+    "question": "Wen aus meinem Kader könnte ich verkaufen, ohne dass meine beste Elf schwächer wird, was könnte das bringen und wen sollte ich auf keinen Fall abgeben?"
+  },
   "talents": {
     "title": "Talente-Radar",
     "everyone": "Alle Talente",
@@ -1719,6 +1780,7 @@
     "extra_less": "Weniger dazu",
     "extra_more": "Mehr dazu",
     "up_to": "Zeigt Spieler bis {amount}",
+    "to_sales": "Wen du verkaufen k\u00f6nntest",
     "too_expensive": {"one": "{count} Spieler ist ausgeblendet, weil er zu teuer oder sein Preis unbekannt ist.", "other": "{count} Spieler sind ausgeblendet, weil sie zu teuer sind oder ihr Preis unbekannt ist."},
     "few_minutes": "Noch wenig Aussagekraft: {players} mit weniger als {least} Minuten.",
     "no_marks_outside": {"one": "Für {count} Rolle kennt der Co-Trainer die wichtigen Attribute nicht. Dort bewertet er keine Spieler anderer Vereine.", "other": "Für {count} Rollen kennt der Co-Trainer die wichtigen Attribute nicht. Dort bewertet er keine Spieler anderer Vereine."},
