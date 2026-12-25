@@ -1173,6 +1173,59 @@ function outlookCard({ positions, unreadable, guide }) {
     askButton(t("outlook.ask"), t("outlook.question")));
 }
 
+const TREND_TAGS = { up: "good", flat: "fair", down: "low", open: "soft", injured: "soft" };
+const signed = (value) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0");
+// How a young player comes along, with the figures behind it.
+function trendOf(player) {
+  const { trend, first_impression: early, record, rising, falling } = player;
+  const small = (text) => el("small", {}, text);
+  return el("span", { class: "who" }, el("span", { class: `tag ${TREND_TAGS[trend]}` }, t(`talents.trend.${trend}`)),
+    early && ["up", "down"].includes(trend) ? small(t("talents.first_impression")) : null,
+    record ? small(t("talents.record", { change: signed(record.change), since: day(record.since) })) : null,
+    small(t("talents.arrows", { rising, falling })));
+}
+
+function matchTime({ playing, loan, loaned_out: lent }, guide, matches) {
+  const lines = lent ? (loan ? [t("talents.at_club", { club: show(loan.club) }), t("talents.loan_matches", { count: loan.appearances || 0 })] : [t("talents.lent")])
+    : !playing ? [t("talents.minutes_unknown")]
+      : [t("talents.minutes", { count: playing.minutes }), playing.share === null ? null : t("talents.share", { share: playing.share }), matches < guide.enough_matches ? t("talents.too_early") : null];
+  const average = (loan || playing)?.average_rating;
+  return by(lent || !playing ? null : playing.minutes, el("span", { class: "who" }, lines.filter(Boolean).map((text, i) => (i ? el("small", {}, text) : text)),
+    average ? el("small", {}, t("talents.average", { rating: decimal(average) })) : null));
+}
+
+async function talentsView() {
+  const { players, matches, other_loans: others, unreadable, guide } = await read("talents");
+  const basis = [
+    el("p", { class: "soft" }, t("talents.basis", guide)),
+    others.length ? el("p", { class: "soft" }, t("talents.other_loans", { players: together(others) }), " ", el("a", { href: "#squad/loans" }, t("talents.to_loans"))) : null];
+  if (!players.length) return [card(t("talents.title"), el("p", {}, t("talents.none", { age: guide.age })), basis)];
+  const links = (player) => ({ play: "#squad/eleven", check_loan: "#squad/loans", train: `#player/${player.id}/development`, renew: "#squad/contracts" });
+  const step = (player) => (name) => el("li", {}, links(player)[name] ? el("a", { href: links(player)[name] }, t(`talents.steps.${name}`)) : t(`talents.steps.${name}`));
+  const having = (...names) => players.filter((player) => player.steps.some((name) => names.includes(name)));
+  const moving = (trend) => players.filter((player) => player.trend === trend);
+  const groups = [["up", moving("up")], ["flat", moving("flat")], ["down", moving("down")], ["play", having("play")], ["loan", having("loan", "second_team", "check_loan")], ["injured", players.filter((player) => player.injured)]];
+  const early = players.filter((player) => player.first_impression).length;
+  return [
+    card(t("talents.title"),
+      facts(groups.map(([name, group]) => [t(`talents.groups.${name}`), group.length ? together(group.map((player) => player.name)) : null])),
+      early ? el("p", {}, t("talents.early", { count: early, days: guide.enough_days })) : null,
+      matches < guide.enough_matches ? el("p", {}, t("talents.few_matches", { count: matches })) : null,
+      unreadable.map((what) => el("p", {}, t(`talents.unreadable.${what}`)))),
+    card(t("talents.everyone"),
+      table([t("common.player"), t("talents.development"), t("talents.playing"), t("talents.room"), t("talents.next_step")], players.map((player) => [
+        by(player.name, el("span", { class: "who" }, nameLink(player), el("small", {}, [t("planning.age", { count: player.age }), player.borrowed ? t("planning.borrowed") : null, hurt(player)].filter(Boolean).join(", ")),
+          player.loaned_out ? null : el("small", {}, player.counts_at ? t("talents.planned", { position: position(player.counts_at) }) : t("talents.not_planned")))),
+        by(["down", "injured", "open", "flat", "up"].indexOf(player.trend), trendOf(player)),
+        matchTime(player, guide, matches),
+        by(player.growth, player.growth === null ? el("small", { class: "soft" }, t("talents.room_unknown")) : el("span", { class: "who" }, t("talents.stars", { now: decimal(player.ability_stars), later: decimal(player.potential_stars) }), el("small", {}, t(player.growth ? "talents.room_left" : "talents.room_none")))),
+        player.steps.length ? el("ul", { class: "todo" }, player.steps.map(step(player))) : el("small", { class: "soft" }, t("talents.nothing_to_do"))])),
+      basis,
+      el("p", {}, el("a", { href: "#training/mentoring" }, t("talents.to_mentoring"))),
+      askButton(t("talents.ask"), t("talents.question"))),
+  ];
+}
+
 async function planningView() {
   const depth = await read("outlook"); // has the cover of today as well, so the game is asked only once
   const rows = [...depth.positions].sort((a, b) => a.players.length / a.wanted - b.players.length / b.wanted);
@@ -1901,7 +1954,7 @@ async function mentoringView() {
 // The game's own menu, with the screens the co-trainer has something for.
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
-  squad: { overview: squadView, roles: rolesView, contracts: contractsView, loans: loansView },
+  squad: { overview: squadView, roles: rolesView, talents: talentsView, contracts: contractsView, loans: loansView },
   tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, live: liveView, analysis: analysisView, opponent: opponentView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, outside: outsideView, search: searchView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },

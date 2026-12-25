@@ -105,7 +105,7 @@ def test_tools_over_mcp(fake):
     tools, result = asyncio.run(run())
     assert tools == {
         "fm_status", "fm_get_managed_squad", "fm_get_managed_tactics", "fm_get_matches", "fm_get_match",
-        "fm_compare_matches", "fm_get_squad_planning", "fm_get_squad_outlook", "fm_get_penalty_takers", "fm_get_squad_contracts",
+        "fm_compare_matches", "fm_get_squad_planning", "fm_get_squad_outlook", "fm_check_talents", "fm_get_penalty_takers", "fm_get_squad_contracts",
         "fm_get_players_out_on_loan", "fm_get_player_record", "fm_get_club_finances", "fm_get_transfer_clauses", "fm_get_board_view",
         "fm_get_club_facilities", "fm_get_league_table", "fm_get_rival_squad", "fm_get_upcoming", "fm_get_unread_messages",
         "fm_get_managed_training", "fm_suggest_training_plan", "fm_suggest_styles", "fm_get_squad_condition", "fm_get_player_development",
