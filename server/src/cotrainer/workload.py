@@ -31,18 +31,20 @@ _LEVELS = ["rest", "ease", "watch", "match_practice"]
 
 def workload_check(bridge: Bridge) -> dict[str, Any]:
     """Every player who stands out, the most urgent first, and the breaks between the next matches."""
-    squad = game.squad(bridge)
+    return check(game.squad(bridge), condition.squad_condition(bridge), training.managed_training(bridge), matches.matches(bridge))
+
+
+def check(squad: dict[str, Any], states: dict[str, Any], trained: dict[str, Any], season: dict[str, Any]) -> dict[str, Any]:
+    """The same for answers already read."""
     # Players out on loan train and play elsewhere.
     away = {player["id"] for player in squad["players"] if player["on_loan"] and player["club"] != player["contract_club"]}
-    states = condition.squad_condition(bridge)
-    trained = training.managed_training(bridge)
     individual = {player["id"]: player for player in trained["players"]}
     here = [player for player in states["players"] if player["id"] not in away]
     found = [result for player in here if (result := _judge(player, individual.get(player["id"], {})))]
     result = {
         "players": sorted(found, key=lambda player: _LEVELS.index(player["level"])),
         "injured": [{"id": player["id"], "name": player["name"], **player["injury"]} for player in here if player["injury"]],
-        "breaks": _breaks(matches.matches(bridge)),
+        "breaks": _breaks(season),
         "plan": _plan(trained["weeks"]),
         "limits": {
             "many_minutes": MANY_MINUTES, "very_many_minutes": VERY_MANY_MINUTES, "tired": TIRED, "very_tired": VERY_TIRED,

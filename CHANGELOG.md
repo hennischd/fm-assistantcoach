@@ -3,6 +3,17 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.13.0 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Portal: Ganz oben steht jetzt „Heute wichtig“ mit höchstens fünf Themen, das dringendste zuerst: Ausfälle in deiner Startelf,
+  Angebote für Spieler, müde oder überlastete Spieler, schlechte Moral, auslaufende Verträge und ein Trainingsplan, der nach
+  Spielen zu wenig Erholung lässt. Jedes Thema nennt den Grund und führt zur passenden Seite. Ist weniger los, stehen dort weniger
+  Themen. Was dringend ist, sind Richtwerte des Co-Trainers.
+- Portal: Der Kasten „Schonen“ ist darin aufgegangen. Alle Einzelheiten stehen weiter unter Training.
+- Chat: Codex und Claude können die Liste ebenfalls lesen, zum Beispiel für die Frage „Was steht heute an?“.
+
 ## 1.12.0 (25.12.2026)
 
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.

@@ -17,7 +17,7 @@ Projekte, auf denen der Co-Trainer aufbaut, stehen unter [Vorbilder und Quellen]
 
 ## So sieht es aus
 
-![Startseite mit Startelf, Aufstellungsvorschlägen und Spielern, die eine Pause brauchen](docs/screenshots/start.webp)
+![Startseite mit „Heute wichtig“, Startelf und Aufstellungsvorschlägen](docs/screenshots/start.webp)
 
 | Taktik und Spiele | Training |
 |---|---|
@@ -66,7 +66,7 @@ Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm
 `fm_get_league_performance`, `fm_get_cups`, `fm_get_competitions`, `fm_get_other_team`, `fm_get_inbox`, `fm_suggest_mentoring_groups`, `fm_rate_squad_roles`, `fm_compare_scouted_roles`,
 `fm_get_managed_training`, `fm_suggest_training_plan`, `fm_suggest_styles`, `fm_get_squad_condition`, `fm_get_player_development`, `fm_get_player_happiness`, `fm_get_player_changes`,
 `fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`, `fm_find_coaches`,
-`fm_check_workload`, `fm_check_patches`, `fm_get_search_profiles`.
+`fm_check_today`, `fm_check_workload`, `fm_check_patches`, `fm_get_search_profiles`.
 
 ## Installation
 
