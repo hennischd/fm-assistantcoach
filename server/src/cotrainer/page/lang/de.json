@@ -113,7 +113,6 @@
     "question_eleven": "Welche Startelf empfiehlst du für mein nächstes Spiel und warum?",
     "recent": "Letzte Spiele",
     "better": "Besser aufstellen",
-    "spare": "Schonen",
     "out": "Fällt aus",
     "nobody_out": "Keine Verletzten und keine Sperren.",
     "ban_matches": { "one": "{count} Spiel", "other": "{count} Spiele" },
@@ -124,6 +123,83 @@
     "win": "Sieg",
     "loss": "Niederlage",
     "draw": "Unentschieden"
+  },
+  "today": {
+    "title": "Heute wichtig",
+    "nothing": "Gerade brennt nichts an. Alles Weitere siehst du unten.",
+    "urgency": {
+      "now": "Jetzt",
+      "soon": "Bald",
+      "later": "Im Blick behalten"
+    },
+    "topics": {
+      "eleven": {
+        "one": "Ein Platz in deiner Startelf ist offen",
+        "other": "{count} Plätze in deiner Startelf sind offen"
+      },
+      "offers": {
+        "one": "Angebot für einen Spieler",
+        "other": "Angebote für {count} Spieler"
+      },
+      "load": {
+        "one": "Ein Spieler braucht Schonung",
+        "other": "{count} Spieler brauchen Schonung"
+      },
+      "mood": {
+        "one": "Ein Spieler hat schlechte Moral",
+        "other": "{count} Spieler haben schlechte Moral"
+      },
+      "contracts": {
+        "one": "Ein Vertrag endet binnen zwölf Monaten",
+        "other": "{count} Verträge enden binnen zwölf Monaten"
+      },
+      "plan": "Dein Trainingsplan lässt wenig Erholung"
+    },
+    "advice": {
+      "eleven": "Stell vor dem nächsten Spiel um.",
+      "offers": "Antworte im Spiel, bevor das Angebot verfällt.",
+      "load": "Gib eine Pause, halbiere die Intensität oder stell im nächsten Spiel um.",
+      "mood": "Such im Spiel das Gespräch, am besten vor dem nächsten Einsatz.",
+      "contracts": "Entscheide, wen du behalten willst. Im letzten halben Jahr verhandeln oft schon andere Vereine.",
+      "plan": "Ändere die Einheiten im Trainingsmenü des Spiels."
+    },
+    "open": {
+      "eleven": "Zur Taktik",
+      "offers": "Zum Vertrag",
+      "load": "Zum Belastungs-Check",
+      "mood": "Zur Mannschaft",
+      "contracts": "Zu den Verträgen",
+      "plan": "Zum Training"
+    },
+    "short": {
+      "eleven": "Startelf",
+      "offers": "Angebote",
+      "load": "Belastung",
+      "mood": "Moral",
+      "contracts": "Verträge",
+      "plan": "Trainingsplan"
+    },
+    "injured": "Verletzt, fällt noch aus: {time}",
+    "injured_only": "Verletzt",
+    "banned": "Gesperrt: {scope}",
+    "vacant": "Diesen Platz hat noch niemand.",
+    "offer": {
+      "one": "{count} Angebot",
+      "other": "{count} Angebote"
+    },
+    "starts": "Steht in deiner Startelf",
+    "morale": "Moral: {morale}",
+    "until": {
+      "one": "Bis {date}, noch {count} Tag",
+      "other": "Bis {date}, noch {count} Tage"
+    },
+    "more": {
+      "one": "und {count} weiterer",
+      "other": "und {count} weitere"
+    },
+    "less_urgent": "Weniger dringend: {topics}.",
+    "unreadable": "Verträge und Angebote konnte das Spiel gerade nicht nennen.",
+    "basis": "Was dringend ist, sind Richtwerte des Co-Trainers, nicht des Spiels."
   },
   "squad": {
     "search": "Name oder Position",
@@ -854,7 +930,6 @@
     "match_practice": "Spielpraxis"
   },
   "workload": {
-    "nobody_overloaded": "Niemand ist gerade überlastet.",
     "nobody": "Kein Spieler fällt auf.",
     "breaks": "Pausen zwischen den Spielen",
     "short_break": { "one": "Vor dem Spiel gegen {opponent} am {date} liegt nur {count} Tag.", "other": "Vor dem Spiel gegen {opponent} am {date} liegen nur {count} Tage." },

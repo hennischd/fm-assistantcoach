@@ -113,7 +113,6 @@
     "question_eleven": "Which starting eleven do you recommend for my next match, and why?",
     "recent": "Recent matches",
     "better": "Stronger options",
-    "spare": "Needs a rest",
     "out": "Unavailable",
     "nobody_out": "No injuries and no suspensions.",
     "ban_matches": { "one": "{count} match", "other": "{count} matches" },
@@ -124,6 +123,83 @@
     "win": "Win",
     "loss": "Defeat",
     "draw": "Draw"
+  },
+  "today": {
+    "title": "Important today",
+    "nothing": "Nothing is urgent right now. You'll find everything else below.",
+    "urgency": {
+      "now": "Now",
+      "soon": "Soon",
+      "later": "Keep in mind"
+    },
+    "topics": {
+      "eleven": {
+        "one": "One place in your starting eleven is open",
+        "other": "{count} places in your starting eleven are open"
+      },
+      "offers": {
+        "one": "An offer for one player",
+        "other": "Offers for {count} players"
+      },
+      "load": {
+        "one": "One player needs a rest",
+        "other": "{count} players need a rest"
+      },
+      "mood": {
+        "one": "One player has low morale",
+        "other": "{count} players have low morale"
+      },
+      "contracts": {
+        "one": "One contract ends within twelve months",
+        "other": "{count} contracts end within twelve months"
+      },
+      "plan": "Your training schedule leaves little time to recover"
+    },
+    "advice": {
+      "eleven": "Change the line-up before the next match.",
+      "offers": "Answer in the game before the offer runs out.",
+      "load": "Give them time off, halve the intensity or change the line-up for the next match.",
+      "mood": "Talk to them in the game, ideally before they play again.",
+      "contracts": "Decide who you want to keep. In the last half year, other clubs can often negotiate already.",
+      "plan": "Change the sessions on the game's training screen."
+    },
+    "open": {
+      "eleven": "Go to tactics",
+      "offers": "Go to the contract",
+      "load": "Go to the workload check",
+      "mood": "Go to the squad",
+      "contracts": "Go to contracts",
+      "plan": "Go to training"
+    },
+    "short": {
+      "eleven": "starting eleven",
+      "offers": "offers",
+      "load": "workload",
+      "mood": "morale",
+      "contracts": "contracts",
+      "plan": "training schedule"
+    },
+    "injured": "Injured, still out for: {time}",
+    "injured_only": "Injured",
+    "banned": "Suspended: {scope}",
+    "vacant": "Nobody holds this place yet.",
+    "offer": {
+      "one": "{count} offer",
+      "other": "{count} offers"
+    },
+    "starts": "In your starting eleven",
+    "morale": "Morale: {morale}",
+    "until": {
+      "one": "Until {date}, {count} day left",
+      "other": "Until {date}, {count} days left"
+    },
+    "more": {
+      "one": "and {count} more",
+      "other": "and {count} more"
+    },
+    "less_urgent": "Less urgent: {topics}.",
+    "unreadable": "The game couldn't name contracts and offers just now.",
+    "basis": "What counts as urgent follows Co-Trainer's own guide values, not the game's."
   },
   "squad": {
     "search": "Name or position",
@@ -854,7 +930,6 @@
     "match_practice": "Needs minutes"
   },
   "workload": {
-    "nobody_overloaded": "Nobody is overloaded right now.",
     "nobody": "No player stands out.",
     "breaks": "Breaks between matches",
     "short_break": { "one": "There is only {count} day before the match against {opponent} on {date}.", "other": "There are only {count} days before the match against {opponent} on {date}." },

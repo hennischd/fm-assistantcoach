@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from . import (
     aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, patches, planning, player, profile,
-    ratings, schedule, scouting, staff, styles, tactics, training, workload)
+    ratings, schedule, scouting, staff, styles, tactics, today, training, workload)
 from .bridge import Bridge
 
 # An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
@@ -485,6 +485,17 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         are in a language this tool doesn't know.
         """
         return workload.workload_check(bridge)
+
+    @server.tool()
+    def fm_check_today() -> dict[str, Any]:
+        """What needs the user's attention now, at most five topics, the most urgent first. Start here when they ask what to do next.
+
+        topic: "eleven" (starters who can't play, empty places), "offers" (clubs that made an offer for a player), "load" (who
+        needs a rest), "mood" (low morale, with what bothers them), "contracts" (ending within a year), "plan" (training that
+        gets in the way of recovery around a match). urgency: "now", "soon", "later", by the co-trainer's own guide values, not
+        the game's. less_urgent: topics left out for space. unreadable: what the game didn't answer, so never call that fine.
+        """
+        return today.today(bridge)
 
     @server.tool()
     def fm_check_patches(since: str | None = None) -> dict[str, Any]:

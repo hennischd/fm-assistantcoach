@@ -282,13 +282,12 @@ async function start() {
     el("section", { class: "hero" },
       el("h1", {}, next ? t(next.venue === "home" ? "start.home" : "start.away", next) : t("start.no_match")),
       el("p", {}, next ? t("start.when", { when: countdown(status.game_date, next.date), competition: next.competition }) : t("start.no_match_why"))),
+    later(t("today.title"), "today", todayList),
     el("div", { class: "grid three" },
       later(t("start.eleven"), "tactic", (tactic) => [
         ...pitch(tactic, new Map(here.map((player) => [player.id, player]))),
         askButton(t("start.ask_eleven"), t("start.question_eleven"))]),
-      el("div", {},
-        later(t("start.better"), "planning", suggestionList, ["tactic", "training"]),
-        later(t("start.spare"), "workload", spareList, ["tactic", "training"])),
+      later(t("start.better"), "planning", suggestionList, ["today", "tactic", "training"]),
       el("div", {},
         card(t("start.out"), injured.length || banned.length ? el("ul", { class: "people" },
           injured.map((player) => el("li", {}, nameLink(player), el("span", {}, show(player.injury.expected_absence)), el("small", {}, show(player.injury.description)))),
@@ -297,6 +296,34 @@ async function start() {
         recent.length ? card(t("start.recent"), el("ul", { class: "people" }, recent.map((match) => el("li", {}, el("span", {}, show(match.opponent)), score(match), el("small", {}, match.friendly ? t("common.friendly") : show(match.competition)))))) : null)),
     later(t("start.week"), "training", (training) => (training.weeks.length ? week(training.weeks[0]) : el("p", {}, t("start.no_week")))),
   ];
+}
+
+// What to look after now, as the server ranks it. Each topic leads to the screen with all of it, offers to the player's contract.
+const URGENCIES = { now: "low", soon: "fair", later: "soft" };
+const TOPICS = { eleven: "#tactics", load: "#training", mood: "#squad", contracts: "#squad/contracts", plan: "#training" };
+const TOPIC_PLAYERS = 3;
+function todayList({ topics, less_urgent: rest, unreadable }) {
+  const about = {
+    eleven: (one) => (one.reason === "injured" ? t(one.expected_absence ? "today.injured" : "today.injured_only", { time: one.expected_absence }) : t(`today.${one.reason}`, one)),
+    offers: (one) => t("today.offer", { count: one.offers }),
+    load: loadReasons,
+    mood: (one) => [t("today.morale", one), ...one.bothered_by].join(". "),
+    contracts: (one) => t("today.until", { date: day(one.until), count: one.days }),
+  };
+  const line = (topic) => (one) => el("li", {}, one.id ? nameLink(one) : el("strong", {}, position(one.position)),
+    el("small", {}, about[topic](one), one.starts ? `. ${t("today.starts")}` : null));
+  const problem = (one) => el("li", {}, el("strong", {}, weekday(one.date)), el("small", {}, `${t(`workload.problems.${one.problem}`)} ${t(`workload.remedies.${one.problem}`)}`));
+  const box = ({ topic, urgency, players, problems = [] }) => el("li", { class: URGENCIES[urgency] },
+    el("span", { class: "tag" }, t(`today.urgency.${urgency}`)), el("h3", {}, t(`today.topics.${topic}`, { count: players.length })),
+    el("ul", { class: "people" }, players.slice(0, TOPIC_PLAYERS).map(line(topic)), problems.slice(0, TOPIC_PLAYERS).map(problem)),
+    players.length > TOPIC_PLAYERS ? el("small", {}, t("today.more", { count: players.length - TOPIC_PLAYERS })) : null,
+    el("p", {}, t(`today.advice.${topic}`), " ", el("a", { href: TOPICS[topic] || `#player/${players[0].id}/contract` }, t(`today.open.${topic}`))));
+  return [
+    topics.length ? el("ul", { class: "topical" }, topics.map(box)) : unreadable.length ? null : el("p", {}, t("today.nothing")),
+    unreadable.length ? el("p", {}, t("today.unreadable")) : null,
+    rest.length ? el("p", {}, t("today.less_urgent", { topics: together(rest.map((topic) => t(`today.short.${topic}`))) })) : null,
+    topics.length ? el("p", { class: "soft" }, t("today.basis")) : null,
+  ].filter(Boolean);
 }
 
 function countdown(today, date) {
@@ -839,15 +866,10 @@ function week(plan) {
 }
 
 const LEVELS = { rest: "low", ease: "low", watch: "fair", match_practice: "fair" };
-const urgent = (check) => check.players.filter((player) => ["rest", "ease"].includes(player.level));
+const loadReasons = (player) => player.reasons.map((reason) => t(`workload.reasons.${reason.code}`, reason)).join(". ");
 const noticed = (player) => el("li", {}, nameLink(player),
   el("span", { class: `tag ${LEVELS[player.level]}` }, term("levels", player.level)),
-  el("small", {}, `${player.reasons.map((reason) => t(`workload.reasons.${reason.code}`, reason)).join(". ")}. ${t(`workload.advice.${player.half_intensity ? "half_intensity" : player.level}`)}`));
-
-function spareList(check) {
-  const players = urgent(check);
-  return players.length ? el("ul", { class: "people" }, players.map(noticed)) : el("p", {}, t("workload.nobody_overloaded"));
-}
+  el("small", {}, `${loadReasons(player)}. ${t(`workload.advice.${player.half_intensity ? "half_intensity" : player.level}`)}`));
 
 function workloadView(check) {
   const { many_minutes: minutes, tired, rusty, short_break_days: days } = check.limits;

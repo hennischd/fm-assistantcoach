@@ -9,7 +9,7 @@ from importlib import resources
 
 import pytest
 
-from cotrainer import TESTED_GAME, __version__, condition, history, web, workload
+from cotrainer import TESTED_GAME, __version__, condition, history, today, web, workload
 from cotrainer.bridge import Bridge, BridgeError
 
 
@@ -96,6 +96,9 @@ def test_the_page_knows_every_code_of_the_checks():
     texts = _texts("de")
     for level in workload._LEVELS:
         assert f"levels.{level}" in texts and f"workload.advice.{level}" in texts
+    for topic in today.TOPICS:
+        assert f"today.advice.{topic}" in texts and f"today.open.{topic}" in texts and f"today.short.{topic}" in texts
+    assert all(f"today.urgency.{urgency}" in texts for urgency in today.URGENCIES)
 
 
 def test_sends_pictures_and_fonts_as_they_are(page):
