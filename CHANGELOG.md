@@ -3,6 +3,16 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.19.0 (25.12.2026)
+
+Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
+
+- Fragst du im Chat nach einem Plan für den nächsten Gegner, liest er jetzt auch die Ratschläge deines Co-Trainers im Spiel mit. Er
+  sagt, wo er zustimmt, wo er etwas anderes rät und warum, zum Beispiel bei „Flanken zulassen“ oder „Flanken verhindern“.
+- Das gilt auch für die Gegneranweisungen: Der Chat kennt die Ratschläge zu einzelnen Gegenspielern und was du davon eingestellt hast.
+- Der Chat kennt jetzt alle 27 Menüs der Teamanweisungen. Neu dabei sind zum Beispiel Pass-Aufnahme, Abstöße, Tackling und
+  Gegnerische Flanken. Bisher musstest du dort selbst nachsehen.
+
 ## 1.18.1 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
