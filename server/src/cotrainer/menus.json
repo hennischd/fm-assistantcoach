@@ -1,158 +1,158 @@
 [
   {"instruction": "passing", "phase": "in_possession", "de": "Passspiel", "en": "Passing Directness", "options": [
-    {"keys": ["PassingStyleMuchShorter"], "de": "Viel kürzer", "en": "Much Shorter"},
-    {"keys": ["PassingStyleShorter"], "de": "Kürzer", "en": "Shorter"},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced"},
-    {"keys": ["PassingStyleMoreDirect"], "de": "Vertikaler", "en": "More Direct", "seen": true},
-    {"keys": ["PassingStyleMuchMoreDirect"], "de": "Viel vertikaler", "en": "Much More Direct"}
+    {"key": "PassingStyleMuchShorter", "de": "Viel kürzer", "en": "Much Shorter"},
+    {"key": "PassingStyleShorter", "de": "Kürzer", "en": "Shorter"},
+    {"key": "PassingDirectnessNone", "de": "Ausgewogen", "en": "Balanced"},
+    {"key": "PassingStyleMoreDirect", "de": "Vertikaler", "en": "More Direct", "seen": true},
+    {"key": "PassingStyleMuchMoreDirect", "de": "Viel vertikaler", "en": "Much More Direct"}
   ]},
   {"instruction": "tempo", "phase": "in_possession", "de": "Tempo", "en": "Tempo", "options": [
-    {"keys": ["MuchLowerTempo"], "de": "Viel niedriger", "en": "Much Lower"},
-    {"keys": ["LowerTempo"], "de": "Niedriger", "en": "Lower"},
-    {"keys": ["*"], "de": "Standard", "en": "Standard"},
-    {"keys": ["HigherTempo"], "de": "Höher", "en": "Higher", "seen": true},
-    {"keys": ["MuchHigherTempo"], "de": "Viel höher", "en": "Much Higher"}
+    {"key": "MuchLowerTempo", "de": "Viel niedriger", "en": "Much Lower"},
+    {"key": "LowerTempo", "de": "Niedriger", "en": "Lower"},
+    {"key": "TempoNone", "de": "Standard", "en": "Standard"},
+    {"key": "HigherTempo", "de": "Höher", "en": "Higher", "seen": true},
+    {"key": "MuchHigherTempo", "de": "Viel höher", "en": "Much Higher"}
   ]},
   {"instruction": "width", "phase": "in_possession", "de": "Angriffsbreite", "en": "Attacking Width", "options": [
-    {"keys": ["SetupMuchNarrowerInPossession"], "de": "Viel enger", "en": "Much Narrower"},
-    {"keys": ["SetupNarrowerInPossession"], "de": "Enger", "en": "Narrower"},
-    {"keys": ["*"], "de": "Standard", "en": "Standard", "seen": true},
-    {"keys": ["SetupWiderInPossession"], "de": "Breiter", "en": "Wider"},
-    {"keys": ["SetupMuchWiderInPossession"], "de": "Viel breiter", "en": "Much Wider"}
+    {"key": "SetupMuchNarrowerInPossession", "de": "Viel enger", "en": "Much Narrower"},
+    {"key": "SetupNarrowerInPossession", "de": "Enger", "en": "Narrower"},
+    {"key": "TeamWidthNone", "de": "Standard", "en": "Standard", "seen": true},
+    {"key": "SetupWiderInPossession", "de": "Breiter", "en": "Wider"},
+    {"key": "SetupMuchWiderInPossession", "de": "Viel breiter", "en": "Much Wider"}
   ]},
   {"instruction": "attacking_transition", "phase": "in_possession", "de": "Offensives Umschalten", "en": "Attacking Transition", "options": [
-    {"keys": ["AttackTransitionCounter"], "de": "Konter", "en": "Counter-Attack", "seen": true},
-    {"keys": ["*"], "de": "Standard", "en": "Standard"},
-    {"keys": ["AttackTransitionHoldShape"], "de": "Geduldiger Aufbau", "en": "Patient Build-Up"}
+    {"key": "AttackTransitionCounter", "de": "Konter", "en": "Counter-Attack", "seen": true},
+    {"key": "AttackingTransitionNone", "de": "Standard", "en": "Standard"},
+    {"key": "AttackTransitionHoldShape", "de": "Geduldiger Aufbau", "en": "Patient Build-Up"}
   ]},
   {"instruction": "creative_freedom", "phase": "in_possession", "de": "Kreative Freiheit", "en": "Creative Freedom", "options": [
-    {"keys": ["BeMoreDisciplined"], "de": "Disziplinierter", "en": "More Disciplined"},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced", "seen": true},
-    {"keys": ["BeMoreExpressive"], "de": "Kreativer", "en": "More Expressive"}
+    {"key": "BeMoreDisciplined", "de": "Disziplinierter", "en": "More Disciplined"},
+    {"key": "CreativeFreedomNone", "de": "Ausgewogen", "en": "Balanced", "seen": true},
+    {"key": "BeMoreExpressive", "de": "Kreativer", "en": "More Expressive"}
   ]},
   {"instruction": "time_wasting", "phase": "in_possession", "de": "Zeitspiel", "en": "Time Wasting", "options": [
-    {"keys": ["WasteTimeLessOften"], "de": "Seltener", "en": "Less Often"},
-    {"keys": ["WasteTimeStandard", "*"], "de": "Standard", "en": "Standard", "seen": true},
-    {"keys": ["WasteTimeMoreOften"], "de": "Häufiger", "en": "More Often"}
+    {"key": "TimeWastingNone", "de": "Seltener", "en": "Less Often"},
+    {"key": "WasteTime", "de": "Standard", "en": "Standard", "seen": true},
+    {"key": "WasteTimeExtreme", "de": "Häufiger", "en": "More Often"}
   ]},
   {"instruction": "set_pieces", "phase": "in_possession", "de": "Standards rausholen", "en": "Play for Set Pieces", "options": [
-    {"keys": ["*"], "de": "Ball im Spiel halten", "en": "Keep Ball in Play", "seen": true},
-    {"keys": ["PlayForSetPieces"], "de": "Standards rausholen", "en": "Play for Set Pieces"}
+    {"key": "PlayForSetPiecesNone", "de": "Ball im Spiel halten", "en": "Keep Ball in Play", "seen": true},
+    {"key": "PlayForSetPieces", "de": "Standards rausholen", "en": "Play for Set Pieces"}
   ]},
   {"instruction": "patience", "phase": "in_possession", "de": "Geduld", "en": "Patience", "options": [
-    {"keys": ["WorkBallIntoBox"], "de": "Geduldig spielen", "en": "Work Ball Into Box", "seen": true},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced"},
-    {"keys": ["HitEarlyCrosses"], "de": "Frühe Flanken", "en": "Early Crosses"}
+    {"key": "WorkBallIntoBox", "de": "Geduldig spielen", "en": "Work Ball Into Box", "seen": true},
+    {"key": "PatienceNone", "de": "Ausgewogen", "en": "Balanced"},
+    {"key": "HitEarlyCrosses", "de": "Frühe Flanken", "en": "Early Crosses"}
   ]},
   {"instruction": "long_shots", "phase": "in_possession", "de": "Fernschüsse", "en": "Shots from Distance", "options": [
-    {"keys": ["ShotsFromDistanceStayPatient"], "de": "Weniger", "en": "Reduced"},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced", "seen": true},
-    {"keys": ["ShotsFromDistanceShootOnSight"], "de": "Mehr", "en": "Encouraged"}
+    {"key": "ShotsFromDistanceStayPatient", "de": "Weniger", "en": "Reduced"},
+    {"key": "ShotsFromDistanceNone", "de": "Ausgewogen", "en": "Balanced", "seen": true},
+    {"key": "ShotsFromDistanceShootOnSight", "de": "Mehr", "en": "Encouraged"}
   ]},
   {"instruction": "crossing", "phase": "in_possession", "de": "Flankenstil", "en": "Crossing Style", "options": [
-    {"keys": ["LowCrosses"], "de": "Flache Flanken", "en": "Low Crosses", "seen": true},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced"},
-    {"keys": ["WhippedCrosses"], "de": "Scharfe Flanken", "en": "Whipped Crosses"},
-    {"keys": ["FloatCrosses"], "de": "Hohe Flanken", "en": "Floated Crosses"}
+    {"key": "LowCrosses", "de": "Flache Flanken", "en": "Low Crosses", "seen": true},
+    {"key": "CrossingStyleNone", "de": "Ausgewogen", "en": "Balanced"},
+    {"key": "WhippedCrosses", "de": "Scharfe Flanken", "en": "Whipped Crosses"},
+    {"key": "FloatCrosses", "de": "Hohe Flanken", "en": "Floated Crosses"}
   ]},
   {"instruction": "dribbling", "phase": "in_possession", "de": "Dribbling", "en": "Dribbling", "options": [
-    {"keys": ["DribbleLess"], "de": "Weniger", "en": "Reduced"},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced", "seen": true},
-    {"keys": ["RunAtDefence"], "de": "Mehr", "en": "Encouraged"}
+    {"key": "DribbleLess", "de": "Weniger", "en": "Reduced"},
+    {"key": "DribblingNone", "de": "Ausgewogen", "en": "Balanced", "seen": true},
+    {"key": "RunAtDefence", "de": "Mehr", "en": "Encouraged"}
   ]},
   {"instruction": "supporting_runs", "phase": "in_possession", "de": "Unterstützende Läufe", "en": "Supporting Runs", "options": [
-    {"keys": ["SupportingRunsCombinedBalanced"], "de": "Ausgewogen", "en": "Balanced", "seen": true},
-    {"keys": ["SupportingRunsCombinedOverlapLeft"], "de": "Hinterlaufen links", "en": "Overlap Left"},
-    {"keys": ["SupportingRunsCombinedOverlapRight"], "de": "Hinterlaufen rechts", "en": "Overlap Right"},
-    {"keys": ["SupportingRunsCombinedOverlapBoth"], "de": "Hinterlaufen auf beiden Seiten", "en": "Overlap Both"},
-    {"keys": ["SupportingRunsCombinedUnderlapLeft"], "de": "Innen vorbeilaufen links", "en": "Underlap Left"},
-    {"keys": ["SupportingRunsCombinedUnderlapRight"], "de": "Innen vorbeilaufen rechts", "en": "Underlap Right"},
-    {"keys": ["SupportingRunsCombinedUnderlapBoth"], "de": "Innen vorbeilaufen auf beiden Seiten", "en": "Underlap Both"},
-    {"keys": ["SupportingRunsCombinedUnderlapLeftOverlapRight"], "de": "Innen vorbeilaufen links, hinterlaufen rechts", "en": "Underlap Left, Overlap Right"},
-    {"keys": ["SupportingRunsCombinedUnderlapRightOverlapLeft"], "de": "Innen vorbeilaufen rechts, hinterlaufen links", "en": "Underlap Right, Overlap Left"}
+    {"key": "SupportingRunsCombinedBalanced", "de": "Ausgewogen", "en": "Balanced", "seen": true},
+    {"key": "SupportingRunsCombinedOverlapLeft", "de": "Hinterlaufen links", "en": "Overlap Left"},
+    {"key": "SupportingRunsCombinedOverlapRight", "de": "Hinterlaufen rechts", "en": "Overlap Right"},
+    {"key": "SupportingRunsCombinedOverlapBoth", "de": "Hinterlaufen auf beiden Seiten", "en": "Overlap Both"},
+    {"key": "SupportingRunsCombinedUnderlapLeft", "de": "Innen vorbeilaufen links", "en": "Underlap Left"},
+    {"key": "SupportingRunsCombinedUnderlapRight", "de": "Innen vorbeilaufen rechts", "en": "Underlap Right"},
+    {"key": "SupportingRunsCombinedUnderlapBoth", "de": "Innen vorbeilaufen auf beiden Seiten", "en": "Underlap Both"},
+    {"key": "SupportingRunsCombinedUnderlapLeftOverlapRight", "de": "Innen vorbeilaufen links, hinterlaufen rechts", "en": "Underlap Left, Overlap Right"},
+    {"key": "SupportingRunsCombinedUnderlapRightOverlapLeft", "de": "Innen vorbeilaufen rechts, hinterlaufen links", "en": "Underlap Right, Overlap Left"}
   ]},
   {"instruction": "progress_through", "phase": "in_possession", "de": "Aufbauspiel", "en": "Progress Through", "options": [
-    {"keys": ["FocusPlayDownTheLeftFlank"], "de": "Links", "en": "Left"},
-    {"keys": ["FocusPlayDownTheRightFlank"], "de": "Rechts", "en": "Right"},
-    {"keys": ["FocusPlayDownTheMiddle"], "de": "Zentrum", "en": "Centre"},
-    {"keys": ["FocusPlayDownBothFlanks"], "de": "Beide Flügel", "en": "Both Flanks"},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced", "seen": true}
+    {"key": "FocusPlayDownTheLeftFlank", "de": "Links", "en": "Left"},
+    {"key": "FocusPlayDownTheRightFlank", "de": "Rechts", "en": "Right"},
+    {"key": "FocusPlayDownTheMiddle", "de": "Zentrum", "en": "Centre"},
+    {"key": "FocusPlayDownBothFlanks", "de": "Beide Flügel", "en": "Both Flanks"},
+    {"key": "ProgressThroughNone", "de": "Ausgewogen", "en": "Balanced", "seen": true}
   ]},
   {"instruction": "pass_reception", "phase": "in_possession", "de": "Pass-Aufnahme", "en": "Pass Reception", "options": [
-    {"keys": ["PassingReceptionIntoFeet"], "de": "Pass in den Fuß", "en": "Pass to Feet"},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced"},
-    {"keys": ["PassingReceptionIntoSpace"], "de": "Pass in die Tiefe", "en": "Pass Into Space", "seen": true}
+    {"key": "PassingReceptionIntoFeet", "de": "Pass in den Fuß", "en": "Pass to Feet"},
+    {"key": "PassReceptionNone", "de": "Ausgewogen", "en": "Balanced"},
+    {"key": "PassingReceptionIntoSpace", "de": "Pass in die Tiefe", "en": "Pass Into Space", "seen": true}
   ]},
   {"instruction": "build_up_strategy", "phase": "in_possession", "de": "Spielaufbau-Strategie", "en": "Build-Up Strategy", "options": [
-    {"keys": ["PlayThroughPress"], "de": "Durch Pressing spielen", "en": "Play Through Press", "seen": true},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced"},
-    {"keys": ["BypassPress"], "de": "Pressing überspielen", "en": "Bypass Press"}
+    {"key": "PlayThroughPress", "de": "Durch Pressing spielen", "en": "Play Through Press", "seen": true},
+    {"key": "BuildUpStrategyNone", "de": "Ausgewogen", "en": "Balanced"},
+    {"key": "BypassPress", "de": "Pressing überspielen", "en": "Bypass Press"}
   ]},
   {"instruction": "goal_kicks", "phase": "in_possession", "de": "Abstöße", "en": "Goal Kicks", "options": [
-    {"keys": ["GoalKicksShort"], "de": "Kurz", "en": "Short", "seen": true},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Mixed"},
-    {"keys": ["GoalKicksLong"], "de": "Lang", "en": "Long"}
+    {"key": "GoalKicksShort", "de": "Kurz", "en": "Short", "seen": true},
+    {"key": "GoalKicksNone", "de": "Ausgewogen", "en": "Mixed"},
+    {"key": "GoalKicksLong", "de": "Lang", "en": "Long"}
   ]},
   {"instruction": "goalkeeper_speed", "phase": "in_possession", "de": "Spielaufbau TW (Geschwindigkeit)", "en": "GK Distribution Speed", "options": [
-    {"keys": ["GKDistributionPaceSlow"], "de": "Langsamer", "en": "Slower"},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced", "seen": true},
-    {"keys": ["GKDistributionPaceQuick"], "de": "Schneller", "en": "Faster"}
+    {"key": "GKDistributionPaceSlow", "de": "Langsamer", "en": "Slower"},
+    {"key": "GKDistributionPaceNone", "de": "Ausgewogen", "en": "Balanced", "seen": true},
+    {"key": "GKDistributionPaceQuick", "de": "Schneller", "en": "Faster"}
   ]},
   {"instruction": "goalkeeper_target", "phase": "in_possession", "de": "Spielaufbau TW", "en": "GK Distribution Target", "options": [
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced"},
-    {"keys": ["GKDistributionTargetCentrebacks"], "de": "Innenverteidiger", "en": "Centre-Backs", "seen": true},
-    {"keys": ["GKDistributionTargetFullbacks"], "de": "Außenverteidiger", "en": "Full-Backs"},
-    {"keys": ["GKDistributionTargetFlanks"], "de": "Flügel", "en": "Flanks"},
-    {"keys": ["GKDistributionTargetPlaymaker"], "de": "Spielmacher", "en": "Playmaker"},
-    {"keys": ["GKDistributionTargetTargetman"], "de": "Zielspieler", "en": "Target Forward"},
-    {"keys": ["GKDistributionTargetClearOppositionDefence"], "de": "Über die gegnerische Abwehr", "en": "Over Opposition Defence"}
+    {"key": "GKDistributionTargetNone", "de": "Ausgewogen", "en": "Balanced"},
+    {"key": "GKDistributionTargetCentrebacks", "de": "Innenverteidiger", "en": "Centre-Backs", "seen": true},
+    {"key": "GKDistributionTargetFullbacks", "de": "Außenverteidiger", "en": "Full-Backs"},
+    {"key": "GKDistributionTargetFlanks", "de": "Flügel", "en": "Flanks"},
+    {"key": "GKDistributionTargetPlaymaker", "de": "Spielmacher", "en": "Playmaker"},
+    {"key": "GKDistributionTargetTargetman", "de": "Zielspieler", "en": "Target Forward"},
+    {"key": "GKDistributionTargetClearOppositionDefence", "de": "Über die gegnerische Abwehr", "en": "Over Opposition Defence"}
   ]},
   {"instruction": "line_of_engagement", "phase": "out_of_possession", "de": "Pressinglinie", "en": "Line of Engagement", "options": [
-    {"keys": ["LineOfEngagementHigh", "LineOfEngagementHigher"], "de": "Hohes Pressing", "en": "High Press"},
-    {"keys": ["LineOfEngagementMid", "*"], "de": "Mittlerer Block", "en": "Mid Block", "seen": true},
-    {"keys": ["LineOfEngagementLow", "LineOfEngagementLower"], "de": "Tiefer Block", "en": "Low Block"}
+    {"key": "LineOfEngagementHigher", "de": "Hohes Pressing", "en": "High Press"},
+    {"key": "LineOfEngagementMid", "de": "Mittlerer Block", "en": "Mid Block", "seen": true},
+    {"key": "LineOfEngagementLow", "de": "Tiefer Block", "en": "Low Block"}
   ]},
   {"instruction": "defensive_line", "phase": "out_of_possession", "de": "Defensivlinie", "en": "Defensive Line", "options": [
-    {"keys": ["DefensiveLineMuchDeeper", "MuchLowerDefensiveLine"], "de": "Viel tiefer", "en": "Much Deeper"},
-    {"keys": ["DefensiveLineDeeper", "LowerDefensiveLine"], "de": "Tiefer", "en": "Deeper"},
-    {"keys": ["DefensiveLineStandard", "*"], "de": "Standard", "en": "Standard", "seen": true},
-    {"keys": ["DefensiveLineHigherDefensiveLine", "HigherDefensiveLine"], "de": "Höher", "en": "Higher"},
-    {"keys": ["DefensiveLineMuchHigher", "MuchHigherDefensiveLine"], "de": "Viel höher", "en": "Much Higher"}
+    {"key": "MuchDeeperDefensiveLine", "de": "Viel tiefer", "en": "Much Deeper"},
+    {"key": "DeeperDefensiveLine", "de": "Tiefer", "en": "Deeper"},
+    {"key": "DefensiveLineStandard", "de": "Standard", "en": "Standard", "seen": true},
+    {"key": "HigherDefensiveLine", "de": "Höher", "en": "Higher"},
+    {"key": "MuchHigherDefensiveLine", "de": "Viel höher", "en": "Much Higher"}
   ]},
   {"instruction": "defensive_line_behaviour", "phase": "out_of_possession", "de": "Verhalten Defensivlinie", "en": "Defensive Line Behaviour", "options": [
-    {"keys": ["HoldLine"], "de": "Aufrücken", "en": "Step Up"},
-    {"keys": ["DefensiveLineSecondaryStandard", "*"], "de": "Ausgewogen", "en": "Balanced", "seen": true},
-    {"keys": ["DropOff"], "de": "Fallen lassen", "en": "Drop Off"}
+    {"key": "HoldLine", "de": "Aufrücken", "en": "Step Up"},
+    {"key": "DefensiveLineSecondaryStandard", "de": "Ausgewogen", "en": "Balanced", "seen": true},
+    {"key": "DropOff", "de": "Fallen lassen", "en": "Drop Off"}
   ]},
   {"instruction": "pressing", "phase": "out_of_possession", "de": "Pressingauslösung", "en": "Trigger Press", "options": [
-    {"keys": ["PressingIntensityMuchLower"], "de": "Viel seltener", "en": "Much Less Often"},
-    {"keys": ["PressingIntensityLower"], "de": "Seltener", "en": "Less Often"},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced"},
-    {"keys": ["PressingIntensityHigher"], "de": "Häufiger", "en": "More Often", "seen": true},
-    {"keys": ["PressingIntensityMuchHigher"], "de": "Viel häufiger", "en": "Much More Often"}
+    {"key": "PressingIntensityMuchLower", "de": "Viel seltener", "en": "Much Less Often"},
+    {"key": "PressingIntensityLower", "de": "Seltener", "en": "Less Often"},
+    {"key": "PressingIntensityNone", "de": "Ausgewogen", "en": "Balanced"},
+    {"key": "PressingIntensityHigher", "de": "Häufiger", "en": "More Often", "seen": true},
+    {"key": "PressingIntensityMuchHigher", "de": "Viel häufiger", "en": "Much More Often"}
   ]},
   {"instruction": "defensive_transition", "phase": "out_of_possession", "de": "Defensives Umschalten", "en": "Defensive Transition", "options": [
-    {"keys": ["DefenceTransitionCounterpress"], "de": "Gegenpressing", "en": "Counter-Press", "seen": true},
-    {"keys": ["*"], "de": "Standard", "en": "Standard"},
-    {"keys": ["DefenceTransitionRegroup"], "de": "Neu formieren", "en": "Regroup"}
+    {"key": "DefenceTransitionCounterpress", "de": "Gegenpressing", "en": "Counter-Press", "seen": true},
+    {"key": "DefensiveTransitionNone", "de": "Standard", "en": "Standard"},
+    {"key": "DefenceTransitionRegroup", "de": "Neu formieren", "en": "Regroup"}
   ]},
   {"instruction": "tackling", "phase": "out_of_possession", "de": "Tackling", "en": "Tackling", "options": [
-    {"keys": ["StayOnFeet"], "de": "Vorsichtiger", "en": "Ease Off"},
-    {"keys": ["*"], "de": "Standard", "en": "Standard", "seen": true},
-    {"keys": ["GetStuckIn"], "de": "Aggressiver", "en": "Aggressive"}
+    {"key": "StayOnFeet", "de": "Vorsichtiger", "en": "Ease Off"},
+    {"key": "TacklingNone", "de": "Standard", "en": "Standard", "seen": true},
+    {"key": "GetStuckIn", "de": "Aggressiver", "en": "Aggressive"}
   ]},
   {"instruction": "prevent_short_goalkeeper", "phase": "out_of_possession", "de": "Torwart – Spielaufbau verhindern", "en": "Prevent Short GK Distribution", "options": [
-    {"keys": ["PreventShortGKDistribution"], "de": "Ja", "en": "Yes", "seen": true},
-    {"keys": ["*"], "de": "Nein", "en": "No"}
+    {"key": "PreventShortGKDistribution", "de": "Ja", "en": "Yes", "seen": true},
+    {"key": "PreventShortGKDistributionNone", "de": "Nein", "en": "No"}
   ]},
   {"instruction": "pressing_trap", "phase": "out_of_possession", "de": "Pressingfalle", "en": "Pressing Trap", "options": [
-    {"keys": ["PressingTrapIn"], "de": "Innen", "en": "Inside"},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced", "seen": true},
-    {"keys": ["PressingTrapOut"], "de": "Außen", "en": "Outside"}
+    {"key": "PressingTrapIn", "de": "Innen", "en": "Inside"},
+    {"key": "PressingTrapNone", "de": "Ausgewogen", "en": "Balanced", "seen": true},
+    {"key": "PressingTrapOut", "de": "Außen", "en": "Outside"}
   ]},
   {"instruction": "opposing_crosses", "phase": "out_of_possession", "de": "Gegnerische Flanken", "en": "Cross Engagement", "options": [
-    {"keys": ["CrossStop"], "de": "Flanken verhindern", "en": "Stop Crosses", "seen": true},
-    {"keys": ["*"], "de": "Ausgewogen", "en": "Balanced"},
-    {"keys": ["CrossInvite"], "de": "Flanken zulassen", "en": "Invite Crosses"}
+    {"key": "CrossStop", "de": "Flanken verhindern", "en": "Stop Crosses", "seen": true},
+    {"key": "CrossEngagementNone", "de": "Ausgewogen", "en": "Balanced"},
+    {"key": "CrossInvite", "de": "Flanken zulassen", "en": "Invite Crosses"}
   ]}
 ]

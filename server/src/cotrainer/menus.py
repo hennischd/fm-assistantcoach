@@ -1,8 +1,8 @@
 """The team instructions as the game's tactics screen shows them, so that advice can be followed there menu by menu.
 
-menus.json has the menus in the screen's order with their options by the game's English keys; "*" stands for the key of
-the middle option, which always ends in "None". The German wording was compared with the screen where "seen" is set. The
-other options are our own translation, as are all English names of FM27."""
+menus.json has the menus in the screen's order with their options by the game's English keys, as it names their ids. They
+don't always say what the screen says: "TimeWastingNone" is Less Often and "WasteTime" Standard. The German wording was
+compared with the screen where "seen" is set. The other options are our own translation, as are all English names of FM27."""
 
 import json
 from pathlib import Path
@@ -32,6 +32,5 @@ def _named(entry: dict[str, Any]) -> dict[str, str]:
 def _chosen(menu: dict[str, Any], key: str | None) -> dict[str, str] | str | None:
     if key is None:
         return None
-    wanted = {key, "*"} if key.endswith("None") else {key}
     # An option we don't know is passed on by the game's key.
-    return next((_named(option) for option in menu["options"] if wanted & set(option["keys"])), key)
+    return next((_named(option) for option in menu["options"] if option["key"] == key), key)
