@@ -374,7 +374,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         has set. Read it for every plan against the next opponent, to say where you agree with it and where not. against names
         the match it is for: if that isn't the next opponent, the advice is out of date. Empty lists mean that the game has no
         advice open now, not that the assistant agrees with you: on the team instructions it comes shortly before the match, on
-        single opponents days earlier."""
+        single opponents days earlier. opposition_instructions_advised repeats much of advice in other words: count it
+        once."""
         return staff_advice.advice(bridge)
 
     @server.tool()
