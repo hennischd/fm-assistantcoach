@@ -668,6 +668,11 @@
   "mentoring": {
     "title": "Wer von wem lernen kann",
     "compare": "Diese Gruppen schlägt der Co-Trainer vor. Nach seiner Faustregel bringen sie {suggested} Punkte, deine jetzigen {present}.",
+    "one_group": "Ein Spieler kann nur in einer Gruppe sein. Die Vorschläge ersetzen deshalb deine jetzigen Gruppen und kommen nicht dazu. Wer schon in einer Gruppe ist, muss dort zuerst heraus.",
+    "group_now": "jetzt in „{group}“",
+    "exists": "Diese Gruppe hast du schon.",
+    "must_leave": "Für die Vorschläge müssen hier heraus: {players}.",
+    "can_stay": "Diese Gruppe kann bleiben.",
     "none": "Der Co-Trainer findet gerade keine Gruppe, die einem jungen Spieler hilft.",
     "without": "Ohne passende Gruppe: {players}.",
     "already": "Schon ein gutes Vorbild, hier gibt es nichts mehr zu lernen: {players}.",

@@ -668,6 +668,11 @@
   "mentoring": {
     "title": "Who can learn from whom",
     "compare": "These are the groups Co-Trainer suggests. By its rule of thumb they bring {suggested} points, your present ones {present}.",
+    "one_group": "A player can only be in one group. So the suggestions replace your present groups and don't come on top of them. Anyone already in a group has to leave it first.",
+    "group_now": "now in “{group}”",
+    "exists": "You already have this group.",
+    "must_leave": "To follow the suggestions, these players have to leave: {players}.",
+    "can_stay": "This group can stay.",
     "none": "Co-Trainer finds no group right now that helps a young player.",
     "without": "No fitting group for: {players}.",
     "already": "Already a good example, nothing more to learn here: {players}.",
