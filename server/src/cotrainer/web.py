@@ -16,7 +16,7 @@ from typing import Any
 
 from . import (
     TESTED_GAME, __version__, aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, opponent, outlook, patches,
-    planning, player, profile, ratings, schedule, scouting, staff, styles, tactics, talents, today, training, workload,
+    planning, player, profile, ratings, rotation, schedule, scouting, staff, styles, tactics, talents, today, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
 from .bridge import Bridge, BridgeError
@@ -71,6 +71,7 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/planning": planning.planning,
     "/api/outlook": outlook.outlook,
     "/api/talents": talents.talents,
+    "/api/rotation": rotation.rotation,
     "/api/staff": staff.club_staff,
     "/api/key-attributes": staff.key_attributes,
     "/api/market": coaching.market,

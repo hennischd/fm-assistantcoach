@@ -211,7 +211,8 @@ footer { margin-top: auto; background: var(--head); color: var(--on-head); font-
 .changeplan { margin: 4px 0 14px; gap: 14px 20px; }
 .changeplan h4 { margin: 0 0 6px; }
 .changeplan ul { margin: 0; }
-.changeplan li + li { margin-top: 12px; }
+.swaps, .brief { margin-bottom: 12px; }
+.changeplan li + li, .swaps li + li { margin-top: 12px; }
 
 /* Tables below each other whose columns should line up. */
 .same table { min-width: 860px; table-layout: fixed; }

@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from . import (
     aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, outlook, patches, planning, player,
-    profile, ratings, schedule, scouting, staff, styles, tactics, talents, today, training, workload)
+    profile, ratings, rotation, schedule, scouting, staff, styles, tactics, talents, today, training, workload)
 from .bridge import Bridge
 
 # An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
@@ -350,6 +350,22 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         formations_against_them: big chances per 90 minutes others had against this opponent, from few matches. Can take half
         a minute."""
         return matchup.suggest(bridge)
+
+    @server.tool()
+    def fm_plan_rotation() -> dict[str, Any]:
+        """Who should play and who should rest over the user's next three or four matches, with reasons. Use it for any question
+        about rotation, resting players or a busy schedule beyond the next match.
+
+        matches, the next first: its lineup is that of fm_suggest_lineup_for_next_match with the same changes. importance.why says how
+        much a match counts; for a cup ask the user, it counts like the league here. days: since the match before. rests: who makes
+        way, for whom (instead) and why; the reason "talent" is optional, it only gives a talent playing time. early: starts all the
+        same, but should come off around that minute; minute null means no replacement was found. worn_too: worn as
+        well, but beyond the changes a match allows. back: fit again, on the bench
+        first. out: "injured", "banned" or "maybe_back". points are the co-trainer's index for the place.
+        players: the plan for each in every match, with minutes_before, the minutes expected in the 14 days before it. These are
+        estimates. All limits (guide) are the co-trainer's own rules of thumb, not the game's: say so. Later opponents, new injuries
+        and international matches aren't considered, so advise to ask again after each match. Can take half a minute."""
+        return rotation.rotation(bridge)
 
     @server.tool()
     def fm_get_goal_analysis() -> dict[str, Any]:

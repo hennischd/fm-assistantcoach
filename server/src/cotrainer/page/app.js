@@ -658,6 +658,60 @@ function matchup(found) {
   ].filter(Boolean);
 }
 
+const PLAN_TAGS = { start: "good", early: "fair", rest: "low", comes_on: "good" };
+// Who plays and who rests over the next matches: first everything at a glance, then each match with its reasons.
+function rotationPlan({ matches, players, unreadable, guide }) {
+  const names = (people) => together(people.map((player) => player.name));
+  const because = (reasons) => together(reasons.map(({ code, ...given }) => t(`rotation.reasons.${code}`, given)));
+  const talent = (player) => (player.talent ? ` (${t("rotation.talent")})` : "");
+  const forced = (match) => match.rests.filter((one) => one.reasons.every(({ code }) => code !== "talent"));
+  const wish = (one) => one.reasons.some(({ code }) => code === "talent");
+  const short = (value) => new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString(texts.locale, { day: "numeric", month: "numeric" });
+  const summary = (match) => el("li", {}, el("strong", {}, t("rotation.summary", { date: day(match.date), opponent: match.opponent })), " ",
+    forced(match).length ? t("rotation.rest_now", { players: names(forced(match)) }) : t("rotation.nobody"), " ",
+    match.early.length ? t("rotation.early_now", { players: names(match.early) }) : null);
+  const cell = ({ plan, minutes_before: minutes }) => by(["start", "early", "comes_on", "rest", "bench"].indexOf(plan), el("span", { class: "who" },
+    el("span", { class: PLAN_TAGS[plan] ? `tag ${PLAN_TAGS[plan]}` : "soft" }, t(`rotation.plans.${plan}`)), el("small", {}, t("rotation.minutes", { count: minutes }))));
+  const swap = ({ instead: on, reasons, ...off }) => el("li", {}, on ? [el("strong", {}, t("rotation.swap", { on: on.name, off: off.name })), talent(on)] : el("strong", {}, off.name), ` (${position(off.position)})`, el("br", {}),
+    wish({ reasons }) ? t("rotation.for_talent", { reasons: because(reasons) }) : t("rotation.because", { name: off.name, reasons: because(reasons) }),
+    on && on.points !== null && off.points !== null ? [el("br", {}), el("small", {}, t("rotation.points", { on: on.name, points: on.points, off: off.name, instead: off.points }))] : null);
+  const relieved = (one) => el("li", {}, el("strong", {}, one.name), ` (${position(one.position)}), `,
+    one.minute === null ? t("rotation.no_cover") : one.on ? t("rotation.early_for", { minute: one.minute, on: one.on.name }) : t("rotation.early", { minute: one.minute }), el("br", {}), t("rotation.because", { name: one.name, reasons: because(one.reasons) }));
+  const absent = (match, ...kinds) => match.out.filter((one) => kinds.includes(one.reason));
+  const one = (match, i) => card(t("rotation.match", { date: day(match.date), opponent: match.opponent }),
+    el("p", {}, [t(match.venue === "home" ? "rotation.home" : "rotation.away"), match.competition, match.days === null ? null : t("rotation.days", { count: match.days })].filter(Boolean).join(", "), el("br", {}),
+      el("small", {}, t(`rotation.importance.${match.importance.why}`))),
+    i ? null : el("p", {}, t("rotation.first"), " ", el("a", { href: "#tactics/opponent" }, t("rotation.to_opponent"))),
+    match.rests.length ? el("ul", { class: "swaps" }, match.rests.map(swap)) : el("p", {}, t("rotation.nobody")),
+    match.early.length ? [el("h3", {}, t("rotation.early_title")), el("ul", { class: "swaps" }, match.early.map(relieved))] : null,
+    match.worn_too.length ? el("p", {}, t("rotation.worn_too", { players: names(match.worn_too) })) : null,
+    match.back.length ? el("p", {}, t("rotation.back", { players: names(match.back) })) : null,
+    absent(match, "maybe_back").length ? el("p", {}, t("rotation.maybe_back", { players: names(absent(match, "maybe_back")) })) : null,
+    absent(match, "injured", "banned").length ? el("p", { class: "soft" }, t("rotation.out", { players: together(absent(match, "injured", "banned").map((player) => `${player.name} (${t(`common.${player.reason}`)})`)) })) : null,
+    el("details", {}, el("summary", {}, t("rotation.lineup")), table([t("squad.position"), t("common.player"), t("rotation.points_head")], match.lineup.map((place) => [
+      el("span", { class: `spot ${line(place.position)}` }, position(place.position)), place.id ? el("span", {}, nameLink(place), talent(place)) : t("eleven.nobody"), show(place.points)]))));
+  const waiting = players.filter((player) => player.talent && !player.plans.some(({ plan }) => ["start", "early", "comes_on"].includes(plan)));
+  return [
+    card(t("rotation.title"),
+      matches.length > 1 ? null : el("p", {}, t("rotation.only_next")),
+      el("ul", { class: "brief" }, matches.map(summary)),
+      unreadable.map((what) => el("p", {}, t(`rotation.unreadable.${what}`))),
+      table([t("common.player"), ...matches.map((match) => `${short(match.date)} ${match.opponent}`)], players.map((player) => [
+        by(player.name, el("span", { class: "who" }, nameLink(player), player.talent ? el("small", {}, t("rotation.talent")) : null)), ...player.plans.map(cell)])),
+      el("p", { class: "soft" }, t("rotation.minutes_note")),
+      waiting.length ? el("p", {}, t("rotation.waiting", { players: names(waiting) })) : null),
+    el("div", { class: "grid two" }, matches.map(one)),
+    card(null, el("p", { class: "soft" }, t("rotation.basis", guide)), el("p", { class: "soft" }, t("rotation.limits")), askButton(t("rotation.ask"), t("rotation.question"))),
+  ];
+}
+
+// Works out a lot, so it says meanwhile what it is doing.
+function rotationView() {
+  const body = el("div", {}, el("p", { class: "loading", role: "status" }, t("rotation.loading")));
+  read("rotation").then((found) => body.replaceChildren(...rotationPlan(found)), (error) => body.replaceChildren(card(t("rotation.title"), el("p", {}, t("common.unreadable", { error: error.message })))));
+  return [body];
+}
+
 async function opponentView() {
   const report = await read("opponent");
   const points = (texts) => el("ul", {}, texts.map((text) => el("li", {}, text)));
@@ -1955,7 +2009,7 @@ async function mentoringView() {
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, roles: rolesView, talents: talentsView, contracts: contractsView, loans: loansView },
-  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, live: liveView, analysis: analysisView, opponent: opponentView, patches: patchesView },
+  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, live: liveView, analysis: analysisView, opponent: opponentView, rotation: rotationView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, outside: outsideView, search: searchView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, leaders: leadersView, staff: staffView },
