@@ -3,9 +3,9 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
-## 1.8.5 (25.12.2026)
+## 1.11.0 (25.12.2026)
 
-Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
 
 - Taktiken > Nach dem Abpfiff: Neu ist eine Analyse zu jedem Spiel der Saison: Was hat funktioniert, was nicht, passt das Ergebnis
   zu den Chancen, und wie liegen die Werte gegenüber deinem Schnitt?
