@@ -57,7 +57,7 @@ Lizenzen und Einzelheiten zu übernommenem Code stehen in der [NOTICE.md](NOTICE
   übersetzen und in `page/index.html` bei `name="language"` eine Auswahl ergänzen. Die Texte zu Spielupdates stehen in `patches.json`.
 - `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
 
-Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`,
+Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`, `fm_analyse_match`,
 `fm_compare_matches`, `fm_get_squad_planning`, `fm_get_penalty_takers`, `fm_get_squad_contracts`, `fm_get_players_out_on_loan`,
 `fm_get_player_record`, `fm_get_club_finances`, `fm_get_transfer_clauses`, `fm_get_board_view`, `fm_get_club_facilities`,
 `fm_get_league_table`, `fm_get_rival_squad`, `fm_get_upcoming`, `fm_get_unread_messages`,
@@ -332,6 +332,10 @@ uv darf auch neben diesem Repo unter `tools/uv/` liegen, dann bleiben seine Date
 Für den Verlauf der Attribute merkt sich der Co-Trainer die Werte deines Kaders je Spieldatum im Ordner `.fm-cotrainer` in
 deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`). Dort liegt auch dein Gespräch mit jeder KI, bis
 du ein neues beginnst. Claude Code und Codex bewahren ihre Gespräche zusätzlich in ihren eigenen Ordnern auf.
+
+Im selben Ordner merkt er sich den Verlauf deiner Spiele, wenn du währenddessen „Laufendes Spiel“ offen hast: Zwischenstände, deine
+Anweisungen, Ratschläge und Wechsel der letzten 80 Spiele. Daraus prüft „Nach dem Abpfiff“ die Ratschläge, denn nach dem Spiel gibt
+FM27 sie über unsere Abfragen nicht mehr her. Die Datei beginnt mit `matches-`, du kannst sie jederzeit löschen.
 
 ## Nur geprüfte Lesezugriffe
 

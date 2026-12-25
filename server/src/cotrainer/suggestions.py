@@ -26,8 +26,10 @@ MENUS: dict[str, list[tuple[str, tuple[str, ...] | None]]] = {
     "pressing": [("much_less", ("PressingIntensityMuchLower",)), ("less", ("PressingIntensityLower",)), ("balanced", None),
                  ("more", ("PressingIntensityHigher",)), ("much_more", ("PressingIntensityMuchHigher",))],
     "defensive_transition": [("regroup", ("DefenceTransitionRegroup",)), ("standard", None), ("counterpress", ("DefenceTransitionCounterpress",))],
+    "opposing_crosses": [("stop", ("CrossStop",)), ("balanced", None), ("invite", ("CrossInvite",))],
 }
-_WITHOUT_BALL = {"line_of_engagement", "defensive_line", "pressing", "defensive_transition"}
+_READABLE = [menu for menu in MENUS if menu in tactics.INSTRUCTIONS]
+_WITHOUT_BALL = {"line_of_engagement", "defensive_line", "pressing", "defensive_transition", "opposing_crosses"}
 
 # Before this minute the numbers say nothing yet.
 _EARLY = 15
@@ -46,10 +48,12 @@ _ABOUT = {
     "tempo": r"\btempo", "width": r"\b(breite|breiter|enger|width|wider|narrower)", "pressing": r"\bpress(?!ing-?lini)", "passing": r"\b(pass|päss)",
     "line_of_engagement": r"\b(pressing-?linie|line of engagement)", "defensive_line": r"\b(defensivlinie|abwehrlinie|abwehrkette|defensive line)",
     "mentality": r"\b(mentalität|mentality)",
+    "opposing_crosses": r"\b(gegnerische\w* flanken|flanken\w* (des gegners|zu\w*lassen|verhindern|unterbinden)|(stop|invite) crosses)",
 }
-_MORE = r"\b(höher|erhöh|schneller|mehr\b|häufiger|stärker|intensiver|offensiver|breiter|direkter|higher|increas|rais|faster|quicker|more\b|wider|push)"
-_LESS = r"\b(niedriger|tiefer|verringer|reduzier|senk|langsamer|weniger|seltener|defensiver|vorsichtiger|enger|kürzer|lower|reduc|decreas|slower|less\b|deeper|narrower|shorter|drop)"
+_MORE = r"\b(höher|erhöh|schneller|mehr\b|häufiger|stärker|intensiver|offensiver|breiter|direkter|zu\w*lassen|higher|increas|rais|faster|quicker|more\b|wider|push|invite)"
+_LESS = r"\b(niedriger|tiefer|verringer|reduzier|senk|langsamer|weniger|seltener|defensiver|vorsichtiger|enger|kürzer|verhinder|unterbind|lower|reduc|decreas|slower|less\b|deeper|narrower|shorter|drop|stop)"
 _OPPOSITION = r"gegneranweisung|opposition instruction"
+_CHANGE = r"wechsel|\b(bring|ersetz|substitut|replac|take off|swap)"
 # Advice from long ago was given for another state of the match.
 _RECENT = 20
 
@@ -69,12 +73,14 @@ def read(bridge: Bridge, now: dict[str, Any]) -> dict[str, Any]:
     except BridgeError:
         people = {}
         unread.append("squad")
-    return suggest(now, options, mentality, people) | {"unread": unread}
+    # What is set is None for a menu the game didn't answer.
+    chosen = {menu: MENUS[menu][place][0] if (place := _place(menu, options)) is not None else None for menu in _READABLE} | {"mentality": mentality}
+    return suggest(now, options, mentality, people) | {"unread": unread, "set": chosen}
 
 
 def _instructions(bridge: Bridge) -> tuple[dict[str, str], str | None]:
-    raw = bridge.get("/get", [*tactics.TACTIC, ("props", ",".join(["MentalityString", *(tactics.INSTRUCTIONS[menu] for menu in MENUS)]))])["values"]
-    ids = {menu: raw[path] for menu in MENUS if raw.get(path := tactics.INSTRUCTIONS[menu])}
+    raw = bridge.get("/get", [*tactics.TACTIC, ("props", ",".join(["MentalityString", *(tactics.INSTRUCTIONS[menu] for menu in _READABLE)]))])["values"]
+    ids = {menu: raw[path] for menu in _READABLE if raw.get(path := tactics.INSTRUCTIONS[menu])}
     names = values.names(bridge, list(ids.values()))
     return {menu: name for menu, number in ids.items() if (name := names.get(number))}, raw.get("MentalityString")
 
@@ -94,7 +100,7 @@ def _people(bridge: Bridge, now: dict[str, Any]) -> dict[Any, dict[str, Any]]:
 
 
 def suggest(now: dict[str, Any], options: dict[str, str], mentality: str | None, people: dict[Any, dict[str, Any]]) -> dict[str, Any]:
-    minute = _minute(now["time"])
+    minute = minute_of(now["time"])
     used = sum(player["came_on"] is not None for player in [*now["players"], *now["taken_off"]])
     result: dict[str, Any] = {"state": "ready", "changes_made": used, "substitutions": [], "instructions": []}
     if minute is None or "Full" in (now["period"] or ""):
@@ -106,7 +112,7 @@ def suggest(now: dict[str, Any], options: dict[str, str], mentality: str | None,
     return result
 
 
-def _minute(time: str | None) -> int | None:
+def minute_of(time: str | None) -> int | None:
     minute = str(time).partition(":")[0]
     return int(minute) if minute.isdecimal() else None
 
@@ -180,7 +186,7 @@ def _recent(now: dict[str, Any], minute: int) -> list[dict[str, Any]]:
     return [one for one in reversed(now["advice"]) if one["minute"] is not None and minute - one["minute"] <= _RECENT]
 
 
-def _names(player: dict[str, Any], text: str) -> bool:
+def names(player: dict[str, Any], text: str) -> bool:
     return bool(player["name"]) and re.search(rf"(?<!\w){re.escape(player['name'])}(?!\w)", text) is not None
 
 
@@ -190,11 +196,11 @@ def _staff_on_player(
     """What the staff said about the same player. If they'd bring on somebody else, why the rules of thumb didn't choose them."""
     for one in _recent(now, minute):
         text = f"{one['suggestion']} {one['text'] or ''}"
-        if not _names(off, text):
+        if not names(off, text):
             continue
         said = {"minute": one["minute"], "suggestion": one["suggestion"], "instead": None, "why": None}
-        other = next((player for player in now["bench"] if _names(player, text) and player["id"] != (on or {}).get("id")), None)
-        if other and not (on and _names(on, text)):
+        other = next((player for player in now["bench"] if names(player, text) and player["id"] != (on or {}).get("id")), None)
+        if other and not (on and names(on, text)):
             said |= {"instead": other["name"], "why": _why_not(other, off, on, people)}
         return said
     return None
@@ -211,18 +217,33 @@ def _why_not(other: dict[str, Any], off: dict[str, Any], on: dict[str, Any] | No
     return "position" if theirs[0] < ours[0] else "stars" if theirs[1] < ours[1] else "condition" if theirs[2] < ours[2] else "equal"
 
 
+def is_change(text: str) -> bool:
+    return re.search(_CHANGE, text, re.IGNORECASE) is not None
+
+
+def place_of(menu: str, option: str | None) -> int | None:
+    """Where an option stands among the menu's, by our own name for it."""
+    return next((i for i, (name, _) in enumerate(MENUS.get(menu, [])) if name == option), None)
+
+
+def menus_in(text: str) -> dict[str, int]:
+    """The menus a piece of the staff's advice is about, with the way it goes: 1 up, -1 down, 0 if it doesn't say clearly."""
+    if re.search(_OPPOSITION, text, re.IGNORECASE):
+        return {}
+    more, less = (re.search(words, text, re.IGNORECASE) is not None for words in (_MORE, _LESS))
+    return {menu: more - less for menu, words in _ABOUT.items() if re.search(words, text, re.IGNORECASE)}
+
+
 def _staff_on_menus(now: dict[str, Any], minute: int, changes: list[dict[str, Any]]) -> dict[str, Any] | None:
     """What the staff said about the same menus, the opposite of a suggestion before anything else."""
     found = None
     for one in _recent(now, minute):
         text = one["suggestion"]
-        if re.search(_OPPOSITION, text, re.IGNORECASE):
-            continue
-        more, less = (re.search(words, text, re.IGNORECASE) is not None for words in (_MORE, _LESS))
+        about = menus_in(text)
         for change in changes:
-            if change["menu"] not in _ABOUT or not re.search(_ABOUT[change["menu"]], text, re.IGNORECASE):
+            if change["menu"] not in about:
                 continue
-            said = {"minute": one["minute"], "suggestion": text, "opposite": more != less and more != (change["step"] > 0)}
+            said = {"minute": one["minute"], "suggestion": text, "opposite": about[change["menu"]] == -change["step"]}
             if said["opposite"]:
                 return said
             found = found or said

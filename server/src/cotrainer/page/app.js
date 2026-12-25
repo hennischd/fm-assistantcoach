@@ -653,6 +653,7 @@ function liveSuggestions(found) {
   const nothing = !found.substitutions.length && !found.instructions.length;
   return card(t("live.suggestions"),
     nothing ? el("p", {}, t(`live.states.${found.state}`)) : null,
+    found.state === "over" ? el("p", {}, el("a", { href: "#tactics/analysis" }, t("live.to_analysis"))) : null,
     found.substitutions.length ? [el("h3", {}, t("live.substitutions")), el("ul", {}, found.substitutions.map(player))] : null,
     found.instructions.length ? [el("h3", {}, t("live.instructions")), found.instructions.map(situation)] : null,
     found.changes_made >= 5 && found.state === "ready" ? el("p", { class: "soft" }, t("live.no_changes_left")) : null,
@@ -682,6 +683,61 @@ function liveSections(now) {
     players: card(t("live.players"), now.formations.in_possession ? el("p", { class: "soft" }, t("live.formations", { with: now.formations.in_possession, without: show(now.formations.out_of_possession) })) : null, people(now.players)),
     bench: card(t("live.bench"), table([t("common.player"), t("live.condition")], now.bench.map((player) => [show(player.name), condition(player.condition)])), now.taken_off.length ? [el("h3", {}, t("live.taken_off")), people(now.taken_off)] : null),
   };
+}
+
+async function analysisView() {
+  const place = el("div", {});
+  const pick = el("select", { onchange: () => fill(pick.value) });
+  const fill = async (index) => {
+    place.replaceChildren(el("p", { class: "loading" }, t("common.loading")));
+    const found = await read(`analysis?match=${index}`).catch((error) => ({ error }));
+    if (pick.value === String(index)) place.replaceChildren(...(found.error ? [card(null, el("p", {}, t("common.unreadable", { error: found.error.message })))] : analysisCards(found)));
+  };
+  const latest = await read("analysis");
+  if (!latest.match) return [card(t("nav.analysis"), el("p", {}, t("analysis.none")))];
+  pick.append(...latest.played.map((match) => el("option", { value: match.match_index },
+    `${t(match.venue === "home" ? "matches.home" : "matches.away", match)} ${match.goals_for}:${match.goals_against}, ${day(match.date)}`)));
+  place.replaceChildren(...analysisCards(latest));
+  return [card(null, el("div", { class: "choices" }, el("label", {}, t("analysis.pick"), pick))), place];
+}
+
+function analysisCards(found) {
+  const { match, advice, tally } = found;
+  const points = (kind) => card(t(`analysis.${kind}`), found[kind].length ? el("ul", {}, found[kind].map(({ topic, numbers }) => el("li", {}, t(`analysis.topics.${topic}`, numbers))))
+    : el("p", {}, t(`analysis.nothing_${kind}`)));
+  const number = (name, value) => by(value, value === null ? EMPTY : PERCENT.has(name) ? t("common.percent", { value: decimal(value) }) : decimal(value));
+  const heads = [t("live.number"), t("analysis.you"), show(match.opponent)];
+  const numbers = found.usual_matches
+    ? table([...heads, ...[t("analysis.you"), t("matches.opponent")].map((name) => t("analysis.usual", { name }))], found.numbers.map((one) => [t(`live.stats.${one.number}`), ...["for", "against", "usual_for", "usual_against"].map((key) => number(one.number, one[key]))]))
+    : table(heads, found.numbers.map((one) => [t(`live.stats.${one.number}`), number(one.number, one.for), number(one.number, one.against)]));
+  const people = (kind) => (found.players[kind].length ? el("div", {}, el("h3", {}, t(`analysis.${kind}`)), el("ul", { class: "people" }, found.players[kind].map((player) => el("li", {},
+    el("strong", {}, show(player.name)), el("span", {}, decimal(player.rating)), el("small", {}, [player.goals ? `${t("live.goals")}: ${player.goals}` : null, player.assists ? `${t("live.assists")}: ${player.assists}` : null].filter(Boolean).join(", ")))))) : null);
+  return [
+    card(t(match.venue === "home" ? "matches.home" : "matches.away", match), el("p", {}, score(match), " ", day(match.date), ", ", match.friendly ? t("common.friendly") : show(match.competition)),
+      found.deserved ? el("p", {}, t(`analysis.deserved.${found.deserved}`)) : null,
+      match.player_of_the_match ? el("p", {}, t("analysis.best_player", { name: match.player_of_the_match, rating: match.player_of_the_match_rating })) : null,
+      match.key_findings.length ? el("details", {}, el("summary", {}, t("review.title")), el("ul", {}, match.key_findings.map((point) => el("li", {}, point)))) : null,
+      el("p", { class: "soft notes" }, t("analysis.basis"))),
+    el("div", { class: "grid two" }, points("worked"), points("failed")),
+    card(t("analysis.advice"), advice ? [el("p", { class: "soft" }, t("analysis.watched", advice)), advice.items.length ? adviceTable(advice.items) : el("p", {}, t("analysis.no_advice"))] : el("p", {}, t("analysis.not_watched")),
+      el("p", { class: "soft notes" }, t("analysis.advice_basis"))),
+    tally.matches ? card(t("analysis.tally"), el("p", {}, t("analysis.tally_matches", { count: tally.matches }), " ", tally.matches < 10 ? t("analysis.tally_few") : ""),
+      table([t("analysis.what"), ...["better", "same", "worse"].map((key) => t(`analysis.${key}`))], ["staff", "own"].flatMap((from) => ["followed", "ignored"].map((way) => [
+        t(`analysis.tally_${way}`, { by: t(`analysis.by.${from}`) }), ...["better", "same", "worse"].map((key) => by(tally[from][way][key], show(tally[from][way][key])))])))) : null,
+    card(t("analysis.numbers"), numbers, el("p", { class: "soft" }, found.usual_matches ? t("analysis.usual_basis", { count: found.usual_matches }) : t("analysis.no_usual"))),
+    card(t("analysis.players"), el("div", { class: "grid two" }, people("best"), people("weak"), people("substitutes"))),
+  ].filter(Boolean);
+}
+
+function adviceTable(items) {
+  const wanted = ({ menu, from, to, on, off }) => (menu === "mentality" ? `${t("live.menus.mentality.name")}: ${t(`live.menus.mentality.${to}`, { now: from })}`
+    : menu ? `${t(`live.menus.${menu}.name`)}: ${t(`live.menus.${menu}.${from}`)} → ${t(`live.menus.${menu}.${to}`)}` : t("analysis.swap", { on, off }));
+  const span = (part) => by(part ? part.per_half_hour : null, part ? t("analysis.span", part) : EMPTY);
+  const colour = { better: "good", worse: "low" };
+  return table(["minute", "who", "what", "done", "before", "after", "result"].map((key) => t(`analysis.${key}`)), items.map((one) => [
+    by(one.minute, show(one.minute)), t(`analysis.by.${one.by}`), el("div", { class: "verdict" }, one.text || wanted(one.detail)),
+    t(`analysis.followed.${one.followed === null ? "unknown" : one.followed ? "yes" : "no"}`), span(one.effect?.before), span(one.effect?.after),
+    el("div", { class: `verdict ${colour[one.verdict] || ""}` }, one.verdict === "unknown" ? t("analysis.verdicts.unknown") : t(`analysis.verdicts.${one.followed ? "followed" : "ignored"}.${one.verdict}`))]));
 }
 
 // Puts new content in place of the old without moving what one looks at: what says the same stays untouched, and the
@@ -1772,7 +1828,7 @@ async function mentoringView() {
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, roles: rolesView, contracts: contractsView, loans: loansView },
-  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, live: liveView, opponent: opponentView, patches: patchesView },
+  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, live: liveView, analysis: analysisView, opponent: opponentView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, outside: outsideView, search: searchView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, leaders: leadersView, staff: staffView },

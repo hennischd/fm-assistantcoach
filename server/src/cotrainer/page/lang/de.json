@@ -19,6 +19,7 @@
     "styles": "Spielstile",
     "matches": "Spiele",
     "live": "Laufendes Spiel",
+    "analysis": "Nach dem Abpfiff",
     "opponent": "Nächster Gegner",
     "patches": "Patches",
     "search": "Spielersuche",
@@ -364,10 +365,17 @@
         "regroup": "Neu formieren",
         "standard": "Standard",
         "counterpress": "Gegenpressing"
+      },
+      "opposing_crosses": {
+        "name": "Gegnerische Flanken",
+        "stop": "Flanken verhindern",
+        "balanced": "Ausgewogen",
+        "invite": "Flanken zulassen"
       }
     },
     "again": "Neu einlesen",
     "auto": "Automatisch aktualisieren",
+    "to_analysis": "Zur Analyse nach dem Abpfiff",
     "reading": "Lese gerade neu ein …",
     "read_at": "Zuletzt gelesen um {time}.",
     "failed": "Um {time} kam vom Spiel keine Antwort. Du siehst die letzten Werte.",
@@ -1481,5 +1489,104 @@
     "reset": "Rollen zurücksetzen",
     "basis": "Verletzte, gesperrte und verliehene Spieler sind ausgenommen. Kondition und Moral zählen hier nicht. Wer den Platz schon hat, behält ihn bei weniger als {noise} Punkten Unterschied. Im Spiel wird nichts geändert.",
     "youth_basis": "Ob Spieler der zweiten Mannschaft und der U19 fit sind, liest der Co-Trainer nicht."
+  },
+  "analysis": {
+    "none": "In dieser Saison hast du noch kein Spiel gespielt.",
+    "pick": "Spiel",
+    "deserved": {
+      "earned": "Der Sieg war verdient: Ihr hattet die klar besseren Chancen.",
+      "unlucky": "Gemessen an den Chancen war mehr drin: Ihr hattet die klar besseren, habt aber nicht gewonnen.",
+      "earned_loss": "Die Niederlage geht nach den Chancen in Ordnung: Der Gegner hatte die klar besseren.",
+      "lucky": "Das Ergebnis ist besser als die Leistung: Der Gegner hatte die klar besseren Chancen.",
+      "even_won": "Nach den Chancen war es ausgeglichen. Der Sieg hing an Kleinigkeiten.",
+      "even_lost": "Nach den Chancen war es ausgeglichen. Die Niederlage hing an Kleinigkeiten.",
+      "even_drawn": "Nach den Chancen war es ausgeglichen, das Unentschieden passt dazu."
+    },
+    "best_player": "Spieler des Spiels: {name} ({rating}).",
+    "worked": "Was funktioniert hat",
+    "failed": "Was nicht funktioniert hat",
+    "nothing_worked": "Nach meinen Faustregeln ragt nichts heraus.",
+    "nothing_failed": "Nach meinen Faustregeln fällt nichts deutlich ab.",
+    "topics": {
+      "chances_better": "Ihr hattet die besseren Chancen (xG {xg} zu {opponent_xg}).",
+      "chances_worse": "Der Gegner hatte die besseren Chancen (xG {opponent_xg} zu {xg}).",
+      "finishing_good": "Starke Chancenverwertung: {goals} Tore bei einem xG von {xg}. Darauf ist auf Dauer kein Verlass.",
+      "finishing_poor": "Schwache Chancenverwertung: {goals} Tore bei einem xG von {xg}. Oft gleicht sich das wieder aus.",
+      "conceded_few": "Wenige Gegentore für die Chancen des Gegners: {goals} bei einem xG von {xg}. Das kann am Torwart liegen oder Glück sein.",
+      "conceded_many": "Viele Gegentore für die Chancen des Gegners: {goals} bei einem xG von {xg}. Das kann am Torwart liegen oder Pech sein.",
+      "harmless": "{possession} % Ballbesitz, aber die schlechteren Chancen (xG {xg} zu {opponent_xg}).",
+      "poor_shots": "Viele Schüsse aus schlechten Lagen: {shots} Schüsse, zusammen nur ein xG von {xg}.",
+      "loose_passes": "Nur {pass_completion} % eurer Pässe kamen an.",
+      "own_crosses_many": "Eure Flanken kamen an: {arrived} von {crosses} ({share} %).",
+      "own_crosses_few": "Eure Flanken kamen kaum an: {arrived} von {crosses} ({share} %).",
+      "opposing_crosses_few": "Die Flanken des Gegners brachten wenig: {arrived} von {crosses} kamen an ({share} %).",
+      "opposing_crosses_many": "Zu viele Flanken des Gegners kamen an: {arrived} von {crosses} ({share} %).",
+      "headers_good": "In der Luft wart ihr stärker: {headers} % der Kopfballduelle gewonnen.",
+      "headers_poor": "In der Luft wart ihr unterlegen: nur {headers} % der Kopfballduelle gewonnen.",
+      "red_card": {
+        "one": "{count} Platzverweis gegen euch.",
+        "other": "{count} Platzverweise gegen euch."
+      }
+    },
+    "advice": "Welcher Rat war richtig?",
+    "not_watched": "Zu diesem Spiel habe ich keinen Verlauf. Damit ich Ratschläge prüfen kann, muss während des Spiels „Laufendes Spiel“ mit „Automatisch aktualisieren“ offen sein.",
+    "watched": "Mitgelesen von Minute {from} bis {until}.",
+    "no_advice": "In dieser Zeit gab es keinen Rat, den ich prüfen kann.",
+    "minute": "Minute",
+    "who": "Von",
+    "what": "Rat",
+    "done": "Umgesetzt?",
+    "before": "Davor (xG)",
+    "after": "Danach (xG)",
+    "result": "Ergebnis",
+    "by": {
+      "staff": "Trainerteam",
+      "own": "Co-Trainer"
+    },
+    "followed": {
+      "yes": "Ja",
+      "no": "Nicht erkannt",
+      "unknown": "Unklar"
+    },
+    "span": "{xg} : {opponent_xg} ({from}.–{until}.)",
+    "swap": "{on} für {off}",
+    "verdicts": {
+      "followed": {
+        "better": "Danach lief es besser. Das spricht für den Rat.",
+        "worse": "Danach lief es schlechter. Das spricht gegen den Rat.",
+        "same": "Kein klarer Unterschied."
+      },
+      "ignored": {
+        "better": "Es lief auch ohne den Rat besser.",
+        "worse": "Danach lief es schlechter. Vielleicht hätte der Rat geholfen.",
+        "same": "Kein klarer Unterschied."
+      },
+      "unknown": "Lässt sich nicht beurteilen."
+    },
+    "tally": "Alle mitgelesenen Spiele",
+    "tally_matches": {
+      "one": "Bisher {count} Spiel mit prüfbaren Ratschlägen.",
+      "other": "Bisher {count} Spiele mit prüfbaren Ratschlägen."
+    },
+    "tally_few": "Das ist noch zu wenig für ein Urteil.",
+    "tally_followed": "{by}, umgesetzt",
+    "tally_ignored": "{by}, nicht erkannt",
+    "better": "Danach besser",
+    "same": "Etwa gleich",
+    "worse": "Danach schlechter",
+    "advice_basis": "Verglichen wird der xG-Unterschied in den bis zu 20 Minuten davor und danach. Das ist ein Hinweis, kein Beweis: Es wurde nur ein Weg gespielt, und nach einer schwachen Phase wird es oft von selbst besser. Umstellungen erkenne ich nur, wenn das Spiel sie in deiner Taktik zeigt.",
+    "numbers": "Werte im Vergleich",
+    "usual": "{name}, sonst",
+    "usual_basis": {
+      "one": "„Sonst“ ist der Schnitt aus {count} früheren Pflichtspiel.",
+      "other": "„Sonst“ ist der Schnitt aus {count} früheren Pflichtspielen."
+    },
+    "no_usual": "Für einen Vergleich mit deinem Schnitt brauche ich mindestens drei frühere Pflichtspiele.",
+    "players": "Deine Spieler",
+    "best": "Am besten",
+    "weak": "Unter ihren Möglichkeiten",
+    "substitutes": "Eingewechselt",
+    "basis": "Eigene Faustregeln, keine Wertung des Spiels. Ein einzelnes Spiel beweist wenig, erst mehrere zeigen eine Richtung.",
+    "you": "Du"
   }
 }

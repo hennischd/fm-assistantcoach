@@ -19,6 +19,7 @@
     "styles": "Styles",
     "matches": "Matches",
     "live": "Live match",
+    "analysis": "After the final whistle",
     "opponent": "Next opponent",
     "patches": "Patches",
     "search": "Player search",
@@ -364,10 +365,17 @@
         "regroup": "Regroup",
         "standard": "Standard",
         "counterpress": "Counter-Press"
+      },
+      "opposing_crosses": {
+        "name": "Cross Engagement",
+        "stop": "Stop Crosses",
+        "balanced": "Balanced",
+        "invite": "Invite Crosses"
       }
     },
     "again": "Read again",
     "auto": "Update automatically",
+    "to_analysis": "To the analysis after the final whistle",
     "reading": "Reading again …",
     "read_at": "Last read at {time}.",
     "failed": "The game gave no answer at {time}. These are the last numbers.",
@@ -1481,5 +1489,104 @@
     "reset": "Reset roles",
     "basis": "Injured, banned and loaned-out players are left out. Condition and morale don't count here. Whoever holds a place keeps it if the difference is below {noise} points. Nothing is changed in the game.",
     "youth_basis": "The co-trainer doesn't read whether players of the second team and the U19s are fit."
+  },
+  "analysis": {
+    "none": "You haven't played a match this season yet.",
+    "pick": "Match",
+    "deserved": {
+      "earned": "A deserved win: you had clearly the better chances.",
+      "unlucky": "By the chances there was more in it: you had clearly the better ones but didn't win.",
+      "earned_loss": "By the chances the defeat was fair: the opponent had clearly the better ones.",
+      "lucky": "The result is better than the performance: the opponent had clearly the better chances.",
+      "even_won": "By the chances it was even. The win came down to details.",
+      "even_lost": "By the chances it was even. The defeat came down to details.",
+      "even_drawn": "By the chances it was even, and the draw fits that."
+    },
+    "best_player": "Player of the match: {name} ({rating}).",
+    "worked": "What worked",
+    "failed": "What didn't work",
+    "nothing_worked": "By my rules of thumb nothing stands out.",
+    "nothing_failed": "By my rules of thumb nothing was clearly poor.",
+    "topics": {
+      "chances_better": "You had the better chances (xG {xg} to {opponent_xg}).",
+      "chances_worse": "The opponent had the better chances (xG {opponent_xg} to {xg}).",
+      "finishing_good": "Strong finishing: {goals} goals from an xG of {xg}. Don't count on that in the long run.",
+      "finishing_poor": "Poor finishing: {goals} goals from an xG of {xg}. That often evens out.",
+      "conceded_few": "Few goals conceded for the opponent's chances: {goals} from an xG of {xg}. That can be the goalkeeper or luck.",
+      "conceded_many": "Many goals conceded for the opponent's chances: {goals} from an xG of {xg}. That can be the goalkeeper or bad luck.",
+      "harmless": "{possession}% possession, but the worse chances (xG {xg} to {opponent_xg}).",
+      "poor_shots": "Many shots from poor positions: {shots} shots, together only an xG of {xg}.",
+      "loose_passes": "Only {pass_completion}% of your passes arrived.",
+      "own_crosses_many": "Your crosses arrived: {arrived} of {crosses} ({share}%).",
+      "own_crosses_few": "Your crosses hardly arrived: {arrived} of {crosses} ({share}%).",
+      "opposing_crosses_few": "The opponent's crosses did little: {arrived} of {crosses} arrived ({share}%).",
+      "opposing_crosses_many": "Too many of the opponent's crosses arrived: {arrived} of {crosses} ({share}%).",
+      "headers_good": "You were stronger in the air: {headers}% of the headers won.",
+      "headers_poor": "You were weaker in the air: only {headers}% of the headers won.",
+      "red_card": {
+        "one": "{count} sending-off against you.",
+        "other": "{count} sendings-off against you."
+      }
+    },
+    "advice": "Which advice was right?",
+    "not_watched": "I have no record of how this match went. To check advice, “Live match” has to be open with “Update automatically” during the match.",
+    "watched": "Read along from minute {from} to {until}.",
+    "no_advice": "In that time there was no advice I can check.",
+    "minute": "Minute",
+    "who": "From",
+    "what": "Advice",
+    "done": "Followed?",
+    "before": "Before (xG)",
+    "after": "After (xG)",
+    "result": "Outcome",
+    "by": {
+      "staff": "Staff",
+      "own": "Co-Trainer"
+    },
+    "followed": {
+      "yes": "Yes",
+      "no": "Not seen",
+      "unknown": "Unclear"
+    },
+    "span": "{xg} : {opponent_xg} ({from}–{until})",
+    "swap": "{on} for {off}",
+    "verdicts": {
+      "followed": {
+        "better": "It went better afterwards. That speaks for the advice.",
+        "worse": "It went worse afterwards. That speaks against the advice.",
+        "same": "No clear difference."
+      },
+      "ignored": {
+        "better": "It went better without the advice, too.",
+        "worse": "It went worse afterwards. The advice might have helped.",
+        "same": "No clear difference."
+      },
+      "unknown": "Can't be judged."
+    },
+    "tally": "All matches read along",
+    "tally_matches": {
+      "one": "So far {count} match with advice that can be checked.",
+      "other": "So far {count} matches with advice that can be checked."
+    },
+    "tally_few": "That is still too little for a judgement.",
+    "tally_followed": "{by}, followed",
+    "tally_ignored": "{by}, not seen",
+    "better": "Better afterwards",
+    "same": "About the same",
+    "worse": "Worse afterwards",
+    "advice_basis": "This compares the xG difference in up to 20 minutes before and after. It is a hint, not proof: only one way was played, and after a bad spell things often improve by themselves. I only notice changes if the game shows them in your tactic.",
+    "numbers": "Numbers compared",
+    "usual": "{name}, usually",
+    "usual_basis": {
+      "one": "“Usually” is the average of {count} earlier competitive match.",
+      "other": "“Usually” is the average of {count} earlier competitive matches."
+    },
+    "no_usual": "To compare with your average I need at least three earlier competitive matches.",
+    "players": "Your players",
+    "best": "Best",
+    "weak": "Below their level",
+    "substitutes": "Came on",
+    "basis": "Rules of thumb of our own, not the game's verdict. A single match proves little, only several show a direction.",
+    "you": "You"
   }
 }

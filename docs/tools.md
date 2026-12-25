@@ -36,7 +36,7 @@ blieben unverändert.
 | `fm_get_managed_team_sheet` | gebaut | Startelf und Bank, `fm_get_team_sheet` |
 | `fm_find_fixtures` | gebaut | eigene Spiele in `fm_get_matches`, Ligavereine in `fm_get_rival_matches` |
 | `fm_get_fixture` | gebaut |  |
-| `fm_get_match` | gebaut | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen, Schlüsselerkenntnisse |
+| `fm_get_match` | gebaut | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen, Schlüsselerkenntnisse; dazu eigene Auswertung `fm_analyse_match` |
 | `fm_compare_live_match_windows` | gebaut | `fm_compare_matches`: zwei Gruppen von Spielen nebeneinander |
 | `fm_report_retained_shot_quality` | teilweise | in `fm_compare_matches`: xG je Schuss und Tore gegenüber xG, keine einzelnen Schüsse |
 | `fm_compare_team_league_performance` | gebaut | `fm_get_league_performance`: Schnitt je Ligaspiel für alle Vereine |
