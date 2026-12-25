@@ -155,8 +155,14 @@ def _option(player: dict[str, Any] | None, place: dict[str, Any]) -> dict[str, A
 
 def _shape(player: dict[str, Any]) -> float:
     """What today's shape is worth in stars."""
-    fresh = -max(0, 90 - player["condition"]) / 20 if player["condition"] is not None else 0
-    sharp = -max(0, 80 - player["sharpness"]) / 40 if player["sharpness"] is not None else 0
     form = max(-0.4, min(0.4, (player["average_rating"] - 6.8) / 2)) if player["average_rating"] else 0
     mood = (player["morale_value"] - 10) / 40 if player["morale_value"] else 0
-    return fresh + sharp + form + mood
+    return tired(player) + rusty(player) + form + mood
+
+
+def tired(player: dict[str, Any]) -> float:
+    return -max(0, 90 - player["condition"]) / 20 if player["condition"] is not None else 0
+
+
+def rusty(player: dict[str, Any]) -> float:
+    return -max(0, 80 - player["sharpness"]) / 40 if player["sharpness"] is not None else 0

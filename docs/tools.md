@@ -93,7 +93,8 @@ Index ist ein Richtwert des Co-Trainers: Attribute (wichtige der Rolle doppelt) 
 Saisonnote und Training verschieben ihn um wenige Punkte. Was fehlt, bleibt außen vor. Versteckte Fähigkeitswerte fließen nicht ein (`server/src/cotrainer/ratings.py`).
 
 Ebenfalls eigener Wunsch: `fm_suggest_mentoring_groups` schlägt Mentoring-Gruppen vor, aus Persönlichkeit, Hierarchie und
-sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel.
+sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel. Ein Spieler kann nur in einer Gruppe sein: Die Vorschläge ersetzen die jetzigen
+Gruppen, und das Tool nennt, wer dafür wo heraus muss.
 
 ## Danach: Mitarbeiter vergleichen
 
