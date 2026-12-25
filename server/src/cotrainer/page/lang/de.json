@@ -331,6 +331,145 @@
     "ask": "{ai} nach einem Plan für das Spiel fragen",
     "question": "Wie sollte ich gegen den nächsten Gegner spielen? Nutze den Gegnerbericht und meine Taktik."
   },
+  "matchup": {
+    "title": "Vorgeschlagene Aufstellung",
+    "loading": "Vergleiche deinen Kader mit dem Scoutbericht. Beim ersten Mal kann das eine halbe Minute dauern …",
+    "fits": "Deine jetzige Elf ist auch gegen {opponent} die beste Wahl.",
+    "changes": {
+      "one": "Gegen {opponent} würde der Co-Trainer {count} Platz ändern:",
+      "other": "Gegen {opponent} würde der Co-Trainer {count} Plätze ändern:"
+    },
+    "swap": "{position}: {player} statt {instead}",
+    "average": "Damit kommt die Elf gegen diesen Gegner im Schnitt auf {then} statt {now} Punkte.",
+    "matters": "Worauf es gegen sie ankommt",
+    "no_topics": "Der Scoutbericht nennt noch nichts, worauf man die Aufstellung ausrichten könnte. Der Vorschlag zählt deshalb nur, wer am besten zu den Rollen passt und spielbereit ist.",
+    "evidence": "Aus dem Bericht",
+    "who_and_why": "Wer spielt und warum",
+    "value": "Punkte",
+    "why": "Warum",
+    "before": "Bisher",
+    "next": "Nächste Option",
+    "new": "neu auf dem Platz",
+    "points": "{points} Punkte",
+    "not_here": "spielt hier nicht",
+    "better": "{value} (statt {instead})",
+    "index": "Passt besser zu den Rollen als {than}: Index {value} gegen {instead}.",
+    "position": "Beherrscht die Position, {than} nicht.",
+    "shape": "Ist frischer oder hat mehr Spielpraxis als {than}.",
+    "moved": "Rückt von einem anderen Platz hierher: {position}.",
+    "out_injured": "{name} ist verletzt.",
+    "out_banned": "{name} ist gesperrt.",
+    "out_away": "{name} ist verliehen.",
+    "together": "Allein kein klarer Vorteil, aber so passt die Elf insgesamt besser.",
+    "stays": "Behält den Platz, weil niemand klar besser ist.",
+    "nobody": "Für diesen Platz ist gerade niemand spielbereit.",
+    "left_out": "Nicht dabei: {players}.",
+    "own_shape": "Mannschaften in deiner Formation {formation} kamen gegen sie auf {chances_per_90} Großchancen je 90 Minuten, gemessen über {minutes} Minuten.",
+    "best_shape": "Am gefährlichsten gegen sie war bisher ein {formation}: {chances_per_90} Großchancen je 90 Minuten in {minutes} Minuten. Das sind wenige Spiele, also nur ein Hinweis.",
+    "basis": "Das ist eine Faustregel des Co-Trainers, nicht des Spiels, und keine Garantie. Grundlage sind der Index je Rolle, die Attribute, die gegen diesen Gegner zählen (höchstens 8 Punkte rauf oder runter), Spielpraxis und kurz vor dem Spiel auch die Kondition. Formation und Rollen kommen aus deiner Taktik. Wer den Platz schon hat, behält ihn bei höchstens 2 Punkten Unterschied. Im Spiel wird nichts geändert.",
+    "topics": {
+      "slow": {
+        "finding": "Die Mannschaft ist langsam.",
+        "answer": "Tempo auf den Außenbahnen und im Sturm zahlt sich aus."
+      },
+      "stiff": {
+        "finding": "Die Mannschaft ist wenig beweglich.",
+        "answer": "Dribbler können ihre Gegenspieler stehen lassen."
+      },
+      "weak_in_the_air": {
+        "finding": "Die Mannschaft ist in der Luft schwach.",
+        "answer": "Kopfballstarke Stürmer und Innenverteidiger sind bei Flanken und Standards im Vorteil."
+      },
+      "loose_at_the_back": {
+        "finding": "Die Mannschaft verteidigt unaufmerksam.",
+        "answer": "Kluge Laufwege in den Rücken der Abwehr lohnen sich."
+      },
+      "weak_tackling": {
+        "finding": "Die Mannschaft ist schwach im Tackling.",
+        "answer": "Wer gut am Ball ist, kommt an ihnen vorbei."
+      },
+      "shaky_on_the_ball": {
+        "finding": "Die Mannschaft ist unsicher am Ball.",
+        "answer": "Fleißige, bissige Spieler vorne können sie zu Fehlern zwingen."
+      },
+      "unfit": {
+        "finding": "Der Mannschaft fehlt es an Ausdauer.",
+        "answer": "Wer viel läuft, ist gegen Ende im Vorteil."
+      },
+      "weak": {
+        "finding": "Die Mannschaft ist körperlich schwach.",
+        "answer": "Kräftige Spieler setzen sich im Zentrum durch."
+      },
+      "keeper_on_crosses": {
+        "finding": "Der Torwart beherrscht den Strafraum nicht.",
+        "answer": "Gute Flanken und ein kopfballstarker Stürmer machen ihm Probleme."
+      },
+      "keeper_on_shots": {
+        "finding": "Der Torwart ist bei Schüssen anfällig.",
+        "answer": "Abschlussstarke Spieler sollten auf dem Platz sein."
+      },
+      "fast": {
+        "finding": "Die Mannschaft ist schnell.",
+        "answer": "Die Abwehr braucht Tempo und gutes Stellungsspiel."
+      },
+      "strong_in_the_air": {
+        "finding": "Die Mannschaft ist stark in der Luft.",
+        "answer": "Innenverteidiger und Sechser müssen Kopfbälle gewinnen, der Torwart hohe Bälle."
+      },
+      "physical": {
+        "finding": "Die Mannschaft ist körperlich stark.",
+        "answer": "Im Zentrum braucht es Kraft und Balance, um dagegenzuhalten."
+      },
+      "wide_play": {
+        "finding": "Die Mannschaft kommt über die Flügel.",
+        "answer": "Außenverteidiger müssen Zweikämpfe gewinnen, Innenverteidiger und Torwart die Flanken."
+      },
+      "set_pieces": {
+        "finding": "Die Mannschaft ist bei Standards gefährlich.",
+        "answer": "Es braucht genug kopfballstarke Spieler im eigenen Strafraum."
+      },
+      "tight_at_the_back": {
+        "finding": "Die Mannschaft verteidigt gut.",
+        "answer": "Vorne helfen Laufwege ohne Ball und gute Technik auf engem Raum."
+      },
+      "dribblers": {
+        "finding": "Die Mannschaft hat starke Dribbler.",
+        "answer": "Hinten zählen Tackling und Stellungsspiel."
+      },
+      "playmakers": {
+        "finding": "Die Mannschaft ist stark im Passspiel.",
+        "answer": "Das Mittelfeld muss Räume schließen und Pässe abfangen."
+      },
+      "pressing": {
+        "finding": "Die Mannschaft arbeitet hart und setzt unter Druck.",
+        "answer": "Hinten und im Zentrum braucht es Ballsicherheit und Ruhe."
+      },
+      "finishers": {
+        "finding": "Die Mannschaft ist vor dem Tor gefährlich.",
+        "answer": "Innenverteidiger müssen eng decken, der Torwart muss Schüsse halten."
+      },
+      "long_shots": {
+        "finding": "Die Mannschaft schießt gut aus der Distanz.",
+        "answer": "Das Mittelfeld muss den Raum vor dem Strafraum schließen."
+      },
+      "counters": {
+        "finding": "Die Mannschaft lauert auf Konter.",
+        "answer": "Abwehr und Sechser müssen schnell sein und gut stehen."
+      },
+      "long_balls": {
+        "finding": "Die Mannschaft spielt lange Bälle.",
+        "answer": "Innenverteidiger und Sechser müssen die Kopfbälle gewinnen."
+      },
+      "sits_deep": {
+        "finding": "Die Mannschaft steht tief.",
+        "answer": "Gegen eine dichte Abwehr helfen Laufwege ohne Ball und Übersicht."
+      },
+      "two_strikers": {
+        "finding": "Die Mannschaft spielt mit zwei Stürmern.",
+        "answer": "Die Innenverteidiger müssen eng decken und konzentriert bleiben."
+      }
+    }
+  },
   "training": {
     "check": "Belastung prüfen",
     "this_week": "Diese Woche",

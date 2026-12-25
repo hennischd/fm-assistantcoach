@@ -260,8 +260,8 @@ function meter(value) {
 
 // A part of the page that loads by itself, so the rest is there at once and stays if this one fails.
 // The game answers one question at a time: a slow one can wait for the answers named in "after".
-function later(title, name, build, after = []) {
-  const body = el("div", {}, el("p", { class: "soft" }, t("common.loading")));
+function later(title, name, build, after = [], waiting = t("common.loading")) {
+  const body = el("div", {}, el("p", { class: "soft", role: "status" }, waiting));
   Promise.allSettled(after.map(read)).then(() => read(name)).then((data) => body.replaceChildren(...[build(data)].flat()), (error) => body.replaceChildren(el("p", { class: "soft" }, t("common.unreadable", { error: error.message }))));
   return card(title, body);
 }
@@ -570,6 +570,44 @@ function instructed({ players }) {
   ].filter(Boolean);
 }
 
+// The eleven against the next opponent: what the scouts' report asks for, who should play, and why.
+function matchup(found) {
+  const points = (value) => (typeof value === "number" ? Math.round(value) : null);
+  const reason = ({ kind, topic, attributes, ...given }) => (kind !== "topic" ? t(`matchup.${kind}`, given)
+    : [t(`matchup.topics.${topic}.finding`).replace(/\.$/, ""), ": ", ...attributes.flatMap((one, i) => [i ? ", " : null, skill(one), ` ${"instead" in one ? t("matchup.better", one) : one.value}`]), "."]);
+  const why = (place) => {
+    const { instead_of: before, moved_from: from } = place;
+    const lines = [
+      before?.out ? t(`matchup.out_${before.out}`, before) : null,
+      from ? t("matchup.moved", { position: position(from) }) : null,
+      ...place.reasons.map(reason)].filter(Boolean);
+    if (!lines.length) lines.push(t(!place.id ? "matchup.nobody" : place.changed ? "matchup.together" : "matchup.stays"));
+    return el("ul", { class: "why" }, lines.map((line) => el("li", {}, line)));
+  };
+  const other = (player) => (player?.id ? by(player.total, el("span", { class: "who" }, nameLink(player), el("small", {}, player.total === null ? t("matchup.not_here") : t("matchup.points", { points: points(player.total) })))) : EMPTY);
+  const changed = found.lineup.filter((place) => place.changed);
+  const swaps = changed.map((place) => t("matchup.swap", { player: place.name, position: position(place.position_in_possession), instead: place.instead_of.name || t("common.vacant") }));
+  const shapes = found.formations_against_them;
+  const topics = found.topics.map(({ topic, evidence }) => el("li", {}, el("strong", {}, t(`matchup.topics.${topic}.finding`)), " ", t(`matchup.topics.${topic}.answer`),
+    el("details", {}, el("summary", {}, t("matchup.evidence")), evidence.map(({ kind, text }) => el("p", { class: "soft" }, kind === "style" ? t("opponent.style", { style: text }) : kind === "formation" ? t("opponent.formation", { formation: text }) : text)))));
+  return [
+    el("p", {}, el("strong", {}, changed.length ? t("matchup.changes", { count: changed.length, opponent: found.opponent }) : t("matchup.fits", found))),
+    changed.length ? el("ul", {}, swaps.map((swap) => el("li", {}, swap))) : null,
+    changed.length && found.average !== null ? el("p", {}, t("matchup.average", { then: found.average, now: found.average_now })) : null,
+    el("div", { class: "columns" },
+      el("div", {}, pitch(found)),
+      el("div", {}, el("h3", {}, t("matchup.matters")), topics.length ? el("ul", { class: "topics" }, topics) : el("p", {}, t("matchup.no_topics")))),
+    el("h3", {}, t("matchup.who_and_why")),
+    table([t("squad.position"), t("common.player"), t("matchup.value"), t("matchup.why"), ...(changed.length ? [t("matchup.before")] : []), t("matchup.next")], found.lineup.map((place) => [
+      el("span", { class: `spot ${line(place.position_in_possession)}` }, position(place.position_in_possession)),
+      place.id ? el("span", { class: "who" }, nameLink(place), place.changed ? el("small", { class: "good" }, t("matchup.new")) : null) : t("eleven.nobody"),
+      by(place.total, show(points(place.total))), why(place), ...(changed.length ? [place.changed ? other(place.instead_of) : EMPTY] : []), other(place.next_in_line)])),
+    found.left_out.length ? el("p", {}, t("matchup.left_out", { players: together(found.left_out.map((player) => `${player.name} (${t(`common.${player.reason}`)})`)) })) : null,
+    shapes ? el("p", {}, shapes.own ? t("matchup.own_shape", shapes.own) : null, " ", shapes.best.formation === shapes.own?.formation ? null : t("matchup.best_shape", shapes.best)) : null,
+    el("p", { class: "soft" }, t("matchup.basis")),
+  ].filter(Boolean);
+}
+
 async function opponentView() {
   const report = await read("opponent");
   const points = (texts) => el("ul", {}, texts.map((text) => el("li", {}, text)));
@@ -583,6 +621,7 @@ async function opponentView() {
       report.assessment ? el("p", {}, report.assessment) : null,
       report.key_player ? el("p", {}, t("opponent.key_player", { name: report.key_player })) : null,
       askButton(t("opponent.ask"), t("opponent.question"))),
+    later(t("matchup.title"), "matchup", matchup, [], t("matchup.loading")),
     el("div", { class: "grid two" },
       card(t("opponent.expects"),
         report.expected_formation ? el("p", {}, t("opponent.formation", { formation: report.expected_formation })) : null,

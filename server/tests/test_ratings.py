@@ -159,9 +159,9 @@ def test_compares_with_what_was_just_read(fake, monkeypatch):
     fresh = {"players": ["fresh"]}
     monkeypatch.setattr(ratings, "rate_squad", lambda bridge: fresh)
     monkeypatch.setattr(ratings, "_recent", {"bridge": bridge, "career": ("M", "C", "2026-08-22"), "at": ratings.time.monotonic(), "squad": "kept"})
-    assert ratings._own(bridge) == "kept"
+    assert ratings.recent(bridge) == "kept"
     career(fake, CurrentGameDate="2026-08-23")
-    assert ratings._own(bridge) is fresh
+    assert ratings.recent(bridge) is fresh
 
 
 def test_finds_the_squads_players_in_other_teams(fake):
@@ -213,7 +213,7 @@ def test_searching_the_world(fake, monkeypatch):
     single, looks = answers["/get"], iter([(24, "D (C)"), (24, "ST (C)"), (24, "ST (C)"), (203, "D (C)"), (203, "D (C)")])
     level = {"ActualValue": 2, "MaxValue": 5, "Text": "Minimale Kenntnisse"}
     monkeypatch.setattr(ratings.scouting.time, "sleep", lambda _: None)
-    monkeypatch.setattr(ratings, "_own", lambda _: {
+    monkeypatch.setattr(ratings, "recent", lambda _: {
         "roles": [ROLE], "attribute_names": {}, "roles_without_attributes": [],
         "players": [{"id": 1, "name": "Now", "loaned_out": False, "roles": [ROLE | {"attributes": 50, "base": 60}]}]})
 

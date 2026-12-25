@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.8.2 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Nächster Gegner: Die Seite zeigt jetzt sofort, wen du gegen diesen Gegner aufstellen solltest und warum. Grundlage sind
+  der Scoutbericht (Stärken, Schwächen, erwarteter Stil und Formation), der Index je Rolle und die Fitness deiner Spieler. Daneben
+  steht die nächste Option für jeden Platz. Im Spiel wird nichts geändert.
+- Der Chat kennt denselben Vorschlag und nutzt ihn, wenn du nach der Aufstellung für das nächste Spiel fragst.
+
 ## 1.8.1 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
