@@ -54,7 +54,7 @@ def talents(bridge: Bridge) -> dict[str, Any]:
         "game_date": plan["game_date"], "matches": played, "players": players, "unreadable": plan["unreadable"],
         # Those the game doesn't keep in the squad: neither age nor attributes come with its list of loans.
         "other_loans": [one["name"] for one in lent if one["name"] not in names],
-        "guide": {"age": _YOUNG, "days": _SPAN, "enough_days": _ENOUGH_DAYS, "enough_matches": _ENOUGH_MATCHES, "little": round(_LITTLE * 100)}}
+        "guide": {"age": _YOUNG, "days": _SPAN, "enough_days": _ENOUGH_DAYS, "enough_matches": _ENOUGH_MATCHES, "little": round(_LITTLE * 100), "room": _ROOM}}
 
 
 def _playing(season: dict[str, Any] | None, played: int) -> dict[str, Any] | None:
@@ -100,7 +100,7 @@ def _steps(one: dict[str, Any], leaving: list[dict[str, Any]], played: int) -> l
         "second_team": spare and one["playing"] is None,
         # How many matches the other club had isn't known; the user's own are the nearest measure.
         "check_loan": fit and room and known and one["loan"] is not None and (one["loan"]["appearances"] or 0) < played * _LITTLE,
-        "train": room and one["trend"] in ("flat", "down") and not one["loaned_out"],
+        "train": room and one["trend"] in ("flat", "down") and not one["first_impression"] and not one["loaned_out"],
         "renew": room and any(why["reason"] == "contract" for why in leaving),
     }
     return [step for step in STEPS if steps[step]]

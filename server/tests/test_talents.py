@@ -60,6 +60,8 @@ def test_training_for_those_who_stand_still(look):
     people = [person(1), person(2, growth=0.2), person(3, injured=True), person(4, loaned_out=True)]
     found = look(*people, kept={number: (60, 0) for number in range(1, 5)}, minutes=dict.fromkeys(range(1, 5), 900))
     assert {one["id"]: one["steps"] for one in found["players"]} == {1: ["train"], 2: [], 3: ["recover"], 4: []}
+    # The arrows alone are no reason to change anything.
+    assert look(person(1), arrows={1: (0, 9)}, minutes={1: 900})["players"][0]["steps"] == []
 
 
 def test_loans(look):
