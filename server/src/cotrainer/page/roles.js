@@ -54,11 +54,13 @@ function roleFilter(roles, changed) {
     radios("group", ["all", ...Object.keys(GROUPS)].map((group) => [group, t(`roles.groups.${group}`)]), t("squad.position")), select);
 }
 
+const inShort = (value, currency) => `${value.toLocaleString(texts.locale, { notation: "compact", maximumFractionDigits: 2 })} ${currency}`;
+
 // Only players the transfer budget pays for, if need be with some money on top. null if the game gives no budget.
 function budgetFilter({ transfer_budget: budget, currency }, on, changed) {
   if (typeof budget !== "number") return null;
   const name = `extra-${Math.random()}`;
-  const money = (value) => `${value.toLocaleString(texts.locale, { notation: "compact", maximumFractionDigits: 2 })} ${currency}`;
+  const money = (value) => inShort(value, currency);
   const only = el("input", { type: "checkbox", ...(on ? { checked: "" } : {}), onchange: () => changed() });
   const total = el("output", {});
   const presets = EXTRAS.map((value) => el("input", { type: "radio", name, onchange: () => add(value) }));
@@ -79,7 +81,7 @@ function budgetFilter({ transfer_budget: budget, currency }, on, changed) {
     node: el("div", { class: "budget" }, el("label", { class: "check" }, only, t("roles.budget_only", { amount: money(budget) })),
       el("div", { class: "bar filter" }, el("span", {}, t("roles.extra")),
         el("div", { class: "switch", role: "group", "aria-label": t("roles.extra") }, EXTRAS.map((value, i) => el("label", {}, presets[i], el("span", {}, value ? money(value) : t("roles.extra_none"))))),
-        el("span", { class: "steps" }, less, amount, more), total)),
+        el("span", { class: "steps" }, less, amount, more), total, el("a", { href: "#recruitment/sales" }, t("roles.to_sales")))),
   };
 }
 

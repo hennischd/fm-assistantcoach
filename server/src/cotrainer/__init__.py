@@ -1,7 +1,7 @@
 """FM CoTrainer: the part outside the game. Knows nothing about macOS or Windows."""
 
 # The version of the whole co-trainer.
-__version__ = "1.16.0"
+__version__ = "1.17.0"
 # The version that last changed the plugin or reads.json, which is built into it. Plugin.cs names the same one. An update
 # that leaves both alone needs no new plugin, and the page doesn't ask for one.
 PLUGIN_VERSION = "1.6.0"
