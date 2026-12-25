@@ -8,7 +8,7 @@ import threading
 
 import pytest
 
-from cotrainer import assistants, chat, web
+from cotrainer import assistants, chat, server, web
 from cotrainer.bridge import Bridge
 
 FAKE = """
@@ -324,3 +324,9 @@ def test_finds_the_codex_of_the_chatgpt_app(tmp_path, monkeypatch):
     monkeypatch.setattr(assistants.Path, "home", lambda: tmp_path)
     monkeypatch.setattr(assistants.Path, "is_file", lambda path: path == program)
     assert assistants.Codex().program() == str(program)
+
+
+def test_the_ais_know_of_the_live_match():
+    """Codex shows its AI only the first line about the tools before it searches them, and it didn't find this one by itself."""
+    assert "fm_get_current_match" in assistants.PROMPT
+    assert "match being played" in server.INSTRUCTIONS.splitlines()[0]
