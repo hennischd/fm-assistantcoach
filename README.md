@@ -248,13 +248,18 @@ Am Ende steht dort `Installed … Restart the game to load it.`
 
 ### Co-Trainer starten
 
-1. Starte FM27 über Steam und lade deine Karriere.
-2. **Windows:** Doppelklicke auf dem Desktop auf „FM CoTrainer“. **Mac:** Öffne den Ordner `fm-assistantcoach` in deinem
-   Benutzerordner und doppelklicke auf `Co-Trainer.command`. Von Hand eingerichtet, liegt dort unter Windows `Co-Trainer.bat`.
-   Beim ersten Mal lädt uv noch einige Pakete.
-3. Die Seite öffnet sich im Browser unter <http://localhost:5128>. Lass das Fenster dahinter offen, solange du sie nutzt.
+**Mac, beim ersten Mal:** Öffne den Ordner `fm-assistantcoach` in deinem Benutzerordner und doppelklicke auf `Co-Trainer.command`. Das
+öffnet die Seite, lädt dafür noch einige Pakete und legt die App „FM CoTrainer“ im Ordner „Programme“ deines Benutzerordners an. Der
+Finder zeigt sie dir, am besten ziehst du sie gleich ins Dock.
 
-Die Seite ist nur auf deinem Rechner erreichbar.
+**Mac, danach:** Klicke auf „FM CoTrainer“ und lade im Spiel deine Karriere. Die App startet FM27 über Steam, wenn es noch nicht läuft, und
+öffnet die Seite. Ein weiterer Klick im Dock holt die Seite zurück. Beendest du die App, endet auch die Seite, das Spiel läuft weiter.
+Liegt der Co-Trainer auf einer externen Festplatte, fragt macOS beim ersten Start, ob die App darauf zugreifen darf.
+
+**Windows:** Starte FM27, lade deine Karriere und doppelklicke auf dem Desktop auf „FM CoTrainer“. Von Hand eingerichtet, doppelklickst du
+stattdessen im Ordner `fm-assistantcoach` auf `Co-Trainer.bat`. Lass das Fenster dahinter offen, solange du die Seite nutzt.
+
+Die Seite steht unter <http://localhost:5128> und ist nur auf deinem Rechner erreichbar.
 
 ### Fragen an die KI auf der Seite
 
@@ -271,7 +276,7 @@ Dieser Teil ist freiwillig, alles andere auf der Seite geht ohne KI. Eine der be
    - Codex auf dem Mac, im Terminal: `curl -fsSL https://chatgpt.com/codex/install.sh | sh`
    - Codex unter Windows: nach der [Anleitung von OpenAI](https://learn.chatgpt.com/docs/codex/cli), Reiter „Windows“. Den Chat mit
      Codex haben wir bisher nur auf dem Mac geprüft.
-2. Schließe das Fenster des Co-Trainers und starte ihn neu.
+2. Beende den Co-Trainer (auf dem Mac die App „FM CoTrainer“, sonst sein Fenster) und starte ihn neu.
 3. Wähle auf der Seite hinter dem Zahnrad unter „KI für den Chat“ deine KI. Bei der ersten Frage meldest du dich an, die Seite
    selbst sieht die Anmeldung nicht.
 
@@ -290,6 +295,7 @@ Spieldaten, die sie dafür liest, gehen an Anthropic oder OpenAI.
 | `Es fehlt noch das Programm uv` | Mac: uv installieren. Windows: auf `Installieren.bat` doppelklicken. |
 | Windows: `Installieren.bat` bricht ab | Noch einmal öffnen, Fertiges wird übersprungen. Hilft das nicht, melde es als [Issue](https://github.com/hennischd/fm-assistantcoach/issues) mit einem Bild des Fensters. |
 | Die Seite öffnet sich, zeigt aber keine Daten | Läuft das Spiel mit geladener Karriere? <http://localhost:5127/squad> muss den Kader als Text zeigen. Wenn nicht, steht der Grund oft am Ende von `LogOutput.log` im Ordner `BepInEx`. |
+| Mac: „FM CoTrainer“ meldet einen Fehler oder öffnet keine Seite | Der Grund steht in `~/Library/Logs/FM CoTrainer.log`. Ein Doppelklick auf `Co-Trainer.command` startet die Seite auch ohne die App. |
 | Mac: Steam meldet `OS Error 0` | Rosetta installieren, dann Steam neu starten: `softwareupdate --install-rosetta --agree-to-license` |
 | Mac: eine Datei „kann nicht geöffnet werden“ | Systemeinstellungen > Datenschutz & Sicherheit, dort „Dennoch öffnen“ wählen. |
 | Windows: BepInEx startet nicht mehr | Der Virenschutz kann `winhttp.dll` in Quarantäne verschoben haben. Im Verlauf nachsehen und die Datei wiederherstellen, wenn du sie von der offiziellen Seite hast. |
@@ -307,7 +313,8 @@ Welche Version bei dir läuft, steht unten auf der Seite. Nenn sie bitte, wenn d
 
 ### Entfernen
 
-- **Mac:** Startoption in Steam leeren und den Ordner `FM27-BepInEx` aus dem Spielordner löschen.
+- **Mac:** Startoption in Steam leeren, den Ordner `FM27-BepInEx` aus dem Spielordner löschen und „FM CoTrainer“ aus dem Ordner
+  „Programme“ in deinem Benutzerordner.
 - **Windows:** Im Spielordner `BepInEx`, `dotnet`, `winhttp.dll`, `doorstop_config.ini` und `.doorstop_version` löschen,
   dazu „FM CoTrainer“ auf dem Desktop.
 - **Beide:** `fm-assistantcoach` und `.fm-cotrainer` in deinem Benutzerordner löschen.

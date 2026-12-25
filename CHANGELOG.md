@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.21.0 (25.12.2026)
+
+Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
+
+- Mac: Es gibt jetzt eine App „FM CoTrainer“. Ein Klick startet FM27 über Steam und öffnet die Seite, ohne Terminalfenster. Beendest du
+  die App, endet auch die Seite, das Spiel läuft weiter. Zum Anlegen einmal wie bisher auf `Co-Trainer.command` doppelklicken.
+
 ## 1.20.0 (25.12.2026)
 
 Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
