@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.19.3 (25.12.2026)
+
+Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
+
+- Hat dein Co-Trainer im Spiel noch keine Ratschläge zur Taktik, bekommt der Chat keine Platzhalter wie „gegen team#1“ mehr.
+- Ratschläge zu Gegenspielern, die das Spiel doppelt liefert, soll der Chat nur einmal zählen.
+- Ratschläge, die du übernommen hast, verschwinden im Spiel offenbar aus der Liste. Der Chat soll eine kurze Liste deshalb nicht
+  mehr so verstehen, dass dein Co-Trainer im Spiel ihm zustimmt.
+
 ## 1.19.2 (25.12.2026)
 
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.

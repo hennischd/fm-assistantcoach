@@ -2,6 +2,7 @@
 
 The message "Ratschläge zur Taktik" has only an opening sentence in its text. The advice itself stands in the staff meeting."""
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -46,8 +47,8 @@ def _meeting(bridge: Bridge) -> dict[str, Any]:
         by = bridge.get("/get", [*query, ("base", f"{place}.{category}"), ("props", "SuggestionProvider.Name")])["values"]
         topics = f"{place}.{category}.StaffMeetingSplitTopicsList"
         found = {
-            "against": values.text(head.get("TacticalMeetingOppositionString")),
-            "competition": values.text(head.get("TacticalMeetingCompetitionString")),
+            "against": _filled(head.get("TacticalMeetingOppositionString")),
+            "competition": _filled(head.get("TacticalMeetingCompetitionString")),
             "by": by.get("SuggestionProvider.Name"),
             "advice": _topics(bridge, query, f"{topics}.StaffMeetingActionableSuggestions"),
             "observations": _topics(bridge, query, f"{topics}.StaffMeetingObservations"),
@@ -55,6 +56,11 @@ def _meeting(bridge: Bridge) -> dict[str, Any]:
         if found["advice"] or found["observations"]:
             break
     return found
+
+
+def _filled(text: str | None) -> str | None:
+    """While there is no meeting, the game leaves its gaps open: "gegen team#1"."""
+    return None if re.search(r"\w#\d", text or "") else values.text(text)
 
 
 def _topics(bridge: Bridge, query: list[tuple[str, Any]], place: str) -> list[dict[str, Any]]:
