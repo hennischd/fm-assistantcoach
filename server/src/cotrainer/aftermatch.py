@@ -18,6 +18,10 @@ _STRETCH, _SHORT = 20, 10
 _GAP = 12
 # Difference in xG per half hour from which one can speak of better or worse.
 _CLEAR = 0.25
+# Less than this in xG per half hour is next to nothing.
+_LITTLE = 0.15
+# Advice to go this way in these menus is there to concede less, not to create more.
+_HOLDING = {"mentality", "tempo", "pressing", "line_of_engagement", "defensive_line", "defensive_transition"}
 _SHOWN = ("xg", "shots", "shots_on_target", "possession", "pass_completion", "crosses", "crosses_completed", "headers_won_percent", "corners")
 
 _usual: dict[Any, dict[str, Any]] = {}
@@ -72,7 +76,11 @@ def deserved(goals_for: int, goals_against: int, xg: float | None, opponent_xg: 
     if xg is None or opponent_xg is None:
         return None
     lead, edge = goals_for - goals_against, xg - opponent_xg
-    if abs(edge) < 0.5:
+    # In a match with few chances a small edge can be a clear one: 1.0 to 0.5 is twice as much.
+    more, both = max(xg, opponent_xg), xg + opponent_xg
+    if abs(edge) < 0.5 and not (abs(edge) >= 0.3 and more >= 0.75 and more / both >= 0.62):
+        if abs(lead) >= 2:
+            return "closer_won" if lead > 0 else "closer_lost"
         return "even_won" if lead > 0 else "even_lost" if lead < 0 else "even_drawn"
     if edge > 0:
         return "earned" if lead > 0 else "unlucky"
@@ -88,7 +96,7 @@ def findings(goals_for: int, goals_against: int, ours: dict[str, Any], theirs: d
 
     xg, opponent_xg = ours["xg"], theirs["xg"]
     if xg is not None and opponent_xg is not None:
-        if abs(xg - opponent_xg) >= 0.5:
+        if deserved(0, 0, xg, opponent_xg) != "even_drawn":
             note(xg > opponent_xg, "chances_better" if xg > opponent_xg else "chances_worse", xg=xg, opponent_xg=opponent_xg)
         if abs(goals_for - xg) >= 1:
             note(goals_for > xg, "finishing_good" if goals_for > xg else "finishing_poor", goals=goals_for, xg=xg)
@@ -146,6 +154,9 @@ def judge(kept: dict[str, Any], result: dict[str, Any] | None = None) -> dict[st
     if result and last < 90:
         line.append({"minute": 90, "set": {}} | result)
     items = [_judged(line, kept, one | {"by": by}) for by in ("staff", "own") for one in _asked(kept, by)]
+    # Matches kept by older versions still hold suggestions of our own that came too late to help.
+    extra = last > 105
+    items = [one for one in items if one["by"] == "staff" or not suggestions.too_late(one["minute"], extra, "menu" in one["detail"])]
     return {"from": first, "until": last, "readings": len(readings), "items": sorted(items, key=lambda one: one["minute"])}
 
 
@@ -185,7 +196,15 @@ def _judged(line: list[dict[str, Any]], kept: dict[str, Any], asked: dict[str, A
         after = after if abs(line[after]["minute"] - minute) <= _GAP else None
     shown = {field: asked[field] for field in ("by", "minute", "text", "detail")} | {"followed": followed}
     effect = _effect(line, before, after) if followed is not None and after is not None else None
-    return shown | {"effect": effect, "verdict": _verdict(effect)}
+    aim = _aim(asked["menus"], line[max((i for i, one in enumerate(line) if one["minute"] <= minute), default=0)]["goals"])
+    return shown | {"aim": aim, "effect": effect, "verdict": _verdict(effect, aim)}
+
+
+def _aim(menus: dict[str, int], goals: list[int | None]) -> str:
+    """What the advice was meant to do. Holding back while not behind is there to concede less, as is dealing with crosses."""
+    behind = None not in goals and goals[0] < goals[1]
+    holding = [menu == "opposing_crosses" or (menu in _HOLDING and step < 0 and not behind) for menu, step in menus.items()]
+    return "concede_less" if holding and all(holding) else "balance"
 
 
 def _turned(line: list[dict[str, Any]], menus: dict[str, int], start: int, minute: int) -> int | None:
@@ -222,15 +241,22 @@ def _effect(line: list[dict[str, Any]], before: int, after: int) -> dict[str, An
         minutes = last["minute"] - first["minute"]
         xg, opponent_xg = (round(last[side]["xg"] - (first[side].get("xg") or 0), 2) for side in ("for", "against"))
         found[name] = {"from": first["minute"], "until": last["minute"], "xg": xg, "opponent_xg": opponent_xg,
-                       "per_half_hour": round((xg - opponent_xg) / minutes * 30, 2)}
+                       "per_half_hour": round((xg - opponent_xg) / minutes * 30, 2),
+                       "conceded_per_half_hour": round(opponent_xg / minutes * 30, 2)}
     return found
 
 
-def _verdict(effect: dict[str, Any] | None) -> str:
+def _verdict(effect: dict[str, Any] | None, aim: str) -> str:
     if effect is None:
         return "unknown"
-    change = effect["after"]["per_half_hour"] - effect["before"]["per_half_hour"]
-    return "better" if change >= _CLEAR else "worse" if change <= -_CLEAR else "same"
+    before, after = effect["before"], effect["after"]
+    if aim == "concede_less":
+        change = before["conceded_per_half_hour"] - after["conceded_per_half_hour"]
+    else:
+        change = after["per_half_hour"] - before["per_half_hour"]
+    if abs(change) >= _CLEAR:
+        return "better" if change > 0 else "worse"
+    return "held" if aim == "concede_less" and after["conceded_per_half_hour"] < _LITTLE else "same"
 
 
 def tally(kept: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -245,5 +271,5 @@ def tally(kept: dict[str, dict[str, Any]]) -> dict[str, Any]:
         known = [item for item in items if item["verdict"] != "unknown"]
         judged += bool(known)
         for item in known:
-            count[item["by"]]["followed" if item["followed"] else "ignored"][item["verdict"]] += 1
+            count[item["by"]]["followed" if item["followed"] else "ignored"]["same" if item["verdict"] == "held" else item["verdict"]] += 1
     return {"matches": judged, **count}

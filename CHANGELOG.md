@@ -3,6 +3,19 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.20.0 (25.12.2026)
+
+Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
+
+- „Laufendes Spiel“ und „Nach dem Abpfiff“ haben jetzt ein eigenes Menü: Live. Alte Lesezeichen funktionieren weiter.
+- Live > Nach dem Abpfiff: Ob das Ergebnis verdient war, richtet sich jetzt auch danach, wie viel mehr Chancen ein Team hatte.
+  1,04 zu 0,56 xG gilt nicht mehr als ausgeglichen.
+- Ratschläge, die Sicherheit bringen sollen, etwa weniger Tempo bei Führung, misst die Seite nur noch an den Chancen des Gegners.
+- Ratschläge deines Trainerteams zu Fernschüssen wie „Schießen bei freier Bahn“ kann die Seite jetzt zuordnen. Das gilt für
+  Spiele, die mit dieser Version mitgelesen werden.
+- Live > Laufendes Spiel: Ab der 85. Minute schlägt der Co-Trainer keine Wechsel mehr vor und ab der 90. keine Anweisungen. In
+  der Verlängerung gilt das 30 Minuten später. In der Analyse zählen so späte Vorschläge nicht mehr mit.
+
 ## 1.19.3 (25.12.2026)
 
 Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.

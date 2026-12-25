@@ -333,8 +333,8 @@ Für den Verlauf der Attribute merkt sich der Co-Trainer die Werte deines Kaders
 deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`). Dort liegt auch dein Gespräch mit jeder KI, bis
 du ein neues beginnst. Claude Code und Codex bewahren ihre Gespräche zusätzlich in ihren eigenen Ordnern auf.
 
-Im selben Ordner merkt er sich den Verlauf deiner Spiele, wenn du währenddessen „Laufendes Spiel“ offen hast: Zwischenstände, deine
-Anweisungen, Ratschläge und Wechsel der letzten 80 Spiele. Daraus prüft „Nach dem Abpfiff“ die Ratschläge, denn nach dem Spiel gibt
+Im selben Ordner merkt er sich den Verlauf deiner Spiele, wenn du währenddessen „Live > Laufendes Spiel“ offen hast: Zwischenstände, deine
+Anweisungen, Ratschläge und Wechsel der letzten 80 Spiele. Daraus prüft „Live > Nach dem Abpfiff“ die Ratschläge, denn nach dem Spiel gibt
 FM27 sie über unsere Abfragen nicht mehr her. Die Datei beginnt mit `matches-`, du kannst sie jederzeit löschen.
 
 ## Nur geprüfte Lesezugriffe

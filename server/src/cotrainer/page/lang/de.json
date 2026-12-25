@@ -7,6 +7,7 @@
     "portal": "Portal",
     "squad": "Mannschaft",
     "tactics": "Taktiken",
+    "matchday": "Live",
     "recruitment": "Kaderplanung",
     "training": "Training",
     "club": "Verein",
@@ -380,6 +381,7 @@
       "ready": "Nach meinen Faustregeln gibt es gerade keinen Grund, etwas zu ändern.",
       "early": "Dafür ist es noch zu früh, die Werte sagen noch nichts aus.",
       "over": "Das Spiel ist vorbei.",
+      "late": "Für neue Vorschläge ist es jetzt zu spät. Bis zum Abpfiff würden sie kaum noch wirken.",
       "unknown": "Ohne Spielminute kann ich nichts vorschlagen."
     },
     "no_changes_left": "Du hast schon fünfmal gewechselt. Mehr ist in den meisten Wettbewerben nicht erlaubt, deshalb schlage ich keine Wechsel mehr vor.",
@@ -453,6 +455,12 @@
         "stop": "Flanken verhindern",
         "balanced": "Ausgewogen",
         "invite": "Flanken zulassen"
+      },
+      "long_shots": {
+        "name": "Fernschüsse",
+        "less": "Weniger",
+        "balanced": "Ausgewogen",
+        "more": "Mehr"
       }
     },
     "again": "Neu einlesen",
@@ -1846,13 +1854,15 @@
     "none": "In dieser Saison hast du noch kein Spiel gespielt.",
     "pick": "Spiel",
     "deserved": {
-      "earned": "Der Sieg war verdient: Ihr hattet die klar besseren Chancen.",
-      "unlucky": "Gemessen an den Chancen war mehr drin: Ihr hattet die klar besseren, habt aber nicht gewonnen.",
-      "earned_loss": "Die Niederlage geht nach den Chancen in Ordnung: Der Gegner hatte die klar besseren.",
-      "lucky": "Das Ergebnis ist besser als die Leistung: Der Gegner hatte die klar besseren Chancen.",
+      "earned": "Der Sieg war verdient: Ihr hattet die besseren Chancen.",
+      "unlucky": "Gemessen an den Chancen war mehr drin: Ihr hattet die besseren, habt aber nicht gewonnen.",
+      "earned_loss": "Die Niederlage geht nach den Chancen in Ordnung: Der Gegner hatte die besseren.",
+      "lucky": "Das Ergebnis ist besser als die Leistung: Der Gegner hatte die besseren Chancen.",
       "even_won": "Nach den Chancen war es ausgeglichen. Der Sieg hing an Kleinigkeiten.",
       "even_lost": "Nach den Chancen war es ausgeglichen. Die Niederlage hing an Kleinigkeiten.",
-      "even_drawn": "Nach den Chancen war es ausgeglichen, das Unentschieden passt dazu."
+      "even_drawn": "Nach den Chancen war es ausgeglichen, das Unentschieden passt dazu.",
+      "closer_won": "Nach den Chancen war es enger, als das Ergebnis aussieht.",
+      "closer_lost": "Nach den Chancen war es enger, als das Ergebnis aussieht."
     },
     "best_player": "Spieler des Spiels: {name} ({rating}).",
     "worked": "Was funktioniert hat",
@@ -1903,15 +1913,31 @@
     "span": "{xg} : {opponent_xg} ({from}.–{until}.)",
     "swap": "{on} für {off}",
     "verdicts": {
-      "followed": {
-        "better": "Danach lief es besser. Das spricht für den Rat.",
-        "worse": "Danach lief es schlechter. Das spricht gegen den Rat.",
-        "same": "Kein klarer Unterschied."
+      "balance": {
+        "followed": {
+          "better": "Danach lief es besser. Das spricht für den Rat.",
+          "worse": "Danach lief es schlechter. Das spricht gegen den Rat.",
+          "same": "Kein klarer Unterschied."
+        },
+        "ignored": {
+          "better": "Es lief auch ohne den Rat besser.",
+          "worse": "Danach lief es schlechter. Vielleicht hätte der Rat geholfen.",
+          "same": "Kein klarer Unterschied."
+        }
       },
-      "ignored": {
-        "better": "Es lief auch ohne den Rat besser.",
-        "worse": "Danach lief es schlechter. Vielleicht hätte der Rat geholfen.",
-        "same": "Kein klarer Unterschied."
+      "concede_less": {
+        "followed": {
+          "better": "Danach habt ihr weniger zugelassen. Das spricht für den Rat.",
+          "worse": "Danach habt ihr mehr zugelassen. Das spricht gegen den Rat.",
+          "same": "Kein klarer Unterschied bei den Chancen des Gegners.",
+          "held": "Ihr habt danach kaum etwas zugelassen, davor aber auch nicht."
+        },
+        "ignored": {
+          "better": "Auch ohne den Rat habt ihr danach weniger zugelassen.",
+          "worse": "Danach habt ihr mehr zugelassen. Vielleicht hätte der Rat geholfen.",
+          "same": "Kein klarer Unterschied bei den Chancen des Gegners.",
+          "held": "Auch ohne den Rat habt ihr kaum etwas zugelassen."
+        }
       },
       "unknown": "Lässt sich nicht beurteilen."
     },
@@ -1926,7 +1952,7 @@
     "better": "Danach besser",
     "same": "Etwa gleich",
     "worse": "Danach schlechter",
-    "advice_basis": "Verglichen wird der xG-Unterschied in den bis zu 20 Minuten davor und danach. Das ist ein Hinweis, kein Beweis: Es wurde nur ein Weg gespielt, und nach einer schwachen Phase wird es oft von selbst besser. Umstellungen erkenne ich nur, wenn das Spiel sie in deiner Taktik zeigt.",
+    "advice_basis": "Verglichen wird der xG-Unterschied in den bis zu 20 Minuten davor und danach. Ging es darum, sicher zu stehen, zählen nur die Chancen des Gegners. Das ist ein Hinweis, kein Beweis: Es wurde nur ein Weg gespielt, und nach einer schwachen Phase wird es oft von selbst besser. Umstellungen erkenne ich nur, wenn das Spiel sie in deiner Taktik zeigt.",
     "numbers": "Werte im Vergleich",
     "usual": "{name}, sonst",
     "usual_basis": {

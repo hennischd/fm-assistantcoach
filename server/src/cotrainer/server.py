@@ -80,7 +80,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         deserved holds the result against the chances. usual_for and usual_against are averages of up to eight earlier competitive
         matches, null with fewer than three. advice is null if the match wasn't followed in the live view. Its items are the
         staff's advice and our own suggestions (by "own"): followed is null if it can't be told; verdict compares the xG
-        difference per half hour before and after, "unknown" if too little was read. tally counts these over all kept matches.
+        difference per half hour before and after, "unknown" if too little was read. With aim "concede_less" (holding a result,
+        dealing with crosses) only the opponent's xG counts, and "held" means they created next to nothing before and after. tally counts these over all kept matches.
         A verdict is no proof: only one way was played, and a team often recovers after a bad spell anyway. Say so."""
         return aftermatch.analyse(bridge, match_index)
 

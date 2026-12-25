@@ -7,6 +7,7 @@
     "portal": "Portal",
     "squad": "Squad",
     "tactics": "Tactics",
+    "matchday": "Live",
     "recruitment": "Recruitment",
     "training": "Training",
     "club": "Club",
@@ -380,6 +381,7 @@
       "ready": "By my rules of thumb there is no reason to change anything right now.",
       "early": "It is too early for that, the numbers say nothing yet.",
       "over": "The match is over.",
+      "late": "It is too late for new suggestions. They would hardly have an effect before the final whistle.",
       "unknown": "Without the minute I can't suggest anything."
     },
     "no_changes_left": "You have made five substitutions. Most competitions allow no more, so I don't suggest any.",
@@ -453,6 +455,12 @@
         "stop": "Stop Crosses",
         "balanced": "Balanced",
         "invite": "Invite Crosses"
+      },
+      "long_shots": {
+        "name": "Shots from Distance",
+        "less": "Reduced",
+        "balanced": "Balanced",
+        "more": "Encouraged"
       }
     },
     "again": "Read again",
@@ -1846,13 +1854,15 @@
     "none": "You haven't played a match this season yet.",
     "pick": "Match",
     "deserved": {
-      "earned": "A deserved win: you had clearly the better chances.",
-      "unlucky": "By the chances there was more in it: you had clearly the better ones but didn't win.",
-      "earned_loss": "By the chances the defeat was fair: the opponent had clearly the better ones.",
-      "lucky": "The result is better than the performance: the opponent had clearly the better chances.",
+      "earned": "A deserved win: you had the better chances.",
+      "unlucky": "By the chances there was more in it: you had the better ones but didn't win.",
+      "earned_loss": "By the chances the defeat was fair: the opponent had the better ones.",
+      "lucky": "The result is better than the performance: the opponent had the better chances.",
       "even_won": "By the chances it was even. The win came down to details.",
       "even_lost": "By the chances it was even. The defeat came down to details.",
-      "even_drawn": "By the chances it was even, and the draw fits that."
+      "even_drawn": "By the chances it was even, and the draw fits that.",
+      "closer_won": "By the chances it was closer than the result looks.",
+      "closer_lost": "By the chances it was closer than the result looks."
     },
     "best_player": "Player of the match: {name} ({rating}).",
     "worked": "What worked",
@@ -1903,15 +1913,31 @@
     "span": "{xg} : {opponent_xg} ({from}–{until})",
     "swap": "{on} for {off}",
     "verdicts": {
-      "followed": {
-        "better": "It went better afterwards. That speaks for the advice.",
-        "worse": "It went worse afterwards. That speaks against the advice.",
-        "same": "No clear difference."
+      "balance": {
+        "followed": {
+          "better": "It went better afterwards. That speaks for the advice.",
+          "worse": "It went worse afterwards. That speaks against the advice.",
+          "same": "No clear difference."
+        },
+        "ignored": {
+          "better": "It went better without the advice, too.",
+          "worse": "It went worse afterwards. The advice might have helped.",
+          "same": "No clear difference."
+        }
       },
-      "ignored": {
-        "better": "It went better without the advice, too.",
-        "worse": "It went worse afterwards. The advice might have helped.",
-        "same": "No clear difference."
+      "concede_less": {
+        "followed": {
+          "better": "You conceded less afterwards. That speaks for the advice.",
+          "worse": "You conceded more afterwards. That speaks against the advice.",
+          "same": "No clear difference in the opponent's chances.",
+          "held": "You conceded next to nothing afterwards, but nor had you before."
+        },
+        "ignored": {
+          "better": "You conceded less afterwards without the advice, too.",
+          "worse": "You conceded more afterwards. The advice might have helped.",
+          "same": "No clear difference in the opponent's chances.",
+          "held": "You conceded next to nothing without the advice, too."
+        }
       },
       "unknown": "Can't be judged."
     },
@@ -1926,7 +1952,7 @@
     "better": "Better afterwards",
     "same": "About the same",
     "worse": "Worse afterwards",
-    "advice_basis": "This compares the xG difference in up to 20 minutes before and after. It is a hint, not proof: only one way was played, and after a bad spell things often improve by themselves. I only notice changes if the game shows them in your tactic.",
+    "advice_basis": "This compares the xG difference in up to 20 minutes before and after. Where the point was to stay safe, only the opponent's chances count. It is a hint, not proof: only one way was played, and after a bad spell things often improve by themselves. I only notice changes if the game shows them in your tactic.",
     "numbers": "Numbers compared",
     "usual": "{name}, usually",
     "usual_basis": {

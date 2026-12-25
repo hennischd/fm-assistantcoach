@@ -27,6 +27,7 @@ MENUS: dict[str, list[tuple[str, tuple[str, ...] | None]]] = {
                  ("more", ("PressingIntensityHigher",)), ("much_more", ("PressingIntensityMuchHigher",))],
     "defensive_transition": [("regroup", ("DefenceTransitionRegroup",)), ("standard", None), ("counterpress", ("DefenceTransitionCounterpress",))],
     "opposing_crosses": [("stop", ("CrossStop",)), ("balanced", None), ("invite", ("CrossInvite",))],
+    "long_shots": [("less", ("ShotsFromDistanceStayPatient",)), ("balanced", None), ("more", ("ShotsFromDistanceShootOnSight",))],
 }
 _READABLE = [menu for menu in MENUS if menu in tactics.INSTRUCTIONS]
 _WITHOUT_BALL = {"line_of_engagement", "defensive_line", "pressing", "defensive_transition", "opposing_crosses"}
@@ -38,6 +39,8 @@ _TIRED, _EXHAUSTED = 70, 60
 _WEAK, _STRONG = 6.4, 7.5
 # Who comes on has to be clearly fresher.
 _FRESHER = 10
+# From here on somebody new hardly gets to help, and a changed instruction hardly shows.
+_LATE_CHANGE, _LATE_INSTRUCTION = 85, 90
 # Most competitions allow five. The game's own limit isn't read.
 _CHANGES = 5
 _SHOWN = 3
@@ -49,9 +52,12 @@ _ABOUT = {
     "line_of_engagement": r"\b(pressing-?linie|line of engagement)", "defensive_line": r"\b(defensivlinie|abwehrlinie|abwehrkette|defensive line)",
     "mentality": r"\b(mentalität|mentality)",
     "opposing_crosses": r"\b(gegnerische\w* flanken|flanken\w* (des gegners|zu\w*lassen|verhindern|unterbinden)|(stop|invite) crosses)",
+    "long_shots": r"\b(schießen bei freier bahn|fernschüsse|shoot on sight|shots from distance|long shots)",
 }
-_MORE = r"\b(höher|erhöh|schneller|mehr\b|häufiger|stärker|intensiver|offensiver|breiter|direkter|zu\w*lassen|higher|increas|rais|faster|quicker|more\b|wider|push|invite)"
+_MORE = r"\b(höher|erhöh|schneller|mehr\b|häufiger|stärker|intensiver|offensiver|breiter|direkter|zu\w*lassen|bei freier bahn|on sight|higher|increas|rais|faster|quicker|more\b|wider|push|invite)"
 _LESS = r"\b(niedriger|tiefer|verringer|reduzier|senk|langsamer|weniger|seltener|defensiver|vorsichtiger|enger|kürzer|verhinder|unterbind|lower|reduc|decreas|slower|less\b|deeper|narrower|shorter|drop|stop)"
+# "Entferne Teamanweisung: …" names what is set now, so the advice goes the other way.
+_REMOVE = r"\b(entfern|remove)"
 _OPPOSITION = r"gegneranweisung|opposition instruction"
 _CHANGE = r"wechsel|\b(bring|ersetz|substitut|replac|take off|swap)"
 # Advice from long ago was given for another state of the match.
@@ -109,11 +115,21 @@ def suggest(
     result: dict[str, Any] = {"state": "ready", "changes_made": used, "substitutions": [], "instructions": []}
     if minute is None or "Full" in (now["period"] or ""):
         return result | {"state": "over" if minute is not None else "unknown"}
-    result["substitutions"] = _substitutions(now, minute, people, min(_SHOWN, _CHANGES - used), planned or {})
-    result["instructions"] = _changes(now, minute, options, mentality)
+    extra = "extra" in (now["period"] or "").lower()
+    if not too_late(minute, extra):
+        result["substitutions"] = _substitutions(now, minute, people, min(_SHOWN, _CHANGES - used), planned or {})
+    if not too_late(minute, extra, instruction=True):
+        result["instructions"] = _changes(now, minute, options, mentality)
     if minute < _EARLY and not result["substitutions"] and not result["instructions"]:
         result["state"] = "early"
+    elif too_late(minute, extra) and not result["instructions"]:
+        result["state"] = "late"
     return result
+
+
+def too_late(minute: int, extra: bool = False, instruction: bool = False) -> bool:
+    """Whether a change can't pay off any more. Extra time ends 30 minutes later."""
+    return minute >= (_LATE_INSTRUCTION if instruction else _LATE_CHANGE) + (30 if extra else 0)
 
 
 def minute_of(time: str | None) -> int | None:
@@ -245,7 +261,8 @@ def menus_in(text: str) -> dict[str, int]:
     if re.search(_OPPOSITION, text, re.IGNORECASE):
         return {}
     more, less = (re.search(words, text, re.IGNORECASE) is not None for words in (_MORE, _LESS))
-    return {menu: more - less for menu, words in _ABOUT.items() if re.search(words, text, re.IGNORECASE)}
+    way = (more - less) * (-1 if re.search(_REMOVE, text, re.IGNORECASE) else 1)
+    return {menu: way for menu, words in _ABOUT.items() if re.search(words, text, re.IGNORECASE)}
 
 
 def _staff_on_menus(now: dict[str, Any], minute: int, changes: list[dict[str, Any]]) -> dict[str, Any] | None:
