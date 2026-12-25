@@ -15,8 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from . import (
-    TESTED_GAME, __version__, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, opponent, patches, planning, player, profile,
-    ratings, schedule, scouting, staff, styles, tactics, training, workload,
+    TESTED_GAME, __version__, aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, opponent, patches, planning,
+    player, profile, ratings, schedule, scouting, staff, styles, tactics, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
 from .bridge import Bridge, BridgeError
@@ -139,6 +139,9 @@ class _Handler(BaseHTTPRequestHandler):
         if url.path == "/api/rival":
             team = urllib.parse.parse_qs(url.query).get("team", [""])[0]
             return self._read(lambda bridge: league.rival_squad(bridge, team))
+        if url.path == "/api/analysis":
+            index = urllib.parse.parse_qs(url.query).get("match", [""])[0]
+            return self._read(lambda bridge: aftermatch.analyse(bridge, int(index) if index.isdecimal() else None))
         if url.path == "/api/new-coach":
             return self._new_coach(urllib.parse.parse_qs(url.query))
         if url.path == "/api/chat":

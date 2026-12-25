@@ -52,8 +52,8 @@ def match(bridge: Bridge, index: int) -> dict[str, Any]:
     ours = summary["venue"] == "home"
     lineup = _lineup(bridge, index)
     return summary | {
-        "team_stats": _stats(bridge, index, ours),
-        "opponent_stats": _stats(bridge, index, not ours),
+        "team_stats": stats(bridge, index, ours),
+        "opponent_stats": stats(bridge, index, not ours),
         "players": _players(bridge, index, ours, lineup),
         "opponent_players": _players(bridge, index, not ours, {}),
         **_findings(bridge, index),
@@ -101,22 +101,22 @@ def compare(
 def _summary(group: list[dict[str, Any]]) -> dict[str, Any]:
     margins = [one["goals_for"] - one["goals_against"] for one in group]
     wins, draws = sum(margin > 0 for margin in margins), margins.count(0)
-    per_match: dict[str, Any] = {"points": _mean([3 if margin > 0 else int(margin == 0) for margin in margins])}
+    per_match: dict[str, Any] = {"points": mean([3 if margin > 0 else int(margin == 0) for margin in margins])}
     for side in ("for", "against"):
         for field in _SIDED:
-            per_match[f"{field}_{side}"] = _mean([one[f"{field}_{side}"] for one in group])
+            per_match[f"{field}_{side}"] = mean([one[f"{field}_{side}"] for one in group])
         rated = [one for one in group if one[f"xg_{side}"] is not None and one[f"shots_{side}"] is not None]
         shots, xg = (sum(one[f"{field}_{side}"] for one in rated) for field in ("shots", "xg"))
         per_match[f"xg_per_shot_{side}"] = round(xg / shots, 3) if shots else None
         # Above 0: more goals than the chances were worth.
-        per_match[f"goals_minus_xg_{side}"] = _mean([one[f"goals_{side}"] - one[f"xg_{side}"] for one in rated])
+        per_match[f"goals_minus_xg_{side}"] = mean([one[f"goals_{side}"] - one[f"xg_{side}"] for one in rated])
     return {
         "matches": [{field: one[field] for field in ("match_index", "date", "opponent", "competition")} for one in group],
         "count": len(group), "wins": wins, "draws": draws, "losses": len(group) - wins - draws, "per_match": per_match,
     }
 
 
-def _mean(numbers: list[Any]) -> float | None:
+def mean(numbers: list[Any]) -> float | None:
     known = [number for number in numbers if number is not None]
     return round(sum(known) / len(known), 2) if known else None
 
@@ -151,7 +151,7 @@ def _on_match(index: int, home: bool | None = None) -> list[tuple[str, Any]]:
     return [("root", "Human"), ("contexts", True), *_WINDOW, *side]
 
 
-def _stats(bridge: Bridge, index: int, home: bool) -> dict[str, Any]:
+def stats(bridge: Bridge, index: int, home: bool) -> dict[str, Any]:
     answer = bridge.get("/get", [*_on_match(index, home), ("base", f"{_LIST}[{index}]"), ("props", "Stats")])
     stats = {name: number(value) for name, value in (answer["values"].get("Stats") or {}).items()}
     stats.pop("AverageRating", None)  # the same as AverageRatingFloat, times 100

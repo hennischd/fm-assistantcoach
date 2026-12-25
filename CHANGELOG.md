@@ -3,6 +3,19 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.8.5 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Nach dem Abpfiff: Neu ist eine Analyse zu jedem Spiel der Saison: Was hat funktioniert, was nicht, passt das Ergebnis
+  zu den Chancen, und wie liegen die Werte gegenüber deinem Schnitt?
+- Dort steht auch, wie es nach jedem Rat weiterging, bei den Ratschlägen deines Trainerteams und bei denen des Co-Trainers. Dafür
+  muss während des Spiels „Laufendes Spiel“ offen sein und sich automatisch aktualisieren. Ein Spiel beweist wenig, deshalb zählt
+  die Seite über alle mitgelesenen Spiele mit.
+- Der Co-Trainer speichert dafür den Verlauf deiner Spiele in einer kleinen Datei auf deinem Rechner. Mehr dazu in der
+  [README](README.md#was-gespeichert-wird).
+- Chat: Codex und Claude können die Analyse ebenfalls lesen.
+
 ## 1.8.4 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.

@@ -5,8 +5,8 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, patches, planning, player, profile, ratings, schedule,
-    scouting, staff, styles, tactics, training, workload)
+    aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, patches, planning, player, profile,
+    ratings, schedule, scouting, staff, styles, tactics, training, workload)
 from .bridge import Bridge
 
 # An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
@@ -71,6 +71,18 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         the user's starters, position and role in both phases (started is false for substitutes). For about the last five matches also
         the analysts' key findings and the player of the match. match_index comes from fm_get_matches."""
         return matches.match(bridge, match_index)
+
+    @server.tool()
+    def fm_analyse_match(match_index: int | None = None) -> dict[str, Any]:
+        """What worked in a played match, what didn't, and how it went after each advice, by the co-trainer's rules of thumb.
+        Without match_index the latest match.
+
+        deserved holds the result against the chances. usual_for and usual_against are averages of up to eight earlier competitive
+        matches, null with fewer than three. advice is null if the match wasn't followed in the live view. Its items are the
+        staff's advice and our own suggestions (by "own"): followed is null if it can't be told; verdict compares the xG
+        difference per half hour before and after, "unknown" if too little was read. tally counts these over all kept matches.
+        A verdict is no proof: only one way was played, and a team often recovers after a bad spell anyway. Say so."""
+        return aftermatch.analyse(bridge, match_index)
 
     @server.tool()
     def fm_get_current_match() -> dict[str, Any]:

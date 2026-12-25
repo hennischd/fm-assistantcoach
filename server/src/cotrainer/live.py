@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from . import matches, suggestions, values
+from . import course, matches, suggestions, values
 from .bridge import Bridge, BridgeError
 from .tactics import SLOT_PLAYER
 
@@ -40,7 +40,8 @@ def current(bridge: Bridge) -> dict[str, Any]:
     head = _head(bridge)
     if head is None:
         return {"running": False}
-    own = bridge.get("/get", [("root", "Human"), ("props", "Team.UniqueId")])["values"].get("Team.UniqueId")
+    user = bridge.get("/get", [("root", "Human"), ("props", "Team.UniqueId,Name,Club.Name")])["values"]
+    own = user.get("Team.UniqueId")
     sides = {head.get("HomeTeam.UniqueId"): "home", head.get("AwayTeam.UniqueId"): "away"}
     if own not in sides:
         raise BridgeError("The match that is open isn't one of the user's team.")
@@ -70,7 +71,10 @@ def current(bridge: Bridge) -> dict[str, Any]:
                       for number in numbers if number not in on_pitch and number not in bench],
         "opponent_players": [{"id": number, "name": _name(raw)} | _fitness(raw) for number, raw in fitness.items() if number not in ours],
     }
-    return now | {"suggestions": suggestions.read(bridge, now)}
+    now |= {"suggestions": suggestions.read(bridge, now)}
+    # The game forgets the advice and the course of a match once it is left, so what was read is kept for the analysis.
+    course.keep({"manager": user.get("Name"), "club": user.get("Club.Name")}, now)
+    return now
 
 
 def _head(bridge: Bridge) -> dict[str, Any] | None:
@@ -94,6 +98,11 @@ def _side(home: bool) -> tuple[str, str]:
 
 def _stats(bridge: Bridge, home: bool) -> dict[str, Any]:
     raw = bridge.get("/get", [*_MATCH, _side(home), ("props", "Stats")])["values"].get("Stats") or {}
+    return team_numbers(raw)
+
+
+def team_numbers(raw: dict[str, Any]) -> dict[str, Any]:
+    """The game's statistics of a team, during a match or after it, by our names."""
     return {field: matches.number(raw.get(path)) for field, path in _TEAM.items()}
 
 
