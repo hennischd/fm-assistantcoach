@@ -12,7 +12,35 @@ Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
 
 ## 1.18.0 (25.12.2026)
 
+## 1.19.1 (25.12.2026)
+
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Mannschaft > Talente: Der Radar rät nicht mehr zur Leihe, wenn ein Talent der nächste Ersatz auf einer Position ist, die schon
+  heute zu dünn besetzt ist. Wer erst in den nächsten zwei Jahren nachrücken kann, darf bis dahin verliehen werden; das steht jetzt dabei.
+- Kaderplanung > Verkauf: Unter „Was dafür spricht“ steht jetzt auch, ob ein Spieler im Spiel auf der Transferliste steht und warum
+  du ihn entbehren kannst. Entsteht die Lücke auf einer anderen Position, steht dort, wer dafür wechseln müsste.
+
+## 1.19.0 (25.12.2026)
+
+Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
+
+- Fragst du im Chat nach einem Plan für den nächsten Gegner, liest er jetzt auch die Ratschläge deines Co-Trainers im Spiel mit. Er
+  sagt, wo er zustimmt, wo er etwas anderes rät und warum, zum Beispiel bei „Flanken zulassen“ oder „Flanken verhindern“.
+- Das gilt auch für die Gegneranweisungen: Der Chat kennt die Ratschläge zu einzelnen Gegenspielern und was du davon eingestellt hast.
+- Der Chat kennt jetzt alle 27 Menüs der Teamanweisungen. Neu dabei sind zum Beispiel Pass-Aufnahme, Abstöße, Tackling und
+  Gegnerische Flanken. Bisher musstest du dort selbst nachsehen.
+
+## 1.18.1 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Weltweite Suche während eines Spiels: Die Seite sagt jetzt verständlich, dass sie erst nach dem Abpfiff geht und dein Filter
+  in FM unverändert ist. Bisher stand dort eine englische Fehlermeldung, und der Filter sei vielleicht verloren.
+
+## 1.18.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
 
 - Verein > Saisonrückblick: Die neue Seite macht aus deiner Saison ein Bild zum Speichern, Kopieren und Teilen, zum Beispiel auf
   Discord: Tabelle, Bilanz, Punkte Spiel für Spiel, die besten Spieler nach Toren, Vorlagen und Noten und wer sich am stärksten
@@ -22,7 +50,7 @@ Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
 
 ## 1.17.0 (25.12.2026)
 
-Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
 
 - Kaderplanung > Verkauf: Die neue Seite zeigt, wer Geld bringen könnte, ohne dass deine beste Elf schwächer wird, jeweils mit
   Marktwert, Gehalt, Vertragsende, wer den Platz übernimmt und was dafür und dagegen spricht. Darunter steht, wen du besser
@@ -33,7 +61,7 @@ Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
 
 ## 1.16.0 (25.12.2026)
 
-Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
 
 - Taktik > Rotation: Die neue Seite plant die nächsten drei bis vier Spiele: wer spielt, wer pausiert und wer früh ausgewechselt
   werden sollte, jeweils mit Begründung. Sie rechnet die erwarteten Minuten von Spiel zu Spiel weiter und berücksichtigt den Abstand
@@ -44,7 +72,7 @@ Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
 
 ## 1.15.0 (25.12.2026)
 
-Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
 
 - Mannschaft > Talente: Der neue Talente-Radar zeigt für alle bis 23 Jahre, wer sich gut entwickelt, wer stagniert und wer
   Spielzeit oder eine Leihe braucht, jeweils mit Begründung und nächstem Schritt. Der Trend kommt aus den Attributen, die der
@@ -54,7 +82,7 @@ Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
 
 ## 1.14.0 (25.12.2026)
 
-Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
 
 - Kaderplanung: Unter der heutigen Besetzung stehen jetzt „Deine nächsten zwei Jahre“: für jede Position deiner Taktik, wie viele
   Spieler in einem und in zwei Jahren noch da sind, wer durch Vertrag, Leihe oder Alter wegfällt, wer aus dem Verein nachrücken
@@ -66,7 +94,7 @@ Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
 
 ## 1.13.0 (25.12.2026)
 
-Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
 
 - Portal: Ganz oben steht jetzt „Heute wichtig“ mit höchstens fünf Themen, das dringendste zuerst: Ausfälle in deiner Startelf,
   Angebote für Spieler, müde oder überlastete Spieler, schlechte Moral, auslaufende Verträge und ein Trainingsplan, der nach
@@ -77,7 +105,7 @@ Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
 
 ## 1.12.0 (25.12.2026)
 
-Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
 
 - Taktiken > Nächster Gegner: Unter der vorgeschlagenen Aufstellung steht jetzt ein Wechselplan: wer etwa um die 60. und um die
   75. Minute kommen sollte, für wen und warum. Es zählen Kondition, Minuten der letzten 14 Tage, Risikofaktor, Spielpraxis,
@@ -89,7 +117,7 @@ Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
 
 ## 1.11.0 (25.12.2026)
 
-Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
 
 - Taktiken > Nach dem Abpfiff: Neu ist eine Analyse zu jedem Spiel der Saison: Was hat funktioniert, was nicht, passt das Ergebnis
   zu den Chancen, und wie liegen die Werte gegenüber deinem Schnitt?
