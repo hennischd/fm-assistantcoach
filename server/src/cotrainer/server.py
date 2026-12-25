@@ -5,11 +5,12 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, live, matches, menus, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
-    styles, tactics, training, workload)
+    club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, patches, planning, player, profile, ratings, schedule,
+    scouting, staff, styles, tactics, training, workload)
 from .bridge import Bridge
 
-INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
+# An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
+INSTRUCTIONS = """Reads the user's running Football Manager 27 career, including the match being played right now with live statistics.
 Everything is read only and seen through the manager's eyes: what the scouts don't know is masked by the game.
 A field listed under "unanswered" or "pending" was not answered by the game; never present it as zero or empty.
 Answer questions about the career from these tools only. Don't search the web: it knows real football, not this career."""
@@ -75,6 +76,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_current_match() -> dict[str, Any]:
         """The user's match being played right now: score, minute, both teams' statistics, the user's players with rating,
         numbers, condition, position and role, the bench, bookings and goals, and what the staff advises ("advice").
+        suggestions are the co-trainer's own rules of thumb, as the page shows them: who could come off for whom and which
+        team instructions to change, with the reason and what the staff says on the same. "now" is the saved tactic, which
+        may not show changes made during the match.
         running is false while no match is open. Best asked while the match is paused, as reading takes some seconds."""
         return live.current(bridge)
 
@@ -273,6 +277,10 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """Mentoring groups of three for the user's players up to 23, beside the present ones, from the personalities, the standing in
         the squad and the social groups the game shows. The user sets the groups up in the game.
 
+        A player can be in one mentoring group only. So suggested takes the place of present and never comes on top of it: name the
+        players who must leave their present group first (must_leave in present, group_now in suggested), and never put a player into
+        two groups in advice of your own. A present group without must_leave can stay, and exists marks a suggestion already set up.
+
         example rates a personality from 0 (bad) to 5 (professional and determined). influences lists who should pull whom up or
         down. The ratings, scores and the choice are our own rule of thumb: say so, and that the game decides the real effect.
         effect_now is the game's present effect on each player; its four words are read off one mentoring screen. Borrowed players
@@ -284,6 +292,17 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_opponent_report() -> dict[str, Any]:
         """The scouts' report on the next opponent: assessment, strengths, weaknesses, key player, expected formation and style."""
         return opponent.report(bridge)
+
+    @server.tool()
+    def fm_suggest_lineup_for_next_match() -> dict[str, Any]:
+        """The eleven suggested against the next opponent, for the user's present tactic, with the reasons. Use it for any question
+        about who should start next. topics are the findings of the scouts' report behind it, with their evidence. Per place:
+        index (0 to 100, how well the player suits the roles), against (points for what this opponent asks for), shape (points
+        lost to missing fitness), total, and instead_of, the player set up now. These are the co-trainer's rules of thumb, not
+        the game's, and no promise of a result. No reasons on a changed place: only the eleven as a whole gets better.
+        formations_against_them: big chances per 90 minutes others had against this opponent, from few matches. Can take half
+        a minute."""
+        return matchup.suggest(bridge)
 
     @server.tool()
     def fm_get_goal_analysis() -> dict[str, Any]:

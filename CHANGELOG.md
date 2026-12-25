@@ -10,6 +10,43 @@ Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README
 - Der Chat kennt jetzt alle 27 Menüs der Teamanweisungen. Neu dabei sind zum Beispiel Pass-Aufnahme, Abstöße, Tackling und
   Gegnerische Flanken. Bisher musstest du dort selbst nachsehen.
 
+## 1.8.4 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Laufendes Spiel: Neu sind eigene Vorschläge, passend zu Spielstand, Minute und Werten: Wechsel bei müden, schwachen
+  oder vorbelasteten Spielern und Änderungen an den Anweisungen, jeweils mit Begründung und den Namen aus dem Taktikmenü. Hat dein
+  Trainerteam zum selben Punkt etwas gesagt, steht es dabei, auch wenn es widerspricht. Es sind Faustregeln, im Spiel ändert sich
+  nichts.
+- Chat: Codex und Claude lesen bei Fragen zum laufenden Spiel jetzt die Live-Werte. Codex wusste bisher nicht, dass es sie gibt,
+  und bat um einen Screenshot.
+- Laufendes Spiel: Nach einer Auswechslung wird die Liste „Ausgewechselt“ wieder richtig angezeigt.
+
+## 1.8.3 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Laufendes Spiel: Mit dem Häkchen „Automatisch aktualisieren“ liest die Seite die Werte während des Spiels von selbst
+  neu ein, mit mindestens 15 Sekunden Pause dazwischen. Sie bleibt dabei an der Stelle stehen, die du gerade liest. Ist die
+  Seite nicht zu sehen, macht sie Pause. Dein Häkchen merkt sie sich.
+- Der Text über die erste Halbzeit erscheint erst ab der 45. Minute. Das Spiel liefert ihn schon ab dem Anpfiff.
+
+## 1.8.2 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Nächster Gegner: Die Seite zeigt jetzt sofort, wen du gegen diesen Gegner aufstellen solltest und warum. Grundlage sind
+  der Scoutbericht (Stärken, Schwächen, erwarteter Stil und Formation), der Index je Rolle und die Fitness deiner Spieler. Daneben
+  steht die nächste Option für jeden Platz. Im Spiel wird nichts geändert.
+- Der Chat kennt denselben Vorschlag und nutzt ihn, wenn du nach der Aufstellung für das nächste Spiel fragst.
+
+## 1.8.1 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Training > Mentoring: Ein Spieler kann nur in einer Gruppe sein. Die Seite sagt jetzt, dass die Vorschläge deine jetzigen Gruppen
+  ersetzen, wer noch in welcher Gruppe ist und wer dort zuerst heraus muss. Der Chat bekommt dieselben Angaben.
+
 ## 1.8.0 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.

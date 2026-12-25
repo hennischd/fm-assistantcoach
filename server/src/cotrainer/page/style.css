@@ -210,6 +210,12 @@ footer { margin-top: auto; background: var(--head); color: var(--on-head); font-
 /* Tables below each other whose columns should line up. */
 .same table { min-width: 860px; table-layout: fixed; }
 .same td, .same th { white-space: normal; }
+.why { min-width: 22em; margin: 0; padding: 0; list-style: none; white-space: normal; }
+.topics { margin: 0; padding: 0; list-style: none; }
+.topics li { padding: 6px 0; border-top: 1px solid var(--line); }
+.topics li:first-child { border-top: 0; padding-top: 0; }
+.topics summary { cursor: pointer; color: var(--soft); font-size: 13px; }
+.topics details p { margin: 2px 0; }
 .verdict summary { cursor: pointer; }
 .verdict li.good::marker { color: var(--good); }
 .verdict li.low::marker { color: var(--low); }
@@ -395,6 +401,8 @@ tbody tr:nth-child(even) { background: var(--row); }
 .bar > h2 { margin: 0 auto 0 0; }
 td select { width: 290px; min-height: 28px; margin: 0; }
 .card .check { margin: 12px 0; }
+.card .renew { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 12px; }
+.card .renew .check { margin: 0; }
 .notes { margin-top: 14px; }
 .duel { scroll-margin-top: 100px; }
 .fewer .good { color: var(--low); }

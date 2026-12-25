@@ -40,7 +40,7 @@ blieben unverändert.
 | `fm_compare_live_match_windows` | gebaut | `fm_compare_matches`: zwei Gruppen von Spielen nebeneinander |
 | `fm_report_retained_shot_quality` | teilweise | in `fm_compare_matches`: xG je Schuss und Tore gegenüber xG, keine einzelnen Schüsse |
 | `fm_compare_team_league_performance` | gebaut | `fm_get_league_performance`: Schnitt je Ligaspiel für alle Vereine |
-| `fm_get_current_match` | gebaut | laufendes Spiel: Stand, Zeit, Werte, Aufstellung, Ratschläge des Trainerteams |
+| `fm_get_current_match` | gebaut | laufendes Spiel: Stand, Zeit, Werte, Aufstellung, Ratschläge des Trainerteams, eigene Vorschläge für Wechsel und Anweisungen |
 | `fm_get_current_match_player_physical` | gebaut | in `fm_get_current_match`: Kondition je Spieler |
 | `fm_get_next_match_squad` | gebaut | `fm_get_upcoming` und `fm_get_team_sheet` |
 
@@ -93,7 +93,8 @@ Index ist ein Richtwert des Co-Trainers: Attribute (wichtige der Rolle doppelt) 
 Saisonnote und Training verschieben ihn um wenige Punkte. Was fehlt, bleibt außen vor. Versteckte Fähigkeitswerte fließen nicht ein (`server/src/cotrainer/ratings.py`).
 
 Ebenfalls eigener Wunsch: `fm_suggest_mentoring_groups` schlägt Mentoring-Gruppen vor, aus Persönlichkeit, Hierarchie und
-sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel.
+sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel. Ein Spieler kann nur in einer Gruppe sein: Die Vorschläge ersetzen die jetzigen
+Gruppen, und das Tool nennt, wer dafür wo heraus muss.
 
 ## Danach: Mitarbeiter vergleichen
 

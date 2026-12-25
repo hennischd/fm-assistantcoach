@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from . import matches, values
+from . import matches, suggestions, values
 from .bridge import Bridge, BridgeError
 from .tactics import SLOT_PLAYER
 
@@ -35,7 +35,8 @@ _CONDITION = ["UniqueId", "player.Player.Name", "player.IsSub", "player.Conditio
 
 
 def current(bridge: Bridge) -> dict[str, Any]:
-    """The score, both teams' numbers, the user's players with condition and rating, and what the bench advises."""
+    """The score, both teams' numbers, the user's players with condition and rating, what the bench advises and what our own
+    rules of thumb suggest."""
     head = _head(bridge)
     if head is None:
         return {"running": False}
@@ -53,7 +54,7 @@ def current(bridge: Bridge) -> dict[str, Any]:
     ours = {*numbers, *(place["id"] for place in phases[True]), *bench} - {None}
     lineup = [with_ball | without_ball for with_ball, without_ball in zip(phases[True], phases[False], strict=True) if with_ball["id"]]
     on_pitch = {place["id"] for place in lineup}
-    return {
+    now = {
         "running": True, "date": head.get("FixtureDate"), "competition": head.get("Competition.Name"), "venue": "home" if home else "away",
         "team": head.get(f"{us}Team.Name"), "opponent": head.get(f"{them}Team.Name"),
         "time": head.get("MatchTime"), "period": head.get("MatchStatePeriod"),
@@ -62,13 +63,14 @@ def current(bridge: Bridge) -> dict[str, Any]:
         "formations": formations,
         "events": _events(bridge, {_name(fitness.get(number)) for number in ours}),
         "advice": _advice(bridge),
-        "summary": _summary(bridge),
+        "summary": _summary(bridge) if _first_half_over(head) else None,
         "players": [place | _fitness(fitness.get(place["id"])) | numbers.get(place["id"], {}) for place in lineup],
         "bench": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number)) for number in bench if number],
         "taken_off": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number)) | numbers[number]
                       for number in numbers if number not in on_pitch and number not in bench],
         "opponent_players": [{"id": number, "name": _name(raw)} | _fitness(raw) for number, raw in fitness.items() if number not in ours],
     }
+    return now | {"suggestions": suggestions.read(bridge, now)}
 
 
 def _head(bridge: Bridge) -> dict[str, Any] | None:
@@ -145,6 +147,12 @@ def _advice(bridge: Bridge) -> list[dict[str, Any]]:
     raw = bridge.get("/get", [*_MATCH, ("props", "MatchDugoutTimelineEvents")])["values"].get("MatchDugoutTimelineEvents") or []
     return [{"minute": one.get("AnalysisFeedbackMinute"), "text": values.text(one.get("Text")), "suggestion": values.text(one["Description"])}
             for one in raw if one.get("Description")]
+
+
+def _first_half_over(head: dict[str, Any]) -> bool:
+    """From kick-off on the game sums up a first half that has hardly begun ("was rather even")."""
+    minute = str(head.get("MatchTime")).partition(":")[0]
+    return head.get("MatchStatePeriod") == "HalfTime" or not minute.isdecimal() or int(minute) >= 45
 
 
 def _summary(bridge: Bridge) -> str | None:
