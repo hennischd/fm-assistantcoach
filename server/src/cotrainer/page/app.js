@@ -636,10 +636,8 @@ async function opponentView() {
 
 const LIVE_STATS = ["xg", "shots", "shots_on_target", "long_shots", "possession", "pass_completion", "final_third_passes", "corners", "crosses", "crosses_completed", "tackles_won_percent", "headers_won_percent", "fouls", "yellow_cards", "red_cards"];
 const PERCENT = new Set(["possession", "pass_completion", "tackles_won_percent", "headers_won_percent"]);
-async function liveView() {
-  const now = await read("live");
-  const again = el("p", {}, el("button", { type: "button", onclick: () => { answers.delete("live"); draw(); } }, t("live.again")));
-  if (!now.running) return [card(t("nav.live"), el("p", {}, t("live.none")), again)];
+function liveSections(now) {
+  if (!now.running) return { score: [el("h2", {}, t("nav.live")), el("p", {}, t("live.none"))] };
   const stat = (key, value) => (PERCENT.has(key) ? t("common.percent", { value: decimal(value) }) : decimal(value));
   // Under 70 the legs get heavy; the staff starts to speak up around there.
   const condition = (value) => by(value, el("span", value === null ? {} : { class: value < 70 ? "tag low" : value < 80 ? "tag fair" : "" }, value === null ? EMPTY : t("common.percent", { value })));
@@ -648,18 +646,83 @@ async function liveView() {
     by(show(player.name), el("span", { class: "who" }, el("span", {}, show(player.name)), el("small", {}, [player.position_in_possession ? position(player.position_in_possession) : null, minutes(player)].filter(Boolean).join(", ")))),
     condition(player.condition), by(player.rating, decimal(player.rating)), player.goals, player.assists, by(player.xg, decimal(player.xg)), by(player.shots, `${show(player.shots)} (${show(player.shots_on_target)})`), player.key_passes,
     by(player.pass_completion, player.passes_attempted ? t("common.percent", { value: player.pass_completion }) : EMPTY), by(player.tackles_completed, `${show(player.tackles_completed)}/${show(player.tackles_attempted)}`)]));
-  return [
-    card(t(`live.title_${now.venue}`, now),
+  return {
+    score: [el("h2", {}, t(`live.title_${now.venue}`, now)),
       el("p", {}, score(now), " ", t(`live.${now.period === "HalfTime" ? "half_time" : "minute"}`, { time: now.time }), ", ", show(now.competition)),
       now.events.length ? el("ul", { class: "people" }, now.events.map((event) => el("li", {}, el("strong", {}, show(event.player)), el("span", {}, show(event.minute)),
         el("small", {}, [t(`live.events.${event.event}`), event.assist ? t("live.assist", { name: event.assist }) : null, event.own_player ? null : show(now.opponent)].filter(Boolean).join(", "))))) : null,
-      now.summary ? el("p", {}, now.summary) : null,
-      again),
-    now.advice.length ? card(t("live.advice"), el("ul", {}, now.advice.map((one) => el("li", {}, el("strong", {}, one.suggestion), el("br", {}), t("live.said", { minute: one.minute, text: show(one.text) }))))) : null,
-    card(t("live.numbers"), table([t("live.number"), show(now.team), show(now.opponent)], LIVE_STATS.map((key) => [t(`live.stats.${key}`), stat(key, now.team_stats[key]), stat(key, now.opponent_stats[key])]))),
-    card(t("live.players"), now.formations.in_possession ? el("p", { class: "soft" }, t("live.formations", { with: now.formations.in_possession, without: show(now.formations.out_of_possession) })) : null, people(now.players)),
-    card(t("live.bench"), table([t("common.player"), t("live.condition")], now.bench.map((player) => [show(player.name), condition(player.condition)])), now.taken_off.length ? [el("h3", {}, t("live.taken_off")), people(now.taken_off)] : null),
-  ].filter(Boolean);
+      now.summary ? el("p", {}, now.summary) : null],
+    advice: now.advice.length ? card(t("live.advice"), el("ul", {}, now.advice.map((one) => el("li", {}, el("strong", {}, one.suggestion), el("br", {}), t("live.said", { minute: one.minute, text: show(one.text) }))))) : null,
+    numbers: card(t("live.numbers"), table([t("live.number"), show(now.team), show(now.opponent)], LIVE_STATS.map((key) => [t(`live.stats.${key}`), stat(key, now.team_stats[key]), stat(key, now.opponent_stats[key])]))),
+    players: card(t("live.players"), now.formations.in_possession ? el("p", { class: "soft" }, t("live.formations", { with: now.formations.in_possession, without: show(now.formations.out_of_possession) })) : null, people(now.players)),
+    bench: card(t("live.bench"), table([t("common.player"), t("live.condition")], now.bench.map((player) => [show(player.name), condition(player.condition)])), now.taken_off.length ? [el("h3", {}, t("live.taken_off")), people(now.taken_off)] : null),
+  };
+}
+
+// Puts new content in place of the old without moving what one looks at: what says the same stays untouched, and the
+// focused button and sideways scrolling carry over.
+function renew(box, content) {
+  const next = el("div", {}, content);
+  if ([...next.childNodes].map((node) => node.outerHTML).join() === [...box.childNodes].map((node) => node.outerHTML).join()) return;
+  const focused = [...box.querySelectorAll("button")].indexOf(document.activeElement);
+  const aside = [...box.querySelectorAll(".scroll")].map((node) => node.scrollLeft);
+  box.replaceChildren(...next.childNodes);
+  box.querySelectorAll(".scroll").forEach((node, i) => { node.scrollLeft = aside[i] || 0; });
+  if (focused >= 0) box.querySelectorAll("button")[focused]?.focus({ preventScroll: true });
+}
+
+// One reading asks the game about fifteen things in turn. The pause after it is at least this long, and twice as long as
+// the reading took, so the match gets most of the time to itself.
+const LIVE_PAUSE = 15_000;
+let liveAgain = null; // reads again if that is wanted and the page can be seen
+document.addEventListener("visibilitychange", () => liveAgain?.());
+async function liveView() {
+  const mine = drawing;
+  const first = await read("live");
+  const boxes = Object.fromEntries(["score", "advice", "numbers", "players", "bench"].map((name) => [name, el("div", {})]));
+  const fill = (now) => {
+    const sections = liveSections(now);
+    // The section at the top of the window stays where it is, whatever grows or shrinks above it.
+    const anchor = Object.values(boxes).find((box) => box.getBoundingClientRect().bottom > 0);
+    const before = anchor?.getBoundingClientRect().top;
+    for (const [name, box] of Object.entries(boxes)) renew(box, sections[name]);
+    if (anchor && scrollY > 0) scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: "instant" });
+  };
+  const note = el("small", {});
+  const say = (key) => { note.textContent = t(key, { time: new Date().toLocaleTimeString(texts.locale) }); };
+  let timer, due = Date.now() + LIVE_PAUSE, reading = false;
+  // Only while this very view is on the page: any other drawing ends it.
+  const plan = () => {
+    clearTimeout(timer);
+    if (mine === drawing && auto.checked && !reading && !document.hidden) timer = setTimeout(renewAll, Math.max(0, due - Date.now()));
+  };
+  const renewAll = async () => {
+    if (mine !== drawing || reading) return;
+    reading = true;
+    clearTimeout(timer);
+    note.textContent = t("live.reading");
+    const start = Date.now();
+    outdate("live");
+    // After a failure the last numbers stay, with a word that they are old.
+    const now = await read("live").catch(() => null);
+    reading = false;
+    if (mine !== drawing) return;
+    if (now) fill(now);
+    say(now ? "live.read_at" : "live.failed");
+    due = Date.now() + Math.max(LIVE_PAUSE, 2 * (Date.now() - start));
+    plan();
+  };
+  const auto = el("input", { type: "checkbox", onchange: () => {
+    try { localStorage.setItem("live-auto", auto.checked); } catch { /* then it lasts until the section is left */ }
+    if (auto.checked) due = Date.now();
+    plan();
+  } });
+  try { auto.checked = localStorage.getItem("live-auto") === "true"; } catch { /* see above */ }
+  fill(first);
+  say("live.read_at");
+  if (mine === drawing) { liveAgain = plan; plan(); }
+  return [el("section", { class: "card" }, boxes.score, el("div", { class: "renew" }, el("button", { type: "button", onclick: renewAll }, t("live.again")),
+    el("label", { class: "check" }, auto, t("live.auto")), note)), boxes.advice, boxes.numbers, boxes.players, boxes.bench];
 }
 
 const patchesView = async () => [later(t("matches.patches"), "patches", patchView)];

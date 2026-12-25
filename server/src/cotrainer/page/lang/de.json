@@ -256,8 +256,12 @@
     "none": "Zu deinen letzten Spielen gibt es keine Schlüsselerkenntnisse."
   },
   "live": {
-    "none": "Gerade läuft kein Spiel von dir. Pfeif im Spiel an, drück auf Pause und lies dann hier neu ein.",
+    "none": "Gerade läuft kein Spiel von dir. Pfeif im Spiel an und lies dann hier neu ein.",
     "again": "Neu einlesen",
+    "auto": "Automatisch aktualisieren",
+    "reading": "Lese gerade neu ein …",
+    "read_at": "Zuletzt gelesen um {time}.",
+    "failed": "Um {time} kam vom Spiel keine Antwort. Du siehst die letzten Werte.",
     "title_home": "{team} – {opponent}",
     "title_away": "{opponent} – {team}",
     "half_time": "Halbzeit",

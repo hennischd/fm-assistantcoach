@@ -62,7 +62,7 @@ def current(bridge: Bridge) -> dict[str, Any]:
         "formations": formations,
         "events": _events(bridge, {_name(fitness.get(number)) for number in ours}),
         "advice": _advice(bridge),
-        "summary": _summary(bridge),
+        "summary": _summary(bridge) if _first_half_over(head) else None,
         "players": [place | _fitness(fitness.get(place["id"])) | numbers.get(place["id"], {}) for place in lineup],
         "bench": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number)) for number in bench if number],
         "taken_off": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number)) | numbers[number]
@@ -145,6 +145,12 @@ def _advice(bridge: Bridge) -> list[dict[str, Any]]:
     raw = bridge.get("/get", [*_MATCH, ("props", "MatchDugoutTimelineEvents")])["values"].get("MatchDugoutTimelineEvents") or []
     return [{"minute": one.get("AnalysisFeedbackMinute"), "text": values.text(one.get("Text")), "suggestion": values.text(one["Description"])}
             for one in raw if one.get("Description")]
+
+
+def _first_half_over(head: dict[str, Any]) -> bool:
+    """From kick-off on the game sums up a first half that has hardly begun ("was rather even")."""
+    minute = str(head.get("MatchTime")).partition(":")[0]
+    return head.get("MatchStatePeriod") == "HalfTime" or not minute.isdecimal() or int(minute) >= 45
 
 
 def _summary(bridge: Bridge) -> str | None:

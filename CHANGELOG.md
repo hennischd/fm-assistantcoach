@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.8.3 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Laufendes Spiel: Mit dem Häkchen „Automatisch aktualisieren“ liest die Seite die Werte während des Spiels von selbst
+  neu ein, mit mindestens 15 Sekunden Pause dazwischen. Sie bleibt dabei an der Stelle stehen, die du gerade liest. Ist die
+  Seite nicht zu sehen, macht sie Pause. Dein Häkchen merkt sie sich.
+- Der Text über die erste Halbzeit erscheint erst ab der 45. Minute. Das Spiel liefert ihn schon ab dem Anpfiff.
+
 ## 1.8.2 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.

@@ -256,8 +256,12 @@
     "none": "There are no key findings for your latest matches."
   },
   "live": {
-    "none": "None of your matches is being played. Kick off in the game, pause it and then read again here.",
+    "none": "None of your matches is being played. Kick off in the game and then read again here.",
     "again": "Read again",
+    "auto": "Update automatically",
+    "reading": "Reading again …",
+    "read_at": "Last read at {time}.",
+    "failed": "The game gave no answer at {time}. These are the last numbers.",
     "title_home": "{team} – {opponent}",
     "title_away": "{opponent} – {team}",
     "half_time": "Half-time",
