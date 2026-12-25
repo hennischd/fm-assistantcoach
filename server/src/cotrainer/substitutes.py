@@ -16,9 +16,9 @@ _AT_ONCE = 2
 # Condition is only known for today: with more days than this to go a tired player has recovered.
 TIRED_FOR = 2
 # The game counts minutes over 14 days. Beyond a week many of them no longer count on the day of the match.
-_MINUTES_FOR = 7
+MINUTES_FOR = 7
 # With the match after close behind, less than the usual limit is reason enough to spare somebody: two full matches' worth.
-_MANY_BEFORE_SHORT_BREAK = 150
+MANY_BEFORE_SHORT_BREAK = 150
 # The game's number for stamina, and below what the legs get heavy before the end.
 _STAMINA, _LOW_STAMINA = 43, 12
 # From this weight on a starter comes off early, sooner still if the next match is close.
@@ -26,7 +26,7 @@ _HEAVY, _HEAVY_BEFORE_SHORT_BREAK = 3, 2
 # Points of the index a substitute may lack to come on early, and to be worth it at all.
 _CLOSE, _TOO_FAR = 15, 20
 # What a short appearance is worth to somebody who needs match practice, in points of the index.
-_PRACTICE = 5
+PRACTICE = 5
 # Who is worn themselves is no help. The game's risk factor doesn't rule anybody out: it also names a lack of match practice.
 _WORN = {"condition", "minutes"}
 # Centre-backs run less, and a settled defence isn't changed without need.
@@ -71,7 +71,7 @@ def plan(
     without: list[dict[str, Any]] = []
     for weight, _, place, player, reasons in wanted:
         now = value(player, place)
-        options = [(found["total"] + _PRACTICE * _needs_practice(states[one["id"]]), one, found) for one in free if (found := value(one, place))]
+        options = [(found["total"] + PRACTICE * needs_practice(states[one["id"]]), one, found) for one in free if (found := value(one, place))]
         if now:
             options = [option for option in options if option[2]["total"] >= now["total"] - _TOO_FAR]
         off = _off(player, place, now)
@@ -105,7 +105,7 @@ def _practice(
     for place, player in places:
         now = value(player, place)
         for one in free:
-            if now and _needs_practice(states[one["id"]]) and (found := value(one, place)) and found["total"] >= now["total"] - _TOO_FAR:
+            if now and needs_practice(states[one["id"]]) and (found := value(one, place)) and found["total"] >= now["total"] - _TOO_FAR:
                 pairs.append((found["total"] - now["total"], place, player, now, one, found))
     pairs.sort(key=lambda pair: -pair[0])
     changes: list[dict[str, Any]] = []
@@ -124,7 +124,7 @@ def _off(player: dict[str, Any], place: Any, now: dict[str, Any] | None) -> dict
 
 def _on(player: dict[str, Any], found: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
     return {"id": player["id"], "name": player["name"], "points": round(found["total"], 1), "condition": state["condition"],
-            "sharpness": state["sharpness"], "needs_practice": _needs_practice(state), "game_risk": state.get("injury_risk_reason")}
+            "sharpness": state["sharpness"], "needs_practice": needs_practice(state), "game_risk": state.get("injury_risk_reason")}
 
 
 def remember(day: str | None, opponent: str | None, found: dict[str, Any]) -> None:
@@ -146,7 +146,7 @@ def _reasons(
     if _soon(days, TIRED_FOR) and condition is not None and condition < workload.TIRED:
         reasons.append({"code": "condition", "condition": condition})
         weight += 4 if condition < workload.VERY_TIRED else 2
-    if _soon(days, _MINUTES_FOR) and minutes >= (_MANY_BEFORE_SHORT_BREAK if short else workload.MANY_MINUTES):
+    if _soon(days, MINUTES_FOR) and minutes >= (MANY_BEFORE_SHORT_BREAK if short else workload.MANY_MINUTES):
         reasons.append({"code": "minutes", "minutes": minutes})
         weight += 3 if minutes >= workload.VERY_MANY_MINUTES else 2 if minutes >= workload.MANY_MINUTES else 1
     if risk := state.get("injury_risk_reason"):
@@ -163,7 +163,7 @@ def _reasons(
     return reasons, weight
 
 
-def _needs_practice(state: dict[str, Any]) -> bool:
+def needs_practice(state: dict[str, Any]) -> bool:
     return state.get("minutes_14_days") == 0 and state["sharpness"] is not None and state["sharpness"] < workload.RUSTY
 
 

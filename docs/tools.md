@@ -100,6 +100,9 @@ Ebenfalls eigener Wunsch: `fm_check_talents` zeigt, welche Spieler bis 23 Jahre 
 Spielzeit oder eine Leihe braucht. Grundlage sind die gespeicherten Attribute, die Pfeile im Spiel, Minuten und Sterne. Ab wann etwas
 zählt, sind unsere eigenen Faustregeln (`server/src/cotrainer/talents.py`).
 
+Ebenfalls eigener Wunsch: `fm_plan_rotation` plant für die nächsten drei bis vier Spiele, wer spielt und wer pausiert, aus Minuten,
+Kondition, Abstand und Bedeutung der Spiele. Alle Grenzen sind unsere eigenen Faustregeln (`server/src/cotrainer/rotation.py`).
+
 Ebenfalls eigener Wunsch: `fm_suggest_mentoring_groups` schlägt Mentoring-Gruppen vor, aus Persönlichkeit, Hierarchie und
 sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel. Ein Spieler kann nur in einer Gruppe sein: Die Vorschläge ersetzen die jetzigen
 Gruppen, und das Tool nennt, wer dafür wo heraus muss.

@@ -54,7 +54,7 @@ _WORDINGS = {
 _SHARE, _MOST = 0.25, 8
 _SOLID = 60
 # Whoever holds the place keeps it unless somebody is better by more than this.
-_NOISE = 2
+NOISE = 2
 # A star is worth twenty points of the index.
 _STAR = 20
 # What a reason has to show: attribute points better on average, or points of the index, and what is good for a starter who stays.
@@ -69,21 +69,21 @@ def suggest(bridge: Bridge) -> dict[str, Any]:
     # The ratings may be a few minutes old, but not who is set up now and who is fit.
     rated, tactic, states = ratings.recent(bridge), tactics.managed_tactic(bridge), planning.squad_state(bridge)
     topics = _topics(report, rated["attribute_names"])
-    days = _days_until(game.status(bridge).get("game_date"), report["date"])
+    days = days_until(game.status(bridge).get("game_date"), report["date"])
     players = [one for one in rated["players"] if one["id"] in states]
     known = {one["id"]: one for one in players}
-    places = [_Place(slot, topics) for slot in tactic["lineup"]]
+    places = [Place(slot, topics) for slot in tactic["lineup"]]
 
-    def value(player: dict[str, Any], place: "_Place") -> dict[str, Any] | None:
+    def value(player: dict[str, Any], place: "Place") -> dict[str, Any] | None:
         index = place.index(player)
         if index is None:
             return None
-        parts = {"index": index, "against": place.against(player), "shape": _shape(states[player["id"]], days)}
+        parts = {"index": index, "against": place.against(player), "shape": shape(states[player["id"]], days)}
         return parts | {"total": sum(parts.values())}
 
     fit = [one for one in players if states[one["id"]]["available"]]
-    worth = [[(found := value(one, place)) and found["total"] + (_NOISE if one["id"] == place.holder else 0) for place in places] for one in fit]
-    chosen = [None if at is None else fit[at] for at in _assign(worth, len(places))]
+    worth = [[(found := value(one, place)) and found["total"] + (NOISE if one["id"] == place.holder else 0) for place in places] for one in fit]
+    chosen = [None if at is None else fit[at] for at in assign(worth, len(places))]
 
     set_up = {place.holder: place for place in places}
     names, starting = rated["attribute_names"], {one["id"] for one in chosen if one}
@@ -133,7 +133,7 @@ def suggest(bridge: Bridge) -> dict[str, Any]:
     }
 
 
-class _Place:
+class Place:
     def __init__(self, slot: dict[str, Any], topics: dict[str, dict[str, Any]]):
         self.slot, self.holder = slot, slot["id"]
         self.position = (slot["position_in_possession"] or "").split(" ")[0]
@@ -193,7 +193,7 @@ def _named(number: int, names: dict[int, str]) -> dict[str, Any]:
 
 
 def _strengths(
-    player: dict[str, Any], second: dict[str, Any] | None, now: dict[str, Any], option: dict[str, Any] | None, place: _Place, names: dict[int, str],
+    player: dict[str, Any], second: dict[str, Any] | None, now: dict[str, Any], option: dict[str, Any] | None, place: Place, names: dict[int, str],
 ) -> list[dict[str, Any]]:
     """What speaks for a starter who stays: being good at what the opponent asks for, or suiting the roles better than the next."""
     found = [(average, name, numbers) for name, numbers in place.asked.items() if (average := _mean(player, numbers)) is not None and average >= _GOOD]
@@ -204,7 +204,7 @@ def _strengths(
 
 
 def _reasons(
-    player: dict[str, Any] | None, before: dict[str, Any] | None, now: dict[str, Any] | None, then: dict[str, Any] | None, place: _Place,
+    player: dict[str, Any] | None, before: dict[str, Any] | None, now: dict[str, Any] | None, then: dict[str, Any] | None, place: Place,
     names: dict[int, str], out: bool,
 ) -> list[dict[str, Any]]:
     """Why somebody else plays here. What doesn't speak for them isn't dressed up as a reason."""
@@ -244,13 +244,13 @@ def _shown(value: dict[str, Any] | None) -> dict[str, Any]:
     return {name: None if value is None else round(value[name], 1) for name in ("index", "against", "shape", "total")}
 
 
-def _shape(state: dict[str, Any], days: int | None) -> float:
+def shape(state: dict[str, Any], days: int | None) -> float:
     """What missing fitness costs, in points of the index."""
     tired = planning.tired(state) if days is None or days <= substitutes.TIRED_FOR else 0
     return (tired + planning.rusty(state)) * _STAR
 
 
-def _days_until(today: str | None, match: str | None) -> int | None:
+def days_until(today: str | None, match: str | None) -> int | None:
     try:
         return (date.fromisoformat(str(match)[:10]) - date.fromisoformat(str(today)[:10])).days
     except ValueError:
@@ -269,7 +269,7 @@ def _formations(faced: list[dict[str, Any]], tactic: dict[str, Any]) -> dict[str
     return {"own": own, "best": max(rated, key=lambda item: item["chances_per_90"])}
 
 
-def _assign(worth: list[list[float | None]], count: int) -> list[int | None]:
+def assign(worth: list[list[float | None]], count: int) -> list[int | None]:
     """For each place the number of the player, so that the sum is highest: every place filled comes first."""
     best: dict[int, tuple[float, tuple[tuple[int, int], ...]]] = {0: (0, ())}
     for number, values in enumerate(worth):

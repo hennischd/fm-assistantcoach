@@ -3,6 +3,17 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.16.0 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktik > Rotation: Die neue Seite plant die nächsten drei bis vier Spiele: wer spielt, wer pausiert und wer früh ausgewechselt
+  werden sollte, jeweils mit Begründung. Sie rechnet die erwarteten Minuten von Spiel zu Spiel weiter und berücksichtigt den Abstand
+  zwischen den Spielen, die Bedeutung, Kondition, Risikofaktoren, Sperren und wann Verletzte zurück sind. Talente, die Spielzeit
+  brauchen, bekommen einen Platz, wo der Unterschied klein ist. Das nächste Spiel entspricht der vorgeschlagenen Elf mit ihrem
+  Wechselplan. Die Grenzen sind Faustregeln des Co-Trainers.
+- Chat: Codex und Claude können den Plan ebenfalls lesen, zum Beispiel für die Frage „Wen sollte ich schonen?“.
+
 ## 1.15.0 (25.12.2026)
 
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
