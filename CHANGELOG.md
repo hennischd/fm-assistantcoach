@@ -3,6 +3,11 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.10.1 (25.12.2026)
+
+- Weltweite Suche während eines Spiels: Die Seite sagt jetzt verständlich, dass sie erst nach dem Abpfiff geht und dein Filter
+  in FM unverändert ist. Bisher stand dort eine englische Fehlermeldung, und der Filter sei vielleicht verloren.
+
 ## 1.7.0 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.

@@ -19,7 +19,7 @@ from . import (
     ratings, schedule, scouting, staff, styles, tactics, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
-from .bridge import Bridge, BridgeError
+from .bridge import Bridge, BridgeError, MatchOn
 from .chat import Chat
 
 PORT = 5128
@@ -227,6 +227,8 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             with self.server.game_lock:
                 result = read(self.server.bridge)
+        except MatchOn as error:
+            return self._json(409, {"error": str(error), "match_on": True})
         except BridgeError as error:
             return self._json(503, {"error": str(error)})
         except Exception as error:  # an answer of an unexpected shape, e.g. after a game update
