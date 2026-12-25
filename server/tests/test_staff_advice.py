@@ -46,14 +46,15 @@ def test_advice_and_what_is_set(fake, meeting):
     assert "unanswered" not in found
 
 
-def test_no_meeting_yet(fake):
-    """As read a week before the match on 2026-12-25."""
-    bridge, answers, _ = game(fake, "neither")
+@pytest.mark.parametrize("meeting, topics", [("neither", 0), (MEETING, 1)])
+def test_match_without_a_name(fake, meeting, topics):
+    """As read on 2026-12-25: a week before the match without advice, on its day with what the user hadn't taken."""
+    bridge, answers, _ = game(fake, meeting)
     get = answers["/get"]
     answers["/get"] = lambda query: (200, row({"TacticalMeetingOppositionString": "gegen team#1", "TacticalMeetingCompetitionString": "comp#1"})) if (
         "TacticalMeeting" in query["props"][0]) else get(query)
     found = staff_advice.advice(bridge)
-    assert (found["against"], found["competition"], found["advice"]) == (None, None, [])
+    assert (found["against"], found["competition"], len(found["advice"])) == (None, None, topics)
     assert found["opposition_instructions_advised"]
 
 

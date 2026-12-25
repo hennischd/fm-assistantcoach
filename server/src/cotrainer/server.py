@@ -372,12 +372,13 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_get_staff_tactical_advice() -> dict[str, Any]:
         """What the assistant in the game advises for the next match, in the game's own words: advice on the team instructions
-        and against single opponents, with applied telling whether the user took it, and the opposition instructions the user
-        has set. Read it for every plan against the next opponent, to say where you agree with it and where not. against names
-        the match it is for: if that isn't the next opponent, the advice is out of date. Empty lists mean that the game has no
-        advice open now, not that the assistant agrees with you: on the team instructions it comes shortly before the match, on
-        single opponents days earlier. opposition_instructions_advised repeats much of advice in other words: count it
-        once."""
+        and against single opponents, and the opposition instructions the user has set. Read it for every plan against the next
+        opponent, to say where you agree with it and where not. against names the match it is for, if the game says so.
+
+        Advice the user has taken seems to leave the list, so a short or empty one can mean that much of it is set already:
+        compare with the tactic, and never take it for agreement with you. Before a match the advice on single opponents comes
+        days earlier than that on the team instructions. opposition_instructions_advised repeats much of advice in other words:
+        count it once."""
         return staff_advice.advice(bridge)
 
     @server.tool()
