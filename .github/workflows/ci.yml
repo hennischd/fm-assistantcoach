@@ -31,6 +31,9 @@ jobs:
       # The build script has to run on the Python macOS ships.
       - name: Run the build script on Python 3.9
         run: uv run --no-project -p 3.9 python scripts/build_plugin.py --help
+      - name: Create, start and quit the Mac app
+        if: runner.os == 'macOS'
+        run: ./scripts/mac/test_app.sh
       # A stand-in for the game and an almost empty PATH, so that the setup has to find, download and install everything.
       - name: Set up on Windows by double-click
         if: runner.os == 'Windows'
