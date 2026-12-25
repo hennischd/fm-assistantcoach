@@ -9,7 +9,7 @@ from collections import Counter
 from datetime import date
 from typing import Any
 
-from . import game, opponent, planning, ratings, scouting, tactics
+from . import game, opponent, planning, ratings, scouting, substitutes, tactics
 from .bridge import Bridge
 
 _KEEPER, _CENTRE, _FULL, _WING = {"GK"}, {"DC", "SW"}, {"DR", "DL", "WBR", "WBL"}, {"MR", "ML", "AMR", "AML"}
@@ -57,8 +57,6 @@ _SOLID = 60
 _NOISE = 2
 # A star is worth twenty points of the index.
 _STAR = 20
-# By then a tired player has recovered, so only the last days before a match count.
-_TIRED_FOR = 2
 # What a reason has to show: attribute points better on average, or points of the index, and what is good for a starter who stays.
 _BETTER, _CLEAR, _GOOD = 1, 3, 13
 _REASONS = 2
@@ -110,6 +108,10 @@ def suggest(bridge: Bridge) -> dict[str, Any]:
             "reasons": _strengths(player, second, now, option, place, names) if stays else _reasons(player, before, now, then, place, names, out is not None),
         })
     both = [(row, row if not row["changed"] else row["instead_of"]) for row in eleven]
+    changes = substitutes.plan(
+        list(zip(places, chosen, strict=True)), [one for one in fit if one["id"] not in starting], states, days,
+        substitutes.next_match(bridge, report["date"]), value)
+    substitutes.remember(report["date"], report["opponent"], changes)
     comparable = all(new["total"] is not None and old["total"] is not None for new, old in both)
     return {
         **{field: report[field] for field in ("opponent", "date", "venue")},
@@ -118,6 +120,8 @@ def suggest(bridge: Bridge) -> dict[str, Any]:
             {"positions": sorted(positions), "attributes": [_named(number, names) for number in numbers]}
             for positions, numbers in TOPICS[name]["needs"]]} for name, found in topics.items()],
         "lineup": eleven,
+        # Who comes on later and for whom, from this eleven.
+        "substitutions": changes,
         "changes": sum(row["changed"] for row in eleven),
         # What the change is worth on average, if every place has a value before and after.
         "average": round(sum(new["total"] for new, _ in both) / len(both), 1) if comparable else None,
@@ -242,7 +246,7 @@ def _shown(value: dict[str, Any] | None) -> dict[str, Any]:
 
 def _shape(state: dict[str, Any], days: int | None) -> float:
     """What missing fitness costs, in points of the index."""
-    tired = planning.tired(state) if days is None or days <= _TIRED_FOR else 0
+    tired = planning.tired(state) if days is None or days <= substitutes.TIRED_FOR else 0
     return (tired + planning.rusty(state)) * _STAR
 
 

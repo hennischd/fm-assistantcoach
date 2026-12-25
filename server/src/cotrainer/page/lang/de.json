@@ -257,6 +257,7 @@
     "none": "Zu deinen letzten Spielen gibt es keine Schlüsselerkenntnisse."
   },
   "live": {
+    "as_planned": "So stand es auch in deinem Wechselplan.",
     "none": "Gerade läuft kein Spiel von dir. Pfeif im Spiel an und lies dann hier neu ein.",
     "suggestions": "Vorschläge vom Co-Trainer",
     "substitutions": "Wechsel",
@@ -274,6 +275,7 @@
     },
     "staff_said": "Dein Trainerteam sagte dazu in Minute {minute}: „{text}“.",
     "why_not": {
+      "planned": "{on} ziehe ich vor, weil er vor dem Spiel für diesen Wechsel eingeplant war.",
       "not_fresher": "{name} schlage ich nicht vor, weil er kaum frischer ist.",
       "position": "{name} schlage ich nicht vor, weil er auf dieser Position nicht oder schlechter passt.",
       "taken": "{name} ist hier schon für einen anderen Wechsel vorgesehen.",
@@ -589,6 +591,34 @@
         "finding": "Die Mannschaft spielt mit zwei Stürmern.",
         "answer": "Die Innenverteidiger müssen eng decken und konzentriert bleiben."
       }
+    }
+  },
+  "substitutes": {
+    "title": "Wechselplan",
+    "around": "Um die {minute}. Minute",
+    "next": {
+      "one": "Das Spiel danach ist schon am {date} gegen {opponent}, {count} Tag später.",
+      "other": "Das Spiel danach ist am {date} gegen {opponent}, {count} Tage später. Das ist genug Zeit zum Erholen."
+    },
+    "next_short": {
+      "one": "Schon {count} Tag später, am {date}, geht es gegen {opponent} weiter. Deshalb plane ich Wechsel früher ein.",
+      "other": "Schon {count} Tage später, am {date}, geht es gegen {opponent} weiter. Deshalb plane ich Wechsel früher ein."
+    },
+    "next_unknown": "Welches Spiel danach kommt, nennt das Spiel gerade nicht. Der Plan zählt deshalb nur, wie belastet die Spieler sind.",
+    "nothing": "Niemand aus der Elf fällt durch Kondition oder Belastung auf. Entscheide im Spiel nach Spielstand und Noten.",
+    "to_spare": "{name} fällt nicht auf. Der Wechsel lohnt sich nur, wenn das Spiel es zulässt.",
+    "practice": "{name} braucht Spielpraxis ({sharpness} %, kein Einsatz in 14 Tagen), dabei hilft schon ein Kurzeinsatz.",
+    "risk": "Bei {name} nennt das Spiel einen Risikofaktor: {game_risk}.",
+    "points": "{on} kommt auf diesem Platz auf {points} Punkte, {off} auf {instead}.",
+    "points_on": "{name} kommt auf diesem Platz auf {points} Punkte.",
+    "nobody": "Dafür habe ich keinen passenden Ersatz gefunden, der nicht selbst belastet oder deutlich schwächer ist.",
+    "from_eleven": "Der Plan geht von der vorgeschlagenen Elf aus. Setz die Eingewechselten auf die Bank.",
+    "condition_later": "Bis zum Spiel sind es noch mehr als zwei Tage, deshalb zählt die heutige Kondition noch nicht. Lies den Plan kurz vor dem Spiel neu ein.",
+    "basis": "Auch das sind Faustregeln des Co-Trainers, nicht des Spiels. Der Plan nutzt höchstens vier Wechsel, damit bei den üblichen fünf einer für Verletzungen bleibt. Im Spiel zählt, was wirklich passiert: Dann hilft „Laufendes Spiel“, das deinen Plan berücksichtigt, solange der Co-Trainer seitdem nicht neu gestartet wurde.",
+    "reasons": {
+      "sharpness": "Spielpraxis nur {sharpness} %",
+      "stamina": "Ausdauer nur {stamina}",
+      "game_risk": "Risikofaktor laut Spiel: {text}"
     }
   },
   "training": {

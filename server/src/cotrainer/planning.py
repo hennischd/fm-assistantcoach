@@ -128,8 +128,10 @@ def squad_state(bridge: Bridge) -> Players:
             "loaned_out": loaned_out,
             "borrowed": bool(player["on_loan"] and not loaned_out),
             "injured": injured,
+            "minutes_14_days": (minutes := workload.minutes_played(state.get("match_load"))),
+            "injury_risk_reason": state.get("injury_risk_reason"),
             # Nobody to rotate in: the workload check says to spare them.
-            "much_played": (workload.minutes_played(state.get("match_load")) or 0) >= workload.MANY_MINUTES,
+            "much_played": (minutes or 0) >= workload.MANY_MINUTES,
             "available": not (loaned_out or injured or state.get("bans")),
         }
     return players
