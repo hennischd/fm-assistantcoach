@@ -17,7 +17,7 @@ Projekte, auf denen der Co-Trainer aufbaut, stehen unter [Vorbilder und Quellen]
 
 ## So sieht es aus
 
-![Startseite mit Startelf, Aufstellungsvorschlägen und Spielern, die eine Pause brauchen](docs/screenshots/start.webp)
+![Startseite mit „Heute wichtig“, Startelf und Aufstellungsvorschlägen](docs/screenshots/start.webp)
 
 | Taktik und Spiele | Training |
 |---|---|
@@ -57,7 +57,7 @@ Lizenzen und Einzelheiten zu übernommenem Code stehen in der [NOTICE.md](NOTICE
   übersetzen und in `page/index.html` bei `name="language"` eine Auswahl ergänzen. Die Texte zu Spielupdates stehen in `patches.json`.
 - `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
 
-Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`,
+Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`, `fm_analyse_match`,
 `fm_compare_matches`, `fm_get_squad_planning`, `fm_get_penalty_takers`, `fm_get_squad_contracts`, `fm_get_players_out_on_loan`,
 `fm_get_player_record`, `fm_get_club_finances`, `fm_get_transfer_clauses`, `fm_get_board_view`, `fm_get_club_facilities`,
 `fm_get_league_table`, `fm_get_rival_squad`, `fm_get_upcoming`, `fm_get_unread_messages`,
@@ -66,7 +66,7 @@ Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm
 `fm_get_league_performance`, `fm_get_cups`, `fm_get_competitions`, `fm_get_other_team`, `fm_get_inbox`, `fm_suggest_mentoring_groups`, `fm_rate_squad_roles`, `fm_compare_scouted_roles`,
 `fm_get_managed_training`, `fm_suggest_training_plan`, `fm_suggest_styles`, `fm_get_squad_condition`, `fm_get_player_development`, `fm_get_player_happiness`, `fm_get_player_changes`,
 `fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`, `fm_find_coaches`,
-`fm_check_workload`, `fm_check_patches`, `fm_get_search_profiles`.
+`fm_check_today`, `fm_check_workload`, `fm_check_patches`, `fm_get_search_profiles`.
 
 ## Installation
 
@@ -332,6 +332,10 @@ uv darf auch neben diesem Repo unter `tools/uv/` liegen, dann bleiben seine Date
 Für den Verlauf der Attribute merkt sich der Co-Trainer die Werte deines Kaders je Spieldatum im Ordner `.fm-cotrainer` in
 deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`). Dort liegt auch dein Gespräch mit jeder KI, bis
 du ein neues beginnst. Claude Code und Codex bewahren ihre Gespräche zusätzlich in ihren eigenen Ordnern auf.
+
+Im selben Ordner merkt er sich den Verlauf deiner Spiele, wenn du währenddessen „Laufendes Spiel“ offen hast: Zwischenstände, deine
+Anweisungen, Ratschläge und Wechsel der letzten 80 Spiele. Daraus prüft „Nach dem Abpfiff“ die Ratschläge, denn nach dem Spiel gibt
+FM27 sie über unsere Abfragen nicht mehr her. Die Datei beginnt mit `matches-`, du kannst sie jederzeit löschen.
 
 ## Nur geprüfte Lesezugriffe
 

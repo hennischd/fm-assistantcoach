@@ -5,7 +5,7 @@ from importlib import resources
 
 import pytest
 
-from cotrainer import game, matchup, opponent, planning, ratings, tactics
+from cotrainer import game, matches, matchup, opponent, planning, ratings, tactics
 
 NAMES = {14: "Kopfballtechnik", 21: "Tackling", 22: "Technik", 39: "Antritt", 42: "Schnelligkeit", 45: "Sprunghöhe", 10: "Eins gegen Eins"}
 PHASES = ("in_possession", "out_of_possession")
@@ -18,7 +18,7 @@ def player(player_id, index, spots=("AML",), **attributes):
 
 @pytest.fixture
 def suggest(monkeypatch):
-    def run(players, holders=((1, "AML"),), states=None, date="2026-08-29", **report):
+    def run(players, holders=((1, "AML"),), states=None, date="2026-08-29", upcoming=(), **report):
         slots = [{"id": holder, "name": f"P{holder}", **{f"position_{phase}": spot for phase in PHASES}, **{f"role_{phase}": "R" for phase in PHASES}}
                  for holder, spot in holders]
         monkeypatch.setattr(opponent, "report", lambda bridge: {
@@ -29,6 +29,7 @@ def suggest(monkeypatch):
             "name": "4-3-3 DM Breit (Kontrolliert)", "formation_in_possession": "4-1-2-3 DM Breit", "formation_out_of_possession": "4-1-4-1 DM", "lineup": slots})
         fit = {"available": True, "injured": False, "loaned_out": False, "condition": 100, "sharpness": 100}
         monkeypatch.setattr(planning, "squad_state", lambda bridge: {one["id"]: fit | (states or {}).get(one["id"], {}) for one in players})
+        monkeypatch.setattr(matches, "matches", lambda bridge: {"upcoming": [{"date": day, "opponent": name} for day, name in upcoming]})
         monkeypatch.setattr(game, "status", lambda bridge: {"game_date": "2026-08-28"})
         return matchup.suggest(None)
     return run

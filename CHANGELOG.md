@@ -3,20 +3,112 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
-## 1.10.0 (25.12.2026)
+## 1.19.0 (25.12.2026)
 
 Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
 
 - Fragst du im Chat nach einem Plan für den nächsten Gegner, liest er jetzt auch die Ratschläge deines Co-Trainers im Spiel mit. Er
   sagt, wo er zustimmt, wo er etwas anderes rät und warum, zum Beispiel bei „Flanken zulassen“ oder „Flanken verhindern“.
 - Das gilt auch für die Gegneranweisungen: Der Chat kennt die Ratschläge zu einzelnen Gegenspielern und was du davon eingestellt hast.
-
-## 1.9.0 (25.12.2026)
-
-Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).
-
 - Der Chat kennt jetzt alle 27 Menüs der Teamanweisungen. Neu dabei sind zum Beispiel Pass-Aufnahme, Abstöße, Tackling und
   Gegnerische Flanken. Bisher musstest du dort selbst nachsehen.
+
+## 1.18.1 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Weltweite Suche während eines Spiels: Die Seite sagt jetzt verständlich, dass sie erst nach dem Abpfiff geht und dein Filter
+  in FM unverändert ist. Bisher stand dort eine englische Fehlermeldung, und der Filter sei vielleicht verloren.
+
+## 1.18.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Verein > Saisonrückblick: Die neue Seite macht aus deiner Saison ein Bild zum Speichern, Kopieren und Teilen, zum Beispiel auf
+  Discord: Tabelle, Bilanz, Punkte Spiel für Spiel, die besten Spieler nach Toren, Vorlagen und Noten und wer sich am stärksten
+  verbessert hat. Mitten in der Saison ist es ein Zwischenstand. Was noch fehlt oder das Spiel nicht nennt, steht im Bild. Es
+  entsteht auf deinem Rechner, wird nirgends hochgeladen und nimmt das Aussehen und die Sprache der Seite an. Dein Name steht nicht darin.
+- Chat: Codex und Claude können den Rückblick ebenfalls lesen, zum Beispiel für die Frage „Wie lief meine Saison bisher?“.
+
+## 1.17.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung > Verkauf: Die neue Seite zeigt, wer Geld bringen könnte, ohne dass deine beste Elf schwächer wird, jeweils mit
+  Marktwert, Gehalt, Vertragsende, wer den Platz übernimmt und was dafür und dagegen spricht. Darunter steht, wen du besser
+  behältst und warum: Stammspieler, Talente, Nachrücker und wer gebraucht wird, wenn Geliehene gehen oder andere lange verletzt
+  sind. Die Grenzen sind Faustregeln des Co-Trainers.
+- Spielersuche: Von der neuen Seite kommst du mit den möglichen Einnahmen direkt zum Budgetfilter und von dort wieder zurück.
+- Chat: Codex und Claude können die Verkaufskandidaten ebenfalls lesen, zum Beispiel für die Frage „Wen könnte ich verkaufen?“.
+
+## 1.16.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktik > Rotation: Die neue Seite plant die nächsten drei bis vier Spiele: wer spielt, wer pausiert und wer früh ausgewechselt
+  werden sollte, jeweils mit Begründung. Sie rechnet die erwarteten Minuten von Spiel zu Spiel weiter und berücksichtigt den Abstand
+  zwischen den Spielen, die Bedeutung, Kondition, Risikofaktoren, Sperren und wann Verletzte zurück sind. Talente, die Spielzeit
+  brauchen, bekommen einen Platz, wo der Unterschied klein ist. Das nächste Spiel entspricht der vorgeschlagenen Elf mit ihrem
+  Wechselplan. Die Grenzen sind Faustregeln des Co-Trainers.
+- Chat: Codex und Claude können den Plan ebenfalls lesen, zum Beispiel für die Frage „Wen sollte ich schonen?“.
+
+## 1.15.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Mannschaft > Talente: Der neue Talente-Radar zeigt für alle bis 23 Jahre, wer sich gut entwickelt, wer stagniert und wer
+  Spielzeit oder eine Leihe braucht, jeweils mit Begründung und nächstem Schritt. Der Trend kommt aus den Attributen, die der
+  Co-Trainer gespeichert hat. Reichen die Tage dafür noch nicht, steht das dabei, und es zählen nur die Pfeile im Spiel.
+  Verletzte gelten nicht als stagnierend. Ab wann etwas zählt, sind Faustregeln des Co-Trainers.
+- Chat: Codex und Claude können den Talente-Radar ebenfalls lesen, zum Beispiel für die Frage „Wen sollte ich verleihen?“.
+
+## 1.14.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: Unter der heutigen Besetzung stehen jetzt „Deine nächsten zwei Jahre“: für jede Position deiner Taktik, wie viele
+  Spieler in einem und in zwei Jahren noch da sind, wer durch Vertrag, Leihe oder Alter wegfällt, wer aus dem Verein nachrücken
+  kann und was du tun kannst. Auch Verliehene und Spieler der zweiten Mannschaft zählen als Nachrücker. Altersgrenzen und die
+  Entwicklung junger Spieler sind Faustregeln des Co-Trainers.
+- Kaderplanung: Verletzte zählen in beiden Tabellen mit, weil sie zurückkommen. Daneben steht, wie lange sie noch ausfallen.
+- Chat: Codex und Claude können diese Planung ebenfalls lesen, zum Beispiel für die Frage „Wo muss ich in zwei Jahren
+  nachlegen?“.
+
+## 1.13.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Portal: Ganz oben steht jetzt „Heute wichtig“ mit höchstens fünf Themen, das dringendste zuerst: Ausfälle in deiner Startelf,
+  Angebote für Spieler, müde oder überlastete Spieler, schlechte Moral, auslaufende Verträge und ein Trainingsplan, der nach
+  Spielen zu wenig Erholung lässt. Jedes Thema nennt den Grund und führt zur passenden Seite. Ist weniger los, stehen dort weniger
+  Themen. Was dringend ist, sind Richtwerte des Co-Trainers.
+- Portal: Der Kasten „Schonen“ ist darin aufgegangen. Alle Einzelheiten stehen weiter unter Training.
+- Chat: Codex und Claude können die Liste ebenfalls lesen, zum Beispiel für die Frage „Was steht heute an?“.
+
+## 1.12.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Nächster Gegner: Unter der vorgeschlagenen Aufstellung steht jetzt ein Wechselplan: wer etwa um die 60. und um die
+  75. Minute kommen sollte, für wen und warum. Es zählen Kondition, Minuten der letzten 14 Tage, Risikofaktor, Spielpraxis,
+  Ausdauer und wie bald das nächste Spiel folgt. Fällt niemand auf, bekommen Spieler ohne Spielpraxis einen Kurzeinsatz. Ein
+  Wechsel bleibt immer für Verletzungen übrig. Es sind Faustregeln, im Spiel ändert sich nichts.
+- Taktiken > Laufendes Spiel: Ist ein Spieler müde oder schwach, schlägt der Co-Trainer zuerst den Ersatz aus deinem Wechselplan
+  vor, solange er auf der Bank sitzt, auf den Platz passt und deutlich frischer ist.
+- Chat: Codex und Claude können den Wechselplan ebenfalls lesen.
+
+## 1.11.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Nach dem Abpfiff: Neu ist eine Analyse zu jedem Spiel der Saison: Was hat funktioniert, was nicht, passt das Ergebnis
+  zu den Chancen, und wie liegen die Werte gegenüber deinem Schnitt?
+- Dort steht auch, wie es nach jedem Rat weiterging, bei den Ratschlägen deines Trainerteams und bei denen des Co-Trainers. Dafür
+  muss während des Spiels „Laufendes Spiel“ offen sein und sich automatisch aktualisieren. Ein Spiel beweist wenig, deshalb zählt
+  die Seite über alle mitgelesenen Spiele mit.
+- Der Co-Trainer speichert dafür den Verlauf deiner Spiele in einer kleinen Datei auf deinem Rechner. Mehr dazu in der
+  [README](README.md#was-gespeichert-wird).
+- Chat: Codex und Claude können die Analyse ebenfalls lesen.
 
 ## 1.8.4 (25.12.2026)
 

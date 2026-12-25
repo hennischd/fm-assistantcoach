@@ -49,12 +49,12 @@ def table(bridge: Bridge) -> dict[str, Any]:
     raise BridgeError("The game shows no league table for the user's league at the moment.")
 
 
-def leaders(bridge: Bridge, limit: int = 10) -> dict[str, Any]:
-    """The best players of the user's league by each statistic, and where the user's own stand."""
+def leaders(bridge: Bridge, limit: int = 10, stats: list[str] | None = None) -> dict[str, Any]:
+    """The best players of the user's league by each statistic, or only by those named, and where the user's own stand."""
     own = bridge.get("/get", [("root", "Human"), ("props", "Team.Name")])["values"].get("Team.Name")
     paths = ["Player.UniqueId", "Player.Name", "Player.Age", "Player.PositionCombinedString", "Team.Name", "StatValueFloat", "Position"]
     rankings = {}
-    for stat, kind in _LEADERS.items():
+    for stat, kind in ((stat, _LEADERS[stat]) for stat in stats or _LEADERS):
         rows = bridge.get("/get", [
             ("root", "Human"), ("ctx", "Gender:0"), ("ctx", "Stage:-1"), ("ctx", f"Type:{kind}"), ("list", f"{_LEAGUE}.PlayerStats.Players"),
             ("props", ",".join(paths))])["items"]
@@ -92,8 +92,7 @@ def upcoming(bridge: Bridge) -> dict[str, Any]:
     """This week, the next matches and the rules that hold for them."""
     days = bridge.get("/get", [
         ("root", "Human"), ("list", "GeneralCalendar.DaysOverview"), ("contexts", True), ("props", "Date,DayOfTheWeek,IsCurrentDay,Events")])["items"]
-    fixtures = bridge.get("/get", [("root", "Human"), ("list", "Team.Next5FixturesData"), ("contexts", True), ("props", ",".join(
-        f"Fixture.{path}" for path in ("FixtureDate", "Competition.Name", "HomeTeam.Name", "AwayTeam.Name")))])["items"]
+    fixtures = next_matches(bridge)
     rules = bridge.get("/get", [("root", "Human"), ("base", "Team.NextFixture"), ("contexts", True), (
         "props", "FixtureDate,Competition.Name,MatchRules.SubstituteString,MatchRules.SquadRegistration")])["values"] if fixtures else {}
     # Whether the squad meets these rules stays open, so only the rules themselves are asked for.
@@ -106,15 +105,22 @@ def upcoming(bridge: Bridge) -> dict[str, Any]:
         "week": [{
             "date": day.get("Date"), "today": day.get("IsCurrentDay"),
             "events": [title for event in day.get("Events") or [] if (title := text(event.get("Title")))]} for day in (item["values"] for item in days)],
-        "next_matches": [{
-            "date": one.get("Fixture.FixtureDate"), "competition": one.get("Fixture.Competition.Name"),
-            "home": one.get("Fixture.HomeTeam.Name"), "away": one.get("Fixture.AwayTeam.Name")} for one in (item["values"] for item in fixtures)],
+        "next_matches": fixtures,
         "next_match_rules": {
             "date": rules.get("FixtureDate"), "competition": rules.get("Competition.Name"),
             "substitutes": rules.get("MatchRules.SubstituteString"), "eligibility": rules.get("MatchRules.SquadRegistration")},
         "league_squad_rules": [text(item["values"].get("SquadSelectionRuleString")) for item in squad],
         "expecting_international_call_up": [item["values"].get("Name") for item in called_up],
     }
+
+
+def next_matches(bridge: Bridge) -> list[dict[str, Any]]:
+    """The next five matches."""
+    rows = bridge.get("/get", [("root", "Human"), ("list", "Team.Next5FixturesData"), ("contexts", True), ("props", ",".join(
+        f"Fixture.{path}" for path in ("FixtureDate", "Competition.Name", "HomeTeam.Name", "AwayTeam.Name")))])["items"]
+    return [{
+        "date": one.get("Fixture.FixtureDate"), "competition": one.get("Fixture.Competition.Name"),
+        "home": one.get("Fixture.HomeTeam.Name"), "away": one.get("Fixture.AwayTeam.Name")} for one in (item["values"] for item in rows)]
 
 
 def unread_messages(bridge: Bridge) -> dict[str, Any]:
@@ -168,7 +174,7 @@ def rival_matches(bridge: Bridge, team: str) -> dict[str, Any]:
 
 def performance(bridge: Bridge) -> dict[str, Any]:
     """Every club's averages over its league matches of this season."""
-    names, league = _names(bridge), _name(bridge)
+    names, league = _names(bridge), league_name(bridge)
     clubs = []
     for index, club in enumerate(names):
         played = [match for match in _matches(bridge, index) if match["played"] and match["competition"] == league]
@@ -185,7 +191,7 @@ def performance(bridge: Bridge) -> dict[str, Any]:
 
 def cup(bridge: Bridge) -> dict[str, Any]:
     """The rounds the user's cups are in now, with all ties."""
-    league, year = _name(bridge), _season(bridge)
+    league, year = league_name(bridge), _season(bridge)
     competitions = bridge.get("/get", [("root", "Human"), ("list", _COMPETITIONS), ("contexts", True), ("props", "UniqueId,Name")])["items"]
     result = []
     for index, name in enumerate(item["values"].get("Name") for item in competitions):
@@ -238,7 +244,7 @@ def _team(bridge: Bridge, team: str) -> tuple[int, str]:
     return found[0], teams[found[0]]
 
 
-def _name(bridge: Bridge) -> str | None:
+def league_name(bridge: Bridge) -> str | None:
     return bridge.get("/get", [("root", "Human"), ("base", _LEAGUE), ("contexts", True), ("props", "Name")])["values"].get("Name")
 
 

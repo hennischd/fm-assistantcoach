@@ -16,12 +16,16 @@
     "inbox": "Inbox",
     "contracts": "Contracts",
     "loans": "Loans",
+    "talents": "Talents",
     "styles": "Styles",
     "matches": "Matches",
     "live": "Live match",
+    "analysis": "After the final whistle",
     "opponent": "Next opponent",
+    "rotation": "Rotation",
     "patches": "Patches",
     "search": "Player search",
+    "sales": "Sales",
     "scouting": "Scouting",
     "hiring": "Staff recruitment",
     "plan": "Training plan",
@@ -31,6 +35,7 @@
     "finances": "Finances",
     "table": "Table",
     "leaders": "League statistics",
+    "recap": "Season review",
     "staff": "Staff",
     "roles": "Roles",
     "eleven": "Best eleven",
@@ -112,7 +117,6 @@
     "question_eleven": "Which starting eleven do you recommend for my next match, and why?",
     "recent": "Recent matches",
     "better": "Stronger options",
-    "spare": "Needs a rest",
     "out": "Unavailable",
     "nobody_out": "No injuries and no suspensions.",
     "ban_matches": { "one": "{count} match", "other": "{count} matches" },
@@ -123,6 +127,83 @@
     "win": "Win",
     "loss": "Defeat",
     "draw": "Draw"
+  },
+  "today": {
+    "title": "Important today",
+    "nothing": "Nothing is urgent right now. You'll find everything else below.",
+    "urgency": {
+      "now": "Now",
+      "soon": "Soon",
+      "later": "Keep in mind"
+    },
+    "topics": {
+      "eleven": {
+        "one": "One place in your starting eleven is open",
+        "other": "{count} places in your starting eleven are open"
+      },
+      "offers": {
+        "one": "An offer for one player",
+        "other": "Offers for {count} players"
+      },
+      "load": {
+        "one": "One player needs a rest",
+        "other": "{count} players need a rest"
+      },
+      "mood": {
+        "one": "One player has low morale",
+        "other": "{count} players have low morale"
+      },
+      "contracts": {
+        "one": "One contract ends within twelve months",
+        "other": "{count} contracts end within twelve months"
+      },
+      "plan": "Your training schedule leaves little time to recover"
+    },
+    "advice": {
+      "eleven": "Change the line-up before the next match.",
+      "offers": "Answer in the game before the offer runs out.",
+      "load": "Give them time off, halve the intensity or change the line-up for the next match.",
+      "mood": "Talk to them in the game, ideally before they play again.",
+      "contracts": "Decide who you want to keep. In the last half year, other clubs can often negotiate already.",
+      "plan": "Change the sessions on the game's training screen."
+    },
+    "open": {
+      "eleven": "Go to tactics",
+      "offers": "Go to the contract",
+      "load": "Go to the workload check",
+      "mood": "Go to the squad",
+      "contracts": "Go to contracts",
+      "plan": "Go to training"
+    },
+    "short": {
+      "eleven": "starting eleven",
+      "offers": "offers",
+      "load": "workload",
+      "mood": "morale",
+      "contracts": "contracts",
+      "plan": "training schedule"
+    },
+    "injured": "Injured, still out for: {time}",
+    "injured_only": "Injured",
+    "banned": "Suspended: {scope}",
+    "vacant": "Nobody holds this place yet.",
+    "offer": {
+      "one": "{count} offer",
+      "other": "{count} offers"
+    },
+    "starts": "In your starting eleven",
+    "morale": "Morale: {morale}",
+    "until": {
+      "one": "Until {date}, {count} day left",
+      "other": "Until {date}, {count} days left"
+    },
+    "more": {
+      "one": "and {count} more",
+      "other": "and {count} more"
+    },
+    "less_urgent": "Less urgent: {topics}.",
+    "unreadable": "The game couldn't name contracts and offers just now.",
+    "basis": "What counts as urgent follows Co-Trainer's own guide values, not the game's."
   },
   "squad": {
     "search": "Name or position",
@@ -256,6 +337,7 @@
     "none": "There are no key findings for your latest matches."
   },
   "live": {
+    "as_planned": "Your substitution plan said the same.",
     "none": "None of your matches is being played. Kick off in the game and then read again here.",
     "suggestions": "The co-trainer's suggestions",
     "substitutions": "Substitutions",
@@ -273,6 +355,7 @@
     },
     "staff_said": "Your staff said on this in minute {minute}: “{text}”.",
     "why_not": {
+      "planned": "I prefer {on}, who was planned for this change before the match.",
       "not_fresher": "I don't suggest {name}, who is hardly any fresher.",
       "position": "I don't suggest {name}, who doesn't suit this position or suits it less.",
       "taken": "{name} is already meant for another substitution here.",
@@ -364,10 +447,17 @@
         "regroup": "Regroup",
         "standard": "Standard",
         "counterpress": "Counter-Press"
+      },
+      "opposing_crosses": {
+        "name": "Cross Engagement",
+        "stop": "Stop Crosses",
+        "balanced": "Balanced",
+        "invite": "Invite Crosses"
       }
     },
     "again": "Read again",
     "auto": "Update automatically",
+    "to_analysis": "To the analysis after the final whistle",
     "reading": "Reading again …",
     "read_at": "Last read at {time}.",
     "failed": "The game gave no answer at {time}. These are the last numbers.",
@@ -581,6 +671,103 @@
         "finding": "They play two strikers.",
         "answer": "The centre-backs have to mark tightly and stay focused."
       }
+    }
+  },
+  "substitutes": {
+    "title": "Substitution plan",
+    "around": "Around minute {minute}",
+    "next": {
+      "one": "The match after that is on {date} against {opponent}, {count} day later.",
+      "other": "The match after that is on {date} against {opponent}, {count} days later. That is enough time to recover."
+    },
+    "next_short": {
+      "one": "Only {count} day later, on {date}, you play {opponent}. That is why I plan changes earlier.",
+      "other": "Only {count} days later, on {date}, you play {opponent}. That is why I plan changes earlier."
+    },
+    "next_unknown": "The game doesn't name the match after this one right now. The plan therefore only counts how worn the players are.",
+    "nothing": "Nobody in the eleven stands out for condition or workload. Decide during the match by the score and the ratings.",
+    "to_spare": "{name} doesn't stand out. The change is only worth it if the match allows it.",
+    "practice": "{name} needs match practice (sharpness {sharpness}%, hasn't played in 14 days), and even a short appearance helps.",
+    "risk": "The game names a risk factor for {name}: {game_risk}.",
+    "points": "{on} gets {points} points in this place, {off} gets {instead}.",
+    "points_on": "{name} gets {points} points in this place.",
+    "nobody": "I found no suitable replacement who isn't worn themselves or clearly weaker.",
+    "from_eleven": "The plan starts from the suggested eleven. Put those who come on on the bench.",
+    "condition_later": "The match is more than two days away, so today's condition doesn't count yet. Read the plan again shortly before the match.",
+    "basis": "These too are the co-trainer's rules of thumb, not the game's. The plan uses four changes at most, so that of the usual five one is left for injuries. During the match, what really happens counts: then “Live match” helps, which takes your plan into account as long as the co-trainer hasn't been restarted since.",
+    "reasons": {
+      "sharpness": "sharpness only {sharpness}%",
+      "stamina": "stamina only {stamina}",
+      "game_risk": "a risk factor according to the game: {text}"
+    }
+  },
+  "rotation": {
+    "title": "Who plays and who rests",
+    "loading": "Planning the next matches. The first time this can take half a minute …",
+    "summary": "{date} against {opponent}:",
+    "rest_now": "Rest {players}.",
+    "early_now": "Take off early: {players}.",
+    "nobody": "Nobody has to rest.",
+    "match": "{date}: {opponent}",
+    "home": "Home match",
+    "away": "Away match",
+    "days": { "one": "{count} day after the match before", "other": "{count} days after the match before" },
+    "first": "This is the suggested eleven with its planned changes.",
+    "to_opponent": "Go to “Next opponent”",
+    "swap": "{on} for {off}",
+    "because": "{name}: {reasons}.",
+    "for_talent": "Not a must: {reasons}.",
+    "points": "{on} is worth {points} points in this place, {off} {instead}.",
+    "talent": "Talent",
+    "early_title": "Plays, but should come off early",
+    "early": "from about minute {minute}",
+    "early_for": "from about minute {minute} for {on}",
+    "worn_too": "Worn as well, but a match only allows so many changes: {players}.",
+    "no_cover": "No suitable replacement found",
+    "back": "Fit again, on the bench first: {players}.",
+    "maybe_back": "May be back already, but not planned with yet: {players}.",
+    "out": "Out: {players}.",
+    "lineup": "Planned eleven",
+    "points_head": "Points",
+    "minutes": { "one": "{count} min", "other": "{count} min" },
+    "minutes_note": "The number below each entry is the expected playing time in the 14 days before the match.",
+    "waiting": "I found no suitable start for {players} in these matches.",
+    "only_next": "The game names only one match. Planning a rotation takes the ones after it.",
+    "unreadable": {
+      "table": "The table couldn't be read, so I don't know how much the league matches count.",
+      "talents": "Which talents need playing time couldn't be read, so the plan doesn't consider it."
+    },
+    "basis": "These are the co-trainer's rules of thumb, not the game's. A player should rest from {many_minutes} minutes in 14 days on, or from {many_before_short_break} if there are fewer than {short_break} days between two matches, a more important match follows or the game names a risk factor. In important matches a replacement may be only slightly weaker, in friendlies more. Today's condition only counts for matches in the next two days.",
+    "limits": "There is no scouting report on the later opponents yet, and I can't foresee new injuries, bans or international matches. How much the cup matters is up to you. Read the plan again after every match.",
+    "ask": "Ask {ai} about the rotation",
+    "question": "Who should I rest in the next matches, and who should play instead?",
+    "importance": {
+      "friendly": "Friendly, good for trying things out",
+      "rival": "Direct rival in the table, so it matters",
+      "league": "League match",
+      "cup": "Another competition, counted like a league match here",
+      "unknown": "Importance not known"
+    },
+    "plans": {
+      "start": "Plays",
+      "early": "Plays, off early",
+      "rest": "Rests",
+      "comes_on": "Comes on",
+      "bench": "Bench",
+      "injured": "Injured",
+      "maybe_back": "Maybe back",
+      "back": "Back, bench",
+      "banned": "Banned"
+    },
+    "reasons": {
+      "minutes": "about {minutes} minutes expected in the 14 days before",
+      "short_break": "only {days} days since the last match",
+      "saved_for": "the more important match against {opponent} follows only {days} days later",
+      "condition": "condition only {condition}%",
+      "game_risk": "risk factor named by the game: {text}",
+      "sharpness": "match sharpness only {sharpness}%",
+      "stamina": "stamina only {stamina}",
+      "talent": "{name} needs playing time, and the difference is small enough here"
     }
   },
   "training": {
@@ -816,7 +1003,6 @@
     "match_practice": "Needs minutes"
   },
   "workload": {
-    "nobody_overloaded": "Nobody is overloaded right now.",
     "nobody": "No player stands out.",
     "breaks": "Breaks between matches",
     "short_break": { "one": "There is only {count} day before the match against {opponent} on {date}.", "other": "There are only {count} days before the match against {opponent} on {date}." },
@@ -896,8 +1082,9 @@
     "elsewhere": "Can also play here",
     "count": "{have} of {wanted}",
     "age": { "one": "{count} year old", "other": "{count} years old" },
+    "injured": "injured, still out for: {time}",
     "borrowed": "only on loan",
-    "basis": "The aim is two players for each place in your tactic. A player counts if they are at most half a star behind the best in that position. Each player counts only once, even if they can play several positions.",
+    "basis": "The aim is two players for each place in your tactic. A player counts if they are at most half a star behind the best in that position. Injured players count, as they come back. Each player counts only once, even if they can play several positions.",
     "ask": "Ask {ai} where to strengthen",
     "question": "Which positions in my squad have too little cover, and what should I look for in new signings?",
     "search": "What to look for",
@@ -916,6 +1103,164 @@
     "search_out_of_possession": "out of possession",
     "search_basis": "The game says which attributes count for the role. The numbers are the co-trainer's own guide values, taken from {players}.",
     "search_no_basis": "The game says which attributes count for the role. Your squad has no fitting players to take guide values from."
+  },
+  "outlook": {
+    "title": "Your next two years",
+    "gaps": "Open in two years: {positions}",
+    "intro": "Without new contracts or players, fewer remain here than your tactic has places. The most pressing comes first.",
+    "no_gaps": "Every place in your tactic still has somebody in two years.",
+    "now": "Today",
+    "one_year": "In 1 year",
+    "two_years": "In 2 years",
+    "leaving": "Who drops out",
+    "successors": "Who can step up",
+    "what_to_do": "What you can do",
+    "contract": "Contract until {date}",
+    "loan": "On loan until {date}",
+    "loan_open": "Only on loan",
+    "age": { "one": "{count} year old by then", "other": "{count} years old by then" },
+    "ready": "Good enough already: {stars} stars",
+    "growing": "Now {stars} stars, soon about {expected}",
+    "counts_at": "Planned for: {position}",
+    "loaned_out": "Out on loan now",
+    "nobody_leaves": "Nobody",
+    "no_successor": "Nobody at the club",
+    "nothing_to_do": "Nothing pressing",
+    "steps": {
+      "renew": "Renew contracts that end",
+      "loan": "Buy or replace the borrowed player",
+      "develop": "Give the successor playing time",
+      "sign": "Look for a new player"
+    },
+    "unreadable": {
+      "contracts": "The game couldn't name contracts and loans just now, so contracts that end are missing here.",
+      "potential": "The game couldn't name the potential of every player, so some who could step up may be missing."
+    },
+    "basis": "These are the co-trainer's rules of thumb, not the game's: outfield players no longer count from the age of {age}, goalkeepers from {keeper}. Young players gain at most {growth} stars a year, up to the potential your coaches see. Injured players count, as they come back. Clauses that extend a contract by themselves aren't included. Somebody named for several positions can only fill one gap.",
+    "ask": "Ask {ai} for a two-year plan",
+    "question": "Which positions in my squad become a problem in the next one or two years, who can step up, and what should I tackle first?"
+  },
+  "sales": {
+    "title": "Who you could sell",
+    "together": { "one": "You could let {players} go without your best eleven getting weaker. Value: {amount}.", "other": "You could let {players} go together without your best eleven getting weaker. Combined value: {amount}." },
+    "nobody": "Right now there is nobody you should sell without a second thought.",
+    "range": "{from} to {to}",
+    "levels": {
+      "sell": "Can go",
+      "later": "Better later",
+      "replace": "Only with a replacement"
+    },
+    "search": "Look for players with {amount} added to the budget",
+    "budget": "Your transfer budget is {budget}. The lower end of each value is counted. How much of it really reaches the budget is up to your board.",
+    "candidates": "Candidates",
+    "verdict": "Verdict",
+    "wage": "Wage: {wage}",
+    "takes_over": "Who takes over",
+    "in": {
+      "eleven": "Moves into the best eleven: {position}",
+      "cover": "Then counts as cover: {position}"
+    },
+    "away": "Not needed, out on loan now",
+    "not_needed": "Not needed, doesn't count as cover",
+    "speaks_for": "What speaks for it",
+    "speaks_against": "What speaks against it",
+    "for": {
+      "offers": { "one": "{count} offer is in", "other": "{count} offers are in" },
+      "interest": { "one": "{count} club is interested", "other": "{count} clubs are interested" },
+      "contract": "Contract ends on {date}, free to leave after that",
+      "contract_later": "Contract ends on {date}",
+      "age": "Soon {count} years old and no longer planned with by then"
+    },
+    "against": {
+      "cover": "Leaves only {have} of {wanted} at: {position}",
+      "cover_injured": "{name} would take over, but is out for long",
+      "cover_borrowed": "{name} would take over, but is only on loan here",
+      "stand_in": "Next in line where cover is thin: {position}",
+      "injured": "Injured, which makes a sale harder",
+      "loaned_out": "Out on loan now",
+      "fresh": "New contract only since {date}"
+    },
+    "stay": "Who you should rather keep",
+    "why": "Why",
+    "keep": {
+      "eleven": "Your best eleven loses {points} points without this player",
+      "loans": "Needed once the borrowed players leave: otherwise {points} points less",
+      "injuries": "Needed while others are out for long: otherwise {points} points less",
+      "empty": "Without this player a place in the eleven stays empty",
+      "talent": "Talent: {now} of {later} stars",
+      "successor": "Can step up within the next two years: {positions}"
+    },
+    "nobody_stays": "Nobody",
+    "borrowed": "Only on loan here, so not yours to sell: {players}.",
+    "without_value": "Not judged, because the game names neither contract nor value here: {players}.",
+    "unreadable": {
+      "potential": "The game couldn't name the potential of every player. Young players without it are therefore among those to keep."
+    },
+    "basis": "These are the co-trainer's rules of thumb, not the game's. Only those count as candidates without whom the best eleven loses at most {weaker} points of the index, added up over all places. That has to hold without the borrowed players too, and while others are injured for at least {long_out} days. Players with short injuries count, as they are back soon. Talents aged {talent_age} or younger who are at least {talent_room} stars short of their potential are protected, and so is anyone who can step up where cover will soon be thin. A contract counts as new for {fresh} days. The value isn't an offer, and shares other clubs hold in a resale aren't deducted.",
+    "ask": "Ask {ai} who to sell",
+    "question": "Who in my squad could I sell without my best eleven getting weaker, what could that bring in, and who should I not let go under any circumstances?"
+  },
+  "talents": {
+    "title": "Talent radar",
+    "everyone": "All talents",
+    "groups": {
+      "play": "Needs playing time",
+      "loan": "Consider a loan",
+      "injured": "Injured"
+    },
+    "trend": {
+      "up": "Developing well",
+      "flat": "Standing still",
+      "down": "Declining",
+      "up_early": "First impression: good",
+      "down_early": "First impression: declining",
+      "open": "Still open",
+      "injured": "Injured, not judged"
+    },
+    "early": { "one": "For {count} talent, too few days are kept to speak of a trend. It takes at least {days} days in the game. Until then only the arrows the game shows now count.", "other": "For {count} talents, too few days are kept to speak of a trend. It takes at least {days} days in the game. Until then only the arrows the game shows now count." },
+    "few_matches": { "one": "You have played only {count} competitive match this season, so it's too early to say who plays too little.", "other": "You have played only {count} competitive matches this season, so it's too early to say who plays too little." },
+    "record": "{change} attribute points since {since}",
+    "arrows": "Arrows: {rising} up, {falling} down",
+    "development": "Development",
+    "playing": "Playing time",
+    "room": "Room to grow",
+    "next_step": "Next step",
+    "planned": "Planned for: {position}",
+    "not_planned": "Not planned for in your tactic",
+    "minutes": { "one": "{count} minute", "other": "{count} minutes" },
+    "share": "{share}% of the possible time",
+    "too_early": "Too early to judge",
+    "minutes_unknown": "Unknown",
+    "other_team": "Another team of the club",
+    "average": "Average rating {rating}",
+    "lent": "Out on loan, appearances unknown",
+    "at_club": "On loan at {club}",
+    "loan_matches": { "one": "{count} appearance", "other": "{count} appearances" },
+    "stars": "{now} of {later} stars",
+    "room_left": "Can still improve",
+    "room_none": "Hardly any room left",
+    "room_unknown": "Potential unknown",
+    "steps": {
+      "recover": "Let the injury heal first",
+      "play": "Give more playing time",
+      "loan": "Find a loan with regular matches",
+      "second_team": "Check appearances, otherwise loan out",
+      "check_loan": "Review the loan, hardly plays there",
+      "train": "Adjust the training",
+      "renew": "Renew the contract"
+    },
+    "nothing_to_do": "Nothing pressing",
+    "unreadable": {
+      "contracts": "The game couldn't name contracts just now, so contracts that end are missing here.",
+      "potential": "The game couldn't name the potential of every player. For those, advice is missing."
+    },
+    "none": "Nobody in your squad is {age} or younger.",
+    "basis": "These are the co-trainer's rules of thumb, not the game's: a talent is anyone aged {age} or younger. The trend comes from the attributes the co-trainer kept over about the last {days} days, together with the arrows in the game. Less than {little}% of the possible minutes in competitive matches counts as little playing time, after {enough_matches} matches at the earliest. Anyone who joined later or was injured for long therefore has fewer minutes. Injured players don't count as standing still.",
+    "other_loans": "Also out on loan but not judged here, because the game names neither age nor attributes with them: {players}.",
+    "to_loans": "To the loans",
+    "to_mentoring": "Mentoring: who your talents can learn from",
+    "ask": "Ask {ai} for a plan for your talents",
+    "question": "Which of my young players are developing well, who is standing still, who needs more playing time or a loan, and what should I do first?"
   },
   "staff": {
     "job_title": "What matters in a job",
@@ -1362,6 +1707,7 @@
     "drawn": "D",
     "lost": "L",
     "goals": "Goals",
+    "difference": "GD",
     "points": "Points",
     "hint": "Click a club to see its squad.",
     "squad": "{team} squad",
@@ -1381,6 +1727,7 @@
     "loading_world": "Searching the whole world in the game and rating whom it finds. This can take a minute …",
     "unmarked": "The co-trainer doesn't know the important attributes of this role. That's why it can't rate anybody for this place.",
     "not_searched": "So it didn't search the world, and your filter in FM is unchanged.",
+    "match_on": "The co-trainer can't search the world while a match is being played. Try again after the final whistle. Your filter in FM is unchanged.",
     "unrated": "The co-trainer couldn't rate anybody for this place. Either nobody it found plays there, or too little is known about their important attributes.",
     "filter_maybe_gone": "Your filter in FM's player search may have been lost. Best check there.",
     "filter_gone": "Your filter in FM's player search is gone. Only the position searched for is set there now.",
@@ -1390,7 +1737,7 @@
     "nobody": "Among the players the co-trainer knows, nobody is better than {player}.",
     "too_expensive": {"one": "{count} player would be better but doesn't fit the budget. Add an amount above or untick the box.", "other": "{count} players would be better but don't fit the budget. Add an amount above or untick the box."},
     "more": "Showing the best {shown} of {count}.",
-    "basis": "Compared with {count} players in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for everybody else. Differences below 3 points mean little."
+    "basis": {"one": "Compared with {count} player in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for everybody else. Differences below 3 points mean little.", "other": "Compared with {count} players in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for everybody else. Differences below 3 points mean little."}
   },
   "roles": {
     "title": "Who suits which role?",
@@ -1436,6 +1783,7 @@
     "extra_less": "Less on top",
     "extra_more": "More on top",
     "up_to": "Shows players up to {amount}",
+    "to_sales": "Who you could sell",
     "too_expensive": {"one": "{count} player is hidden, being too expensive or of unknown price.", "other": "{count} players are hidden, being too expensive or of unknown price."},
     "few_minutes": "Means little yet: {players} with fewer than {least} minutes.",
     "no_marks_outside": {"one": "The co-trainer doesn't know the important attributes of {count} role. It rates no players of other clubs there.", "other": "The co-trainer doesn't know the important attributes of {count} roles. It rates no players of other clubs there."},
@@ -1481,5 +1829,167 @@
     "reset": "Reset roles",
     "basis": "Injured, banned and loaned-out players are left out. Condition and morale don't count here. Whoever holds a place keeps it if the difference is below {noise} points. Nothing is changed in the game.",
     "youth_basis": "The co-trainer doesn't read whether players of the second team and the U19s are fit."
+  },
+  "analysis": {
+    "none": "You haven't played a match this season yet.",
+    "pick": "Match",
+    "deserved": {
+      "earned": "A deserved win: you had clearly the better chances.",
+      "unlucky": "By the chances there was more in it: you had clearly the better ones but didn't win.",
+      "earned_loss": "By the chances the defeat was fair: the opponent had clearly the better ones.",
+      "lucky": "The result is better than the performance: the opponent had clearly the better chances.",
+      "even_won": "By the chances it was even. The win came down to details.",
+      "even_lost": "By the chances it was even. The defeat came down to details.",
+      "even_drawn": "By the chances it was even, and the draw fits that."
+    },
+    "best_player": "Player of the match: {name} ({rating}).",
+    "worked": "What worked",
+    "failed": "What didn't work",
+    "nothing_worked": "By my rules of thumb nothing stands out.",
+    "nothing_failed": "By my rules of thumb nothing was clearly poor.",
+    "topics": {
+      "chances_better": "You had the better chances (xG {xg} to {opponent_xg}).",
+      "chances_worse": "The opponent had the better chances (xG {opponent_xg} to {xg}).",
+      "finishing_good": "Strong finishing: {goals} goals from an xG of {xg}. Don't count on that in the long run.",
+      "finishing_poor": "Poor finishing: {goals} goals from an xG of {xg}. That often evens out.",
+      "conceded_few": "Few goals conceded for the opponent's chances: {goals} from an xG of {xg}. That can be the goalkeeper or luck.",
+      "conceded_many": "Many goals conceded for the opponent's chances: {goals} from an xG of {xg}. That can be the goalkeeper or bad luck.",
+      "harmless": "{possession}% possession, but the worse chances (xG {xg} to {opponent_xg}).",
+      "poor_shots": "Many shots from poor positions: {shots} shots, together only an xG of {xg}.",
+      "loose_passes": "Only {pass_completion}% of your passes arrived.",
+      "own_crosses_many": "Your crosses arrived: {arrived} of {crosses} ({share}%).",
+      "own_crosses_few": "Your crosses hardly arrived: {arrived} of {crosses} ({share}%).",
+      "opposing_crosses_few": "The opponent's crosses did little: {arrived} of {crosses} arrived ({share}%).",
+      "opposing_crosses_many": "Too many of the opponent's crosses arrived: {arrived} of {crosses} ({share}%).",
+      "headers_good": "You were stronger in the air: {headers}% of the headers won.",
+      "headers_poor": "You were weaker in the air: only {headers}% of the headers won.",
+      "red_card": {
+        "one": "{count} sending-off against you.",
+        "other": "{count} sendings-off against you."
+      }
+    },
+    "advice": "Which advice was right?",
+    "not_watched": "I have no record of how this match went. To check advice, “Live match” has to be open with “Update automatically” during the match.",
+    "watched": "Read along from minute {from} to {until}.",
+    "no_advice": "In that time there was no advice I can check.",
+    "minute": "Minute",
+    "who": "From",
+    "what": "Advice",
+    "done": "Followed?",
+    "before": "Before (xG)",
+    "after": "After (xG)",
+    "result": "Outcome",
+    "by": {
+      "staff": "Staff",
+      "own": "Co-Trainer"
+    },
+    "followed": {
+      "yes": "Yes",
+      "no": "Not seen",
+      "unknown": "Unclear"
+    },
+    "span": "{xg} : {opponent_xg} ({from}–{until})",
+    "swap": "{on} for {off}",
+    "verdicts": {
+      "followed": {
+        "better": "It went better afterwards. That speaks for the advice.",
+        "worse": "It went worse afterwards. That speaks against the advice.",
+        "same": "No clear difference."
+      },
+      "ignored": {
+        "better": "It went better without the advice, too.",
+        "worse": "It went worse afterwards. The advice might have helped.",
+        "same": "No clear difference."
+      },
+      "unknown": "Can't be judged."
+    },
+    "tally": "All matches read along",
+    "tally_matches": {
+      "one": "So far {count} match with advice that can be checked.",
+      "other": "So far {count} matches with advice that can be checked."
+    },
+    "tally_few": "That is still too little for a judgement.",
+    "tally_followed": "{by}, followed",
+    "tally_ignored": "{by}, not seen",
+    "better": "Better afterwards",
+    "same": "About the same",
+    "worse": "Worse afterwards",
+    "advice_basis": "This compares the xG difference in up to 20 minutes before and after. It is a hint, not proof: only one way was played, and after a bad spell things often improve by themselves. I only notice changes if the game shows them in your tactic.",
+    "numbers": "Numbers compared",
+    "usual": "{name}, usually",
+    "usual_basis": {
+      "one": "“Usually” is the average of {count} earlier competitive match.",
+      "other": "“Usually” is the average of {count} earlier competitive matches."
+    },
+    "no_usual": "To compare with your average I need at least three earlier competitive matches.",
+    "players": "Your players",
+    "best": "Best",
+    "weak": "Below their level",
+    "substitutes": "Came on",
+    "basis": "Rules of thumb of our own, not the game's verdict. A single match proves little, only several show a direction.",
+    "you": "You"
+  },
+  "recap": {
+    "title": "Your season as a picture",
+    "intro": "To save or share, for example on Discord. The picture is made here on your computer and isn't uploaded anywhere. It follows the look you choose behind the gear.",
+    "save": "Save picture",
+    "copy": "Copy picture",
+    "saved": "Saved, have a look in your downloads.",
+    "copied": "Copied. You can paste it now.",
+    "not_copied": "Copying didn't work here. Use “Save picture” instead.",
+    "finished": "Season review {season}",
+    "so_far": "Season {season}, as of {date}",
+    "place": "League position",
+    "rank": "#{rank}",
+    "points": {
+      "one": "{count} point",
+      "other": "{count} points"
+    },
+    "results": "Won-drawn-lost",
+    "matches": {
+      "one": "{count} competitive match",
+      "other": "{count} competitive matches"
+    },
+    "goals": "Goals",
+    "all_competitions": "In all competitive matches",
+    "xg": "Expected goals (xG)",
+    "per_match": "Per match, own : opponents",
+    "biggest_win": "Biggest win",
+    "against": "Against {opponent}",
+    "course": "Points in the league",
+    "short": {
+      "won": "W",
+      "drawn": "D",
+      "lost": "L"
+    },
+    "league_rank": "Number {rank} in the league",
+    "appearances": {
+      "one": "{count} appearance",
+      "other": "{count} appearances"
+    },
+    "development": "Most improved",
+    "balance": "In the squad: {better} better, {worse} weaker",
+    "since": "Aged {age}, since {date}",
+    "too_early": "It is too early for this: attributes are kept for {days} of at least {enough} days in the game.",
+    "not_read": "The game couldn't tell this just now.",
+    "nothing": {
+      "table": "No matchday yet, so there is no table yet.",
+      "matches_of_the_league": "You haven't played a league match yet.",
+      "goals": "No goal in a competitive match yet.",
+      "assists": "No assist in a competitive match yet.",
+      "average_rating": "No rating with enough playing time yet.",
+      "development": "Nobody has gained attribute points so far."
+    },
+    "unreadable": {
+      "table": "The table is missing from the picture because the game doesn't tell it right now.",
+      "matches_of_the_league": "The course in the league is missing from the picture because the game doesn't tell the league's name right now.",
+      "players": "Goals, assists and ratings are missing from the picture because the game doesn't tell them right now.",
+      "ranks": "The places in the league's rankings are missing from the picture because the game doesn't tell them right now."
+    },
+    "origin": "Numbers from Football Manager 27, as of {date}",
+    "basis": "Goals, assists and ratings come from all competitive matches, places in the league from league matches only and only down to number {top}. Players who are out on loan or have left the club are missing among the best players. “Most improved” counts attribute points since the season began, or since the first day kept after that. Two limits are the co-trainer's rules of thumb: a rating counts from {minutes}% of the possible minutes, an improvement from {enough_days} days kept.",
+    "keep": "The season only counts as over once all league matches are played and you have no competitive match left. Save the picture then, before the new season begins in the game, because the review always shows the current one.",
+    "ask": "Ask {ai} to sum up the season",
+    "question": "How has my season gone so far? What was good, what wasn't, who convinced, and what should I work on next?"
   }
 }

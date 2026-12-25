@@ -15,11 +15,11 @@ from pathlib import Path
 from typing import Any
 
 from . import (
-    TESTED_GAME, __version__, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, opponent, patches, planning, player, profile,
-    ratings, schedule, scouting, staff, styles, tactics, training, workload,
+    TESTED_GAME, __version__, aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, opponent, outlook, patches,
+    planning, player, profile, ratings, recap, rotation, sales, schedule, scouting, staff, styles, tactics, talents, today, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
-from .bridge import Bridge, BridgeError
+from .bridge import Bridge, BridgeError, MatchOn
 from .chat import Chat
 
 PORT = 5128
@@ -28,6 +28,7 @@ _FILES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/roles.js": ("roles.js", "text/javascript"),
+    "/recap.js": ("recap.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/stadium.webp": ("stadium.webp", "image/webp"),
     **{f"/{file.name}": (file.name, "font/woff2") for file in _PAGE.iterdir() if file.name.endswith(".woff2")},
@@ -69,12 +70,17 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/training-plan": schedule.training_plan,
     "/api/styles": styles.style_check,
     "/api/planning": planning.planning,
+    "/api/outlook": outlook.outlook,
+    "/api/talents": talents.talents,
+    "/api/rotation": rotation.rotation,
+    "/api/sales": sales.sales,
     "/api/staff": staff.club_staff,
     "/api/key-attributes": staff.key_attributes,
     "/api/market": coaching.market,
     "/api/profiles": profile.search_profiles,
     "/api/training-stars": coaching.training_stars,
     "/api/best-assignment": coaching.best_assignment,
+    "/api/today": today.today,
     "/api/workload": workload.workload_check,
     "/api/patches": patches.patch_check,
     "/api/contracts": player.contracts,
@@ -85,6 +91,7 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/inbox": lambda bridge: league.inbox(bridge, with_text=True),
     "/api/table": league.table,
     "/api/leaders": league.leaders,
+    "/api/recap": recap.recap,
     "/api/finances": club.finances,
     "/api/transfer-clauses": club.transfer_clauses,
     "/api/board": club.board,
@@ -139,6 +146,9 @@ class _Handler(BaseHTTPRequestHandler):
         if url.path == "/api/rival":
             team = urllib.parse.parse_qs(url.query).get("team", [""])[0]
             return self._read(lambda bridge: league.rival_squad(bridge, team))
+        if url.path == "/api/analysis":
+            index = urllib.parse.parse_qs(url.query).get("match", [""])[0]
+            return self._read(lambda bridge: aftermatch.analyse(bridge, int(index) if index.isdecimal() else None))
         if url.path == "/api/new-coach":
             return self._new_coach(urllib.parse.parse_qs(url.query))
         if url.path == "/api/chat":
@@ -228,6 +238,8 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             with self.server.game_lock:
                 result = read(self.server.bridge)
+        except MatchOn as error:
+            return self._json(409, {"error": str(error), "match_on": True})
         except BridgeError as error:
             return self._json(503, {"error": str(error)})
         except Exception as error:  # an answer of an unexpected shape, e.g. after a game update

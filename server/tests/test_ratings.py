@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from cotrainer import history, profile, ratings
-from cotrainer.bridge import BridgeError
+from cotrainer import history, profile, ratings, scouting
+from cotrainer.bridge import BridgeError, MatchOn
 
 
 @pytest.fixture
@@ -184,6 +184,22 @@ def test_finds_the_squads_players_in_other_teams(fake):
     assert [name for name, _ in ratings._other_teams(bridge)] == ["U19", "II"]
 
 
+def test_ability_and_potential_of_the_whole_squad(fake):
+    bridge, answers, _ = fake
+    stars = {"CoachCurrentAbilityStarRange": {"MinValue": 14, "MaxValue": 16}, "CoachPotentialAbilityStarRange": {"MinValue": 18, "MaxValue": 18}}
+
+    def get(q):
+        if "list" not in q:
+            return 200, {"values": {"Team.Name": "C", "Club.Name": "C"}}
+        if q["list"] == ["Club.Teams"]:
+            return 200, {"items": [{"source": {}, "values": {"Name": name}} for name in ("C", "C II")]}
+        players = {"Team.Players": [1], "Club.Teams[1].Players": [5, 6]}[q["list"][0]]
+        return 200, {"items": [{"source": {}, "values": {"UniqueId": player_id, **stars}} for player_id in players]}
+
+    answers["/get"] = get
+    assert ratings.ability_stars(bridge, {1, 5}, []) == {1: (2.5, 4), 5: (2.5, 4)}
+
+
 def test_every_read_is_on_the_list():
     from cotrainer.reads import unchecked
     figures = ",".join(f"{name}Per90" for name in ratings._PER_90.values())
@@ -252,3 +268,16 @@ def test_searching_the_world(fake, monkeypatch):
         ratings.rate_search(bridge, "DC")
     with pytest.raises(ValueError, match="position is one of"):
         ratings.rate_search(bridge, "XX")
+
+
+def test_a_match_refuses_the_search_and_spares_the_filter(fake):
+    bridge, answers, requests = fake
+    answers["own"] = {"Club.Name": "1. FC Köln", "Team.Name": "1. FC Köln"}
+    answers["/player-search"] = lambda q: (409, "A match is being played. Search again when it's over.")
+    with pytest.raises(MatchOn, match="unchanged"):
+        scouting.searched(bridge, "DC")
+    answers["/player-search"] = lambda q: (409, "The game kept some of the search's quick filters on.")
+    with pytest.raises(BridgeError) as refused:
+        scouting.searched(bridge, "DC")
+    assert not isinstance(refused.value, MatchOn)
+    assert [path for path, _ in requests] == ["/player-search"] * 2

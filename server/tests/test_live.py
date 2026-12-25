@@ -144,4 +144,5 @@ def test_league_leaders(fake):
     assert [(one["rank"], one["name"], one["value"]) for one in goals["best"]] == [(1, "P1", 2), (2, "P2", 1)]
     assert [(one["rank"], one["name"]) for one in goals["own"]] == [(2, "P3")]
     assert goals["listed"] == 4
+    assert league.leaders(bridge, 2, ["assists"])["rankings"].keys() == {"assists"}
     assert all("ref" not in query for _, query in requests)

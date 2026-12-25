@@ -54,11 +54,13 @@ function roleFilter(roles, changed) {
     radios("group", ["all", ...Object.keys(GROUPS)].map((group) => [group, t(`roles.groups.${group}`)]), t("squad.position")), select);
 }
 
+const inShort = (value, currency) => `${value.toLocaleString(texts.locale, { notation: "compact", maximumFractionDigits: 2 })} ${currency}`;
+
 // Only players the transfer budget pays for, if need be with some money on top. null if the game gives no budget.
 function budgetFilter({ transfer_budget: budget, currency }, on, changed) {
   if (typeof budget !== "number") return null;
   const name = `extra-${Math.random()}`;
-  const money = (value) => `${value.toLocaleString(texts.locale, { notation: "compact", maximumFractionDigits: 2 })} ${currency}`;
+  const money = (value) => inShort(value, currency);
   const only = el("input", { type: "checkbox", ...(on ? { checked: "" } : {}), onchange: () => changed() });
   const total = el("output", {});
   const presets = EXTRAS.map((value) => el("input", { type: "radio", name, onchange: () => add(value) }));
@@ -79,7 +81,7 @@ function budgetFilter({ transfer_budget: budget, currency }, on, changed) {
     node: el("div", { class: "budget" }, el("label", { class: "check" }, only, t("roles.budget_only", { amount: money(budget) })),
       el("div", { class: "bar filter" }, el("span", {}, t("roles.extra")),
         el("div", { class: "switch", role: "group", "aria-label": t("roles.extra") }, EXTRAS.map((value, i) => el("label", {}, presets[i], el("span", {}, value ? money(value) : t("roles.extra_none"))))),
-        el("span", { class: "steps" }, less, amount, more), total)),
+        el("span", { class: "steps" }, less, amount, more), total, el("a", { href: "#recruitment/sales" }, t("roles.to_sales")))),
   };
 }
 
@@ -404,13 +406,14 @@ function betterAt(slot, found, source) {
 async function everywhere(slot) {
   const response = await send("/api/search-players", { position: slot.position_in_possession.split(" ")[0] });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error);
+  if (!response.ok) throw Object.assign(new Error(body.error), { matchOn: body.match_on });
   return body;
 }
 
 async function replacements(slot, world, tell) {
   const results = [];
   const failed = [];
+  let matchOn = false;
   const here = `in_possession|${slot.position_in_possession.split(" ")[0]}|${slot.role_in_possession}`;
   // Without the role's attributes nobody can be rated, and searching would cost the user the filter for nothing.
   const unmarked = () => results.some(([found]) => found.roles.some((role) => roleKey(role) === here && !role.key.length));
@@ -418,11 +421,11 @@ async function replacements(slot, world, tell) {
   for (const [name, source] of [...SOURCES, ...(world ? [["", "replace.world"]] : [])]) {
     if (!name && unmarked()) break;
     tell(t(name ? "replace.loading" : "replace.loading_world", { source: t(source) }));
-    try { results.push([await (name ? read(name) : everywhere(slot)), source]); } catch (error) { failed.push(el("p", { class: "soft" }, `${t(source)}: ${t("common.unreadable", { error: error.message })}`)); }
+    try { results.push([await (name ? read(name) : everywhere(slot)), source]); } catch (error) { matchOn = Boolean(error.matchOn); failed.push(matchOn ? el("p", { class: "hint" }, t("replace.match_on")) : el("p", { class: "soft" }, `${t(source)}: ${t("common.unreadable", { error: error.message })}`)); }
   }
   const searched = results.find(([, source]) => source === "replace.world")?.[0];
-  // Whether a search that failed got as far as the filter isn't known here.
-  if (world && !searched && !unmarked()) failed.push(el("p", {}, t("replace.filter_maybe_gone")));
+  // The game refuses during a match before it touches the filter. How far any other failed search got isn't known here.
+  if (world && !searched && !unmarked() && !matchOn) failed.push(el("p", {}, t("replace.filter_maybe_gone")));
   if (!results.length) return failed;
   if (unmarked()) return [el("p", { class: "hint" }, t("replace.unmarked"), world ? ` ${t("replace.not_searched")}` : ""), ...failed];
   const seen = new Set();

@@ -36,7 +36,7 @@ blieben unverändert.
 | `fm_get_managed_team_sheet` | gebaut | Startelf und Bank, `fm_get_team_sheet` |
 | `fm_find_fixtures` | gebaut | eigene Spiele in `fm_get_matches`, Ligavereine in `fm_get_rival_matches` |
 | `fm_get_fixture` | gebaut |  |
-| `fm_get_match` | gebaut | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen, Schlüsselerkenntnisse |
+| `fm_get_match` | gebaut | Mannschafts- und Spielerwerte, Tore, Aufstellung mit Rollen, Schlüsselerkenntnisse; dazu eigene Auswertung `fm_analyse_match` |
 | `fm_compare_live_match_windows` | gebaut | `fm_compare_matches`: zwei Gruppen von Spielen nebeneinander |
 | `fm_report_retained_shot_quality` | teilweise | in `fm_compare_matches`: xG je Schuss und Tore gegenüber xG, keine einzelnen Schüsse |
 | `fm_compare_team_league_performance` | gebaut | `fm_get_league_performance`: Schnitt je Ligaspiel für alle Vereine |
@@ -91,6 +91,25 @@ Ebenfalls eigener Wunsch: `fm_rate_squad_roles` bewertet den eigenen Kader je Ro
 `fm_compare_scouted_roles` stellt gescoutete Spieler oder die eigene Liga dem eigenen Besten in derselben Rolle gegenüber. Der
 Index ist ein Richtwert des Co-Trainers: Attribute (wichtige der Rolle doppelt) und halb so stark Sterne ergeben den Grundwert,
 Saisonnote und Training verschieben ihn um wenige Punkte. Was fehlt, bleibt außen vor. Versteckte Fähigkeitswerte fließen nicht ein (`server/src/cotrainer/ratings.py`).
+
+Ebenfalls eigener Wunsch: `fm_get_squad_outlook` zeigt je Position der Taktik, wer in ein bis zwei Jahren durch Vertrag, Leihe
+oder Alter wegfällt und wer aus dem Verein nachrücken kann. Altersgrenzen und Entwicklung sind unsere eigenen Faustregeln
+(`server/src/cotrainer/outlook.py`).
+
+Ebenfalls eigener Wunsch: `fm_check_talents` zeigt, welche Spieler bis 23 Jahre sich gut entwickeln, wer stagniert und wer
+Spielzeit oder eine Leihe braucht. Grundlage sind die gespeicherten Attribute, die Pfeile im Spiel, Minuten und Sterne. Ab wann etwas
+zählt, sind unsere eigenen Faustregeln (`server/src/cotrainer/talents.py`).
+
+Ebenfalls eigener Wunsch: `fm_plan_rotation` plant für die nächsten drei bis vier Spiele, wer spielt und wer pausiert, aus Minuten,
+Kondition, Abstand und Bedeutung der Spiele. Alle Grenzen sind unsere eigenen Faustregeln (`server/src/cotrainer/rotation.py`).
+
+Ebenfalls eigener Wunsch: `fm_find_sale_candidates` zeigt, wer Geld bringen könnte, ohne dass die beste Elf schwächer wird, wer den
+Platz übernimmt und wer bleiben sollte. Grundlage sind Marktwert, Vertrag, Rollenindex und Kaderplanung. Alle Grenzen sind unsere
+eigenen Faustregeln (`server/src/cotrainer/sales.py`).
+
+Ebenfalls eigener Wunsch: `fm_review_season` fasst die Saison zusammen, auch als Zwischenstand: Tabelle, Bilanz, beste Spieler und wer
+sich verbessert hat. Die Seite zeichnet daraus ein Bild zum Teilen (`server/src/cotrainer/recap.py`, `page/recap.js`). Ab wann eine
+Note oder eine Verbesserung zählt, sind unsere eigenen Faustregeln.
 
 Ebenfalls eigener Wunsch: `fm_suggest_mentoring_groups` schlägt Mentoring-Gruppen vor, aus Persönlichkeit, Hierarchie und
 sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel. Ein Spieler kann nur in einer Gruppe sein: Die Vorschläge ersetzen die jetzigen

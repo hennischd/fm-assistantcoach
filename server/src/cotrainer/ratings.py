@@ -55,7 +55,7 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
     profiles = {row["values"].get("UniqueId"): row["values"] for row in bridge.get("/get", [
         *_FIRST, ("props", f"UniqueId,{_NOW},{_LATER},{_FORM}")])["items"]}
     everyone = squad(bridge)["players"]
-    attributes = _squad_attributes(bridge)
+    attributes = squad_attributes(bridge)
     tactic = tactics.managed_tactic(bridge)
     places = _positions([one["positions"] for one in everyone]) | {
         name.split(" ")[0] for slot in tactic["lineup"] for phase in PHASES if (name := slot[f"position_{phase}"])}
@@ -101,6 +101,14 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
         "roles_without_attributes": sorted({role["role"] for role in roles.values() if not role["key"]})}
     _recent.update(bridge=bridge, career=_career(bridge), at=time.monotonic(), squad=result)
     return result
+
+
+def ability_stars(bridge: Bridge, wanted: set[Any], unread: list[str]) -> dict[Any, tuple[float | None, float | None]]:
+    """The coaches' stars for what players of the squad can do now and could one day, by player."""
+    rows = [row["values"] for row in bridge.get("/get", [*_FIRST, ("props", f"UniqueId,{_NOW},{_LATER}")])["items"]]
+    if others := wanted - {raw.get("UniqueId") for raw in rows}:
+        rows += _newer(lambda: _from_other_teams(bridge, others), [], unread, "youth")
+    return {raw.get("UniqueId"): (lineup.middle(raw.get(_NOW)), lineup.middle(raw.get(_LATER))) for raw in rows}
 
 
 def recent(bridge: Bridge) -> dict[str, Any]:
@@ -392,7 +400,8 @@ def _positions(shown: list[str | None]) -> set[str]:
     return set().union(*found) if all(found) else set(POSITIONS)
 
 
-def _squad_attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
+def squad_attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
+    """What the game shows of each player's attributes, and how many of its arrows point up and down."""
     rows, _ = squad_rows(bridge, ["UniqueId", condition.IS_KEEPER, *condition.ATTRIBUTE_PATHS], condition.ATTRIBUTE_CONTEXTS)
     return {raw.get("UniqueId"): _attributes(raw) for _, raw in rows}
 
