@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from . import (
     aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, outlook, patches, planning, player,
-    profile, ratings, recap, rotation, sales, schedule, scouting, staff, styles, tactics, talents, today, training, workload)
+    profile, ratings, recap, rotation, sales, schedule, scouting, staff, staff_advice, styles, tactics, talents, today, training, workload)
 from .bridge import Bridge
 
 # An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
@@ -46,8 +46,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         role in and out of possession. Roles and team_instructions are the game's English keys.
 
         menus has the same instructions as the game's tactics screen shows them, in its order and with every option there is.
-        Use these names whenever you tell the user about team instructions. A menu without "now" can't be read yet: its
-        setting is unknown, so name the menu and let the user look."""
+        Use these names whenever you tell the user about team instructions. Where now is null, the
+        game didn't answer: the setting is unknown, so name the menu and let the user look."""
         tactic = tactics.managed_tactic(bridge)
         return tactic | {"menus": menus.by_phase(tactic["team_instructions"])}
 
@@ -368,6 +368,15 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_opponent_report() -> dict[str, Any]:
         """The scouts' report on the next opponent: assessment, strengths, weaknesses, key player, expected formation and style."""
         return opponent.report(bridge)
+
+    @server.tool()
+    def fm_get_staff_tactical_advice() -> dict[str, Any]:
+        """What the assistant in the game advises for the next match, in the game's own words: advice on the team instructions
+        and against single opponents, with applied telling whether the user took it, and the opposition instructions the user
+        has set. Read it for every plan against the next opponent, to say where you agree with it and where not. against names
+        the match it is for: if that isn't the next opponent, the advice is out of date. Empty lists mean that the game has no
+        advice open now, not that the assistant agrees with you."""
+        return staff_advice.advice(bridge)
 
     @server.tool()
     def fm_suggest_lineup_for_next_match() -> dict[str, Any]:

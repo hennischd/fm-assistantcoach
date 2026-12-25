@@ -26,6 +26,10 @@ class BridgeError(ToolError):
     """
 
 
+class MatchOn(BridgeError):
+    """The search was refused because a match is being played. The plugin looks for one before it touches the filter."""
+
+
 class Bridge:
     def __init__(self, url: str | None = None, timeout: float = 80):
         self.url = (url or os.environ.get("COTRAINER_BRIDGE_URL") or DEFAULT_URL).rstrip("/")
@@ -69,7 +73,10 @@ class Bridge:
         except urllib.error.HTTPError as error:
             if changes and error.code in (404, 405):
                 raise BridgeError("The plugin in the game is too old to search for players. Install the current one.") from error
-            raise BridgeError(f"The game's bridge answered {error.code}: {error.read().decode('utf-8', 'replace')}") from error
+            answer = error.read().decode("utf-8", "replace")
+            if changes and error.code == 409 and answer.startswith("A match is being played"):
+                raise MatchOn("A match is being played. Search again when it's over. The filter in the game is unchanged.") from error
+            raise BridgeError(f"The game's bridge answered {error.code}: {answer}") from error
         except (urllib.error.URLError, ConnectionError, TimeoutError) as error:
             raise BridgeError(
                 f"No bridge at {self.url}. Is Football Manager 27 running, started with BepInEx and the CoTrainer plugin?"

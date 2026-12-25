@@ -1730,6 +1730,7 @@
     "loading_world": "Suche weltweit im Spiel und bewerte die Treffer. Das kann eine Minute dauern …",
     "unmarked": "Der Co-Trainer kennt die wichtigen Attribute dieser Rolle nicht. Deshalb kann er für diesen Platz niemanden bewerten.",
     "not_searched": "Weltweit gesucht hat er darum nicht, dein Filter in FM ist unverändert.",
+    "match_on": "Weltweit suchen geht nicht, solange ein Spiel läuft. Versuch es nach dem Abpfiff noch einmal. Dein Filter in FM ist unverändert.",
     "unrated": "Der Co-Trainer konnte für diesen Platz niemanden bewerten. Entweder spielt keiner der Gefundenen dort, oder über ihre wichtigen Attribute ist zu wenig bekannt.",
     "close": "Am nächsten kommen:",
     "world": "Weltweite Suche",
@@ -1743,7 +1744,7 @@
     "nobody": "Unter den Spielern, die der Co-Trainer kennt, ist niemand besser als {player}.",
     "too_expensive": {"one": "{count} Spieler wäre besser, passt aber nicht ins Budget. Leg oben einen Betrag dazu oder nimm den Haken weg.", "other": "{count} Spieler wären besser, passen aber nicht ins Budget. Leg oben einen Betrag dazu oder nimm den Haken weg."},
     "more": "Gezeigt sind die besten {shown} von {count}.",
-    "basis": "Verglichen mit {count} Spielern in genau den Rollen, die der Platz mit und ohne Ball hat. Bei gescouteten Spielern zählen Attribute und Sterne, bei allen anderen nur Attribute. Unterschiede unter 3 Punkten sagen wenig."
+    "basis": {"one": "Verglichen mit {count} Spieler in genau den Rollen, die der Platz mit und ohne Ball hat. Bei gescouteten Spielern zählen Attribute und Sterne, bei allen anderen nur Attribute. Unterschiede unter 3 Punkten sagen wenig.", "other": "Verglichen mit {count} Spielern in genau den Rollen, die der Platz mit und ohne Ball hat. Bei gescouteten Spielern zählen Attribute und Sterne, bei allen anderen nur Attribute. Unterschiede unter 3 Punkten sagen wenig."}
   },
   "roles": {
     "title": "Wer passt zu welcher Rolle?",

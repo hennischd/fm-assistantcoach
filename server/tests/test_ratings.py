@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from cotrainer import history, profile, ratings
-from cotrainer.bridge import BridgeError
+from cotrainer import history, profile, ratings, scouting
+from cotrainer.bridge import BridgeError, MatchOn
 
 
 @pytest.fixture
@@ -268,3 +268,16 @@ def test_searching_the_world(fake, monkeypatch):
         ratings.rate_search(bridge, "DC")
     with pytest.raises(ValueError, match="position is one of"):
         ratings.rate_search(bridge, "XX")
+
+
+def test_a_match_refuses_the_search_and_spares_the_filter(fake):
+    bridge, answers, requests = fake
+    answers["own"] = {"Club.Name": "1. FC Köln", "Team.Name": "1. FC Köln"}
+    answers["/player-search"] = lambda q: (409, "A match is being played. Search again when it's over.")
+    with pytest.raises(MatchOn, match="unchanged"):
+        scouting.searched(bridge, "DC")
+    answers["/player-search"] = lambda q: (409, "The game kept some of the search's quick filters on.")
+    with pytest.raises(BridgeError) as refused:
+        scouting.searched(bridge, "DC")
+    assert not isinstance(refused.value, MatchOn)
+    assert [path for path, _ in requests] == ["/player-search"] * 2

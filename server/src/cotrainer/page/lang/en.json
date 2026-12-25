@@ -1734,6 +1734,7 @@
     "loading_world": "Searching the whole world in the game and rating whom it finds. This can take a minute …",
     "unmarked": "The co-trainer doesn't know the important attributes of this role. That's why it can't rate anybody for this place.",
     "not_searched": "So it didn't search the world, and your filter in FM is unchanged.",
+    "match_on": "The co-trainer can't search the world while a match is being played. Try again after the final whistle. Your filter in FM is unchanged.",
     "unrated": "The co-trainer couldn't rate anybody for this place. Either nobody it found plays there, or too little is known about their important attributes.",
     "filter_maybe_gone": "Your filter in FM's player search may have been lost. Best check there.",
     "filter_gone": "Your filter in FM's player search is gone. Only the position searched for is set there now.",
@@ -1743,7 +1744,7 @@
     "nobody": "Among the players the co-trainer knows, nobody is better than {player}.",
     "too_expensive": {"one": "{count} player would be better but doesn't fit the budget. Add an amount above or untick the box.", "other": "{count} players would be better but don't fit the budget. Add an amount above or untick the box."},
     "more": "Showing the best {shown} of {count}.",
-    "basis": "Compared with {count} players in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for everybody else. Differences below 3 points mean little."
+    "basis": {"one": "Compared with {count} player in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for everybody else. Differences below 3 points mean little.", "other": "Compared with {count} players in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for everybody else. Differences below 3 points mean little."}
   },
   "roles": {
     "title": "Who suits which role?",
