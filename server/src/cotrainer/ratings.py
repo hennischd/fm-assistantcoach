@@ -55,7 +55,7 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
     profiles = {row["values"].get("UniqueId"): row["values"] for row in bridge.get("/get", [
         *_FIRST, ("props", f"UniqueId,{_NOW},{_LATER},{_FORM}")])["items"]}
     everyone = squad(bridge)["players"]
-    attributes = _squad_attributes(bridge)
+    attributes = squad_attributes(bridge)
     tactic = tactics.managed_tactic(bridge)
     places = _positions([one["positions"] for one in everyone]) | {
         name.split(" ")[0] for slot in tactic["lineup"] for phase in PHASES if (name := slot[f"position_{phase}"])}
@@ -103,8 +103,16 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
     return result
 
 
-def _own(bridge: Bridge) -> dict[str, Any]:
-    """The squad to compare others with. Reading it takes the game a while, so what was read a moment ago will do."""
+def ability_stars(bridge: Bridge, wanted: set[Any], unread: list[str]) -> dict[Any, tuple[float | None, float | None]]:
+    """The coaches' stars for what players of the squad can do now and could one day, by player."""
+    rows = [row["values"] for row in bridge.get("/get", [*_FIRST, ("props", f"UniqueId,{_NOW},{_LATER}")])["items"]]
+    if others := wanted - {raw.get("UniqueId") for raw in rows}:
+        rows += _newer(lambda: _from_other_teams(bridge, others), [], unread, "youth")
+    return {raw.get("UniqueId"): (lineup.middle(raw.get(_NOW)), lineup.middle(raw.get(_LATER))) for raw in rows}
+
+
+def recent(bridge: Bridge) -> dict[str, Any]:
+    """The squad as others are compared with it. Reading it takes the game a while, so what was read a moment ago will do."""
     if _recent.get("bridge") is bridge and time.monotonic() - _recent["at"] < _RECENT and _recent["career"] == _career(bridge):
         return _recent["squad"]
     return rate_squad(bridge)
@@ -167,7 +175,7 @@ def _youth(bridge: Bridge) -> dict[str, Any]:
 
 def rate_scouted(bridge: Bridge) -> dict[str, Any]:
     """The scouts' players against the best of the user's own for the same role, by the attributes and stars both have."""
-    own, marks = _own(bridge), profile.role_marks()
+    own, marks = recent(bridge), profile.role_marks()
     source = [("root", "Human"), ("list", scouting.PLAYERS), ("contexts", True)]
     players = scouting.known_players(bridge)
     roles, stars = _role_stars(bridge, _positions([one["positions"] for one in players]), marks, source)
@@ -179,7 +187,7 @@ def rate_scouted(bridge: Bridge) -> dict[str, Any]:
 
 def rate_league(bridge: Bridge) -> dict[str, Any]:
     """The same for the other clubs of the league. The game shows no stars for their roles, so only attributes count."""
-    own = _own(bridge)
+    own = recent(bridge)
     roles = {(role["phase"], role["position"], role["role"]): role for role in own["roles"]}
     players = scouting.league_players(bridge)
     prices = _budget(bridge, players)
@@ -190,7 +198,7 @@ def rate_search(bridge: Bridge, position: str) -> dict[str, Any]:
     """The same for whom the game's player search finds for a position. Many of them are too little known for stars in a role."""
     if position not in POSITIONS:
         raise ValueError(f"position is one of {', '.join(POSITIONS)}")
-    own = _own(bridge)
+    own = recent(bridge)
     roles = {(role["phase"], role["position"], role["role"]): role for role in own["roles"]}
     search = scouting.searched(bridge, position)
     prices = _budget(bridge, search["players"])
@@ -392,7 +400,8 @@ def _positions(shown: list[str | None]) -> set[str]:
     return set().union(*found) if all(found) else set(POSITIONS)
 
 
-def _squad_attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
+def squad_attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
+    """What the game shows of each player's attributes, and how many of its arrows point up and down."""
     rows, _ = squad_rows(bridge, ["UniqueId", condition.IS_KEEPER, *condition.ATTRIBUTE_PATHS], condition.ATTRIBUTE_CONTEXTS)
     return {raw.get("UniqueId"): _attributes(raw) for _, raw in rows}
 

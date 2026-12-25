@@ -7,7 +7,7 @@ from . import values
 from .bridge import Bridge
 
 # The game wants "Boolean" with every read of the tactic; its own screens pass true.
-_TACTIC = [("root", "Human"), ("base", "Team.Tactic"), ("ctx", "Boolean:true"), ("contexts", True)]
+TACTIC = [("root", "Human"), ("base", "Team.Tactic"), ("ctx", "Boolean:true"), ("contexts", True)]
 
 INSTRUCTIONS = {
     "tempo": "Tempo",
@@ -35,7 +35,7 @@ _WITHOUT_BALL = {"TriggerPress", "Marking", "Tackling", "MarkingTarget"}
 
 def managed_tactic(bridge: Bridge) -> dict[str, Any]:
     paths = ["CurrentTacticSlot", "MentalityString", "TacticalStyleDropdown", *_SLOTS, *INSTRUCTIONS.values()]
-    tactic = bridge.get("/get", [*_TACTIC, ("props", ",".join(paths))])
+    tactic = bridge.get("/get", [*TACTIC, ("props", ",".join(paths))])
     raw = tactic["values"]
     option_names = values.names(bridge, [raw[path] for path in INSTRUCTIONS.values() if raw.get(path)])
     phases = {in_possession: phase(bridge, in_possession) for in_possession in (True, False)}
@@ -78,7 +78,7 @@ def player_instructions(bridge: Bridge) -> dict[str, Any]:
         told: dict[bool, list[dict[str, Any]]] = {}
         for in_possession in (True, False):
             rows = bridge.get("/get", [
-                *_TACTIC, ("ctx", f"TeamSelectionIndex:{index}"), ("ctx", f"InPossession:{str(in_possession).lower()}"),
+                *TACTIC, ("ctx", f"TeamSelectionIndex:{index}"), ("ctx", f"InPossession:{str(in_possession).lower()}"),
                 ("each", "PlayerInstructionGroupID:0:16"), ("props", "SelectedPlayerInstruction,PlayerInstructionGroupIsLocked")])["items"]
             told[in_possession] = []
             for number, row in enumerate(rows):
@@ -107,7 +107,7 @@ def player_instructions(bridge: Bridge) -> dict[str, Any]:
 def recommended_styles(bridge: Bridge) -> list[str]:
     """The three styles the game itself recommends for the team, best first, by its English keys, e.g. "WingPlay"."""
     names = {number: name for name, number in _enum(bridge, "FM.UI.TacticalStyles").items()}
-    found = bridge.get("/get", [*_TACTIC, ("props", "TopThreeRecommendedTacticalStyles")])["values"].get("TopThreeRecommendedTacticalStyles")
+    found = bridge.get("/get", [*TACTIC, ("props", "TopThreeRecommendedTacticalStyles")])["values"].get("TopThreeRecommendedTacticalStyles")
     return [names[number] for number in found or [] if number in names]
 
 
@@ -131,7 +131,7 @@ def penalty_takers(bridge: Bridge) -> dict[str, Any]:
 def bench(bridge: Bridge) -> dict[str, Any]:
     """The eleven and who sits on the bench, in the game's order."""
     eleven = phase(bridge, True)[1]
-    seats = bridge.get("/get", [*_TACTIC, ("each", "TeamSelectionIndex:11:20"), (
+    seats = bridge.get("/get", [*TACTIC, ("each", "TeamSelectionIndex:11:20"), (
         "props", f"{SLOT_PLAYER}.UniqueId,{SLOT_PLAYER}.Name")])["items"]
 
     def person(raw: dict[str, Any]) -> dict[str, Any]:
@@ -147,9 +147,9 @@ def bench(bridge: Bridge) -> dict[str, Any]:
 def effectiveness(bridge: Bridge) -> dict[str, Any]:
     """The game's own rating of the first tactic slot, in per cent, with its advice."""
     parts = {name: f"{_EFFECT}.{path}" for name, path in _EFFECTS.items()}
-    raw = bridge.get("/get", [*_TACTIC, ("ctx", "TacticIndex:0"), ("ctx", "TacticalEffectivenessComparisonPeriod:0"), (
+    raw = bridge.get("/get", [*TACTIC, ("ctx", "TacticIndex:0"), ("ctx", "TacticalEffectivenessComparisonPeriod:0"), (
         "props", ",".join([f"{_EFFECT}.OverallEffectiveness", *parts.values()]))])
-    slot = bridge.get("/get", [*_TACTIC, ("props", "CurrentTacticSlot,TacticSlot1Name")])["values"]
+    slot = bridge.get("/get", [*TACTIC, ("props", "CurrentTacticSlot,TacticSlot1Name")])["values"]
     left = [*raw.get("pending", []), *raw.get("errors", {})]
     return {
         "tactic": slot.get("TacticSlot1Name"),
@@ -175,7 +175,7 @@ def _simple(raw: Any) -> Any:
 
 def phase(bridge: Bridge, in_possession: bool) -> tuple[str | None, list[dict[str, Any]]]:
     """The formation and the raw values of its eleven places."""
-    params = [*_TACTIC, ("ctx", f"InPossession:{str(in_possession).lower()}")]
+    params = [*TACTIC, ("ctx", f"InPossession:{str(in_possession).lower()}")]
     formation = bridge.get("/get", [*params, ("props", "FormationName")])["values"].get("FormationName")
     paths = [f"{SLOT_PLAYER}.UniqueId", f"{SLOT_PLAYER}.Name", "PositionValue", "RoleValue"]
     slots = bridge.get("/get", [*params, ("each", "TeamSelectionIndex:0:10"), ("props", ",".join(paths))])

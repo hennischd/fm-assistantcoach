@@ -17,8 +17,8 @@ Places, Players = list[dict[str, Any]], dict[int, dict[str, Any]]
 
 def planning(bridge: Bridge) -> dict[str, Any]:
     """Both answers at once: reading the stars takes the game a while."""
-    places, players = _read(bridge)
-    return {"places": _suggestions(places, players), "positions": _depth(places, players)}
+    places, players = read(bridge)
+    return {"places": _suggestions(places, players), "positions": depth(places, players)}
 
 
 def _suggestions(places: Places, players: Players) -> list[dict[str, Any]]:
@@ -50,12 +50,10 @@ def _suggestions(places: Places, players: Players) -> list[dict[str, Any]]:
     return result
 
 
-def _depth(places: Places, players: Players) -> list[dict[str, Any]]:
-    """For each position of the tactic: how many players are good enough for it, against two for each place."""
-    positions: dict[str, list[dict[str, Any]]] = {}
-    for place in places:
-        positions.setdefault((place["position"] or "").split(" ")[0], []).append(place)
-
+def depth(places: Places, players: Players) -> list[dict[str, Any]]:
+    """For each position of the tactic: how many players are good enough for it, against two for each place. The injured count:
+    they come back."""
+    positions = grouped(places)
     covered = {position: _good_enough(group, players) for position, group in positions.items()}
     planned = _share_out({position: 2 * len(group) for position, group in positions.items()}, covered)
     result = []
@@ -68,6 +66,14 @@ def _depth(places: Places, players: Players) -> list[dict[str, Any]]:
     return result
 
 
+def grouped(places: Places) -> dict[str, Places]:
+    """The places by position, left and right of the centre together."""
+    positions: dict[str, Places] = {}
+    for place in places:
+        positions.setdefault((place["position"] or "").split(" ")[0], []).append(place)
+    return positions
+
+
 def _good_enough(group: Places, players: Players) -> list[dict[str, Any]]:
     options = []
     for player in players.values():
@@ -76,11 +82,16 @@ def _good_enough(group: Places, players: Players) -> list[dict[str, Any]]:
         rated = [option for place in group if (option := _option(player, place))["stars"] is not None]
         if rated:
             options.append(max(rated, key=lambda option: option["stars"]) | {
-                "injured": player["injured"], "borrowed": player["borrowed"], "age": player["age"]})
+                "injured": player["injured"], "expected_absence": player["expected_absence"], "borrowed": player["borrowed"], "age": player["age"]})
     options.sort(key=lambda option: -option["stars"])
-    # Measured against the last of those who would start here, not against one outstanding player.
-    bar = options[min(len(group), len(options)) - 1]["stars"] - GOOD_ENOUGH if options else 0
+    bar = least_stars(options, len(group))
     return [option for option in options if option["stars"] >= bar and option["stars"] > 0]
+
+
+def least_stars(options: list[dict[str, Any]], places: int) -> float:
+    """What it takes to count as cover, from those who play here, the best first. Measured against the last of those who
+    would start, not against one outstanding player."""
+    return options[min(places, len(options)) - 1]["stars"] - GOOD_ENOUGH if options else 0
 
 
 def _share_out(wanted: dict[str, int], covered: dict[str, list[dict[str, Any]]]) -> dict[int, str]:
@@ -105,7 +116,7 @@ def _share_out(wanted: dict[str, int], covered: dict[str, list[dict[str, Any]]])
     return planned
 
 
-def _read(bridge: Bridge) -> tuple[Places, Players]:
+def read(bridge: Bridge) -> tuple[Places, Players]:
     eleven = tactics.managed_tactic(bridge)["lineup"]
     slots = lineup.suitability(bridge)["slots"]
     places = [
@@ -128,8 +139,12 @@ def squad_state(bridge: Bridge) -> Players:
             "loaned_out": loaned_out,
             "borrowed": bool(player["on_loan"] and not loaned_out),
             "injured": injured,
+            **{field: (state.get("injury") or {}).get(field) for field in ("expected_absence", "shortest_absence_days")},
+            "bans": state.get("bans") or [],
+            "minutes_14_days": (minutes := workload.minutes_played(state.get("match_load"))),
+            "injury_risk_reason": state.get("injury_risk_reason"),
             # Nobody to rotate in: the workload check says to spare them.
-            "much_played": (workload.minutes_played(state.get("match_load")) or 0) >= workload.MANY_MINUTES,
+            "much_played": (minutes or 0) >= workload.MANY_MINUTES,
             "available": not (loaned_out or injured or state.get("bans")),
         }
     return players
@@ -155,8 +170,14 @@ def _option(player: dict[str, Any] | None, place: dict[str, Any]) -> dict[str, A
 
 def _shape(player: dict[str, Any]) -> float:
     """What today's shape is worth in stars."""
-    fresh = -max(0, 90 - player["condition"]) / 20 if player["condition"] is not None else 0
-    sharp = -max(0, 80 - player["sharpness"]) / 40 if player["sharpness"] is not None else 0
     form = max(-0.4, min(0.4, (player["average_rating"] - 6.8) / 2)) if player["average_rating"] else 0
     mood = (player["morale_value"] - 10) / 40 if player["morale_value"] else 0
-    return fresh + sharp + form + mood
+    return tired(player) + rusty(player) + form + mood
+
+
+def tired(player: dict[str, Any]) -> float:
+    return -max(0, 90 - player["condition"]) / 20 if player["condition"] is not None else 0
+
+
+def rusty(player: dict[str, Any]) -> float:
+    return -max(0, 80 - player["sharpness"]) / 40 if player["sharpness"] is not None else 0

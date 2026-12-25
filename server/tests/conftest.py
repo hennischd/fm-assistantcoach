@@ -10,6 +10,12 @@ import pytest
 from cotrainer.bridge import Bridge
 
 
+@pytest.fixture(autouse=True)
+def own_folder(tmp_path, monkeypatch):
+    """What the co-trainer keeps must not land in the real folder of whoever runs the tests."""
+    monkeypatch.setenv("COTRAINER_DATA", str(tmp_path / "kept"))
+
+
 @pytest.fixture
 def fake():
     """answers: path -> function(query) -> (status, body)."""

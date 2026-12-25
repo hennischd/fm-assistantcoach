@@ -5,6 +5,7 @@ import pytest
 from conftest import row
 from cotrainer import league, live
 from cotrainer.bridge import BridgeError
+from cotrainer.reads import unchecked
 
 HEAD = {
     "FixtureDate": "2026-08-29", "Competition.Name": "Liga", "HomeTeam.UniqueId": 916, "HomeTeam.Name": "SC", "AwayTeam.UniqueId": 5,
@@ -23,6 +24,10 @@ def game_with(answers, head=HEAD, own=916):
         return row({"PlayerFromTeamSelectionIndex.UniqueId": number, "PlayerFromTeamSelectionIndex.Name": f"P{number}", "PositionValue": position, "PositionRole": 0})
 
     def get(q):
+        if q.get("base") == ["Team.Tactic"]:
+            return 200, row({"MentalityString": "Offensiv", "Tempo": 1, "TacticWidth": 2})
+        if "list" in q and q["root"] == ["Human"]:
+            return 200, {"items": [row({"UniqueId": 12, "PositionCombinedString": "ST (Z)", "CoachCurrentAbilityStarRange": {"MinValue": 16, "MaxValue": 16}})]}
         if q["root"] == ["Human"]:
             return 200, row({"Team.UniqueId": own})
         contexts, props = q.get("ctx", []), q["props"][0]
@@ -33,7 +38,7 @@ def game_with(answers, head=HEAD, own=916):
                               row({"IncidentType": 99, "TimeString": "30'"})],
                 "PlayerMatchStats": [row({"Player.UniqueId": 9, "TotalRating": 7.599999, "Goals": 1, "ExpectedGoals": 0.4567}),
                                      row({"Player.UniqueId": 7, "TotalRating": 6.5, "Goals": 0})],
-                "MatchPlayers": [person(9, **{"player.Condition": 63}), person(8), person(7, **{"player.CameOffMinute": 40}), person(12), person(50)],
+                "MatchPlayers": [person(9, **{"player.Condition": 58}), person(8), person(7, **{"player.CameOffMinute": 40}), person(12), person(50)],
             }[q["list"][0]]}
         if q.get("base") == ["Tactic"]:
             if props == "FormationName":
@@ -48,6 +53,7 @@ def game_with(answers, head=HEAD, own=916):
         return 200, row({"MatchDugoutTimelineEvents": ADVICE} if props == "MatchDugoutTimelineEvents" else head)
 
     answers["/get"] = get
+    answers["/names"] = lambda q: (200, {"1": "LowerTempo", "2": "TeamWidthNone"})
     answers["/enums"] = lambda q: (200, {q["types"][0]: {}})
 
 
@@ -62,11 +68,43 @@ def test_current_match(fake):
     assert now["advice"] == [{"minute": 30, "text": "Neun ist müde.", "suggestion": "Zwölf einwechseln"}]
     striker = now["players"][1]
     assert (striker["name"], striker["condition"], striker["rating"], striker["position_in_possession"], striker["position_out_of_possession"]) == (
-        "P9", 63, 7.59, "ST", "ML")
+        "P9", 58, 7.59, "ST", "ML")
     assert [player["id"] for player in now["bench"]] == [12]
     assert [(player["id"], player["came_off"]) for player in now["taken_off"]] == [(7, 40)]
     assert [player["id"] for player in now["opponent_players"]] == [50]
     assert now["formations"] == {"in_possession": "4-3-3", "out_of_possession": "4-1-4-1"}
+    (change,) = now["suggestions"]["substitutions"]
+    assert (change["off"]["name"], change["reasons"], change["on"]) == ("P9", ["tired"], {"id": 12, "name": "P12", "condition": 90, "stars": 3})
+    assert now["suggestions"]["unread"] == []
+
+
+def test_suggestions_ask_for_the_squad_once_a_match(fake):
+    bridge, answers, requests = fake
+    game_with(answers)
+    live.current(bridge)
+    live.current(bridge)
+    assert sum(query.get("list") == ["Team.FilteredPlayers"] for _, query in requests) == 1
+    assert not [found for path, query in requests if path == "/get"
+                if (found := unchecked([(name, value) for name, given in query.items() for value in given]))]
+    assert sum(query.get("base") == ["Team.Tactic"] for _, query in requests) == 2
+
+
+def test_live_numbers_come_even_if_the_tactic_cannot_be_read(fake):
+    bridge, answers, _ = fake
+    game_with(answers)
+    whole = answers["/get"]
+    answers["/get"] = lambda q: (400, "no") if q["root"] == ["Human"] and ("list" in q or "base" in q) else whole(q)
+    now = live.current(bridge)
+    assert now["goals_for"] == 1
+    assert now["suggestions"]["unread"] == ["tactic", "squad"]
+    assert now["suggestions"]["substitutions"][0]["on"] is None
+
+
+@pytest.mark.parametrize("time, period, summed_up", [("00:59", "FirstHalf", False), ("44:10", "HalfTime", True), ("45:00", "HalfTime", True), ("61:12", "SecondHalf", True)])
+def test_sums_up_the_first_half_only_once_it_is_over(fake, time, period, summed_up):
+    bridge, answers, _ = fake
+    game_with(answers, head=HEAD | {"MatchTime": time, "MatchStatePeriod": period})
+    assert live.current(bridge)["summary"] == ("Besser im Spiel." if summed_up else None)
 
 
 def test_away_the_sides_swap(fake):
@@ -106,4 +144,5 @@ def test_league_leaders(fake):
     assert [(one["rank"], one["name"], one["value"]) for one in goals["best"]] == [(1, "P1", 2), (2, "P2", 1)]
     assert [(one["rank"], one["name"]) for one in goals["own"]] == [(2, "P3")]
     assert goals["listed"] == 4
+    assert league.leaders(bridge, 2, ["assists"])["rankings"].keys() == {"assists"}
     assert all("ref" not in query for _, query in requests)

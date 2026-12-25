@@ -159,9 +159,9 @@ def test_compares_with_what_was_just_read(fake, monkeypatch):
     fresh = {"players": ["fresh"]}
     monkeypatch.setattr(ratings, "rate_squad", lambda bridge: fresh)
     monkeypatch.setattr(ratings, "_recent", {"bridge": bridge, "career": ("M", "C", "2026-08-22"), "at": ratings.time.monotonic(), "squad": "kept"})
-    assert ratings._own(bridge) == "kept"
+    assert ratings.recent(bridge) == "kept"
     career(fake, CurrentGameDate="2026-08-23")
-    assert ratings._own(bridge) is fresh
+    assert ratings.recent(bridge) is fresh
 
 
 def test_finds_the_squads_players_in_other_teams(fake):
@@ -182,6 +182,22 @@ def test_finds_the_squads_players_in_other_teams(fake):
     # Never the user's own team, and no further once everybody is found.
     assert asked == ["Club.Teams", "Club.Teams[1].Players"]
     assert [name for name, _ in ratings._other_teams(bridge)] == ["U19", "II"]
+
+
+def test_ability_and_potential_of_the_whole_squad(fake):
+    bridge, answers, _ = fake
+    stars = {"CoachCurrentAbilityStarRange": {"MinValue": 14, "MaxValue": 16}, "CoachPotentialAbilityStarRange": {"MinValue": 18, "MaxValue": 18}}
+
+    def get(q):
+        if "list" not in q:
+            return 200, {"values": {"Team.Name": "C", "Club.Name": "C"}}
+        if q["list"] == ["Club.Teams"]:
+            return 200, {"items": [{"source": {}, "values": {"Name": name}} for name in ("C", "C II")]}
+        players = {"Team.Players": [1], "Club.Teams[1].Players": [5, 6]}[q["list"][0]]
+        return 200, {"items": [{"source": {}, "values": {"UniqueId": player_id, **stars}} for player_id in players]}
+
+    answers["/get"] = get
+    assert ratings.ability_stars(bridge, {1, 5}, []) == {1: (2.5, 4), 5: (2.5, 4)}
 
 
 def test_every_read_is_on_the_list():
@@ -213,7 +229,7 @@ def test_searching_the_world(fake, monkeypatch):
     single, looks = answers["/get"], iter([(24, "D (C)"), (24, "ST (C)"), (24, "ST (C)"), (203, "D (C)"), (203, "D (C)")])
     level = {"ActualValue": 2, "MaxValue": 5, "Text": "Minimale Kenntnisse"}
     monkeypatch.setattr(ratings.scouting.time, "sleep", lambda _: None)
-    monkeypatch.setattr(ratings, "_own", lambda _: {
+    monkeypatch.setattr(ratings, "recent", lambda _: {
         "roles": [ROLE], "attribute_names": {}, "roles_without_attributes": [],
         "players": [{"id": 1, "name": "Now", "loaned_out": False, "roles": [ROLE | {"attributes": 50, "base": 60}]}]})
 

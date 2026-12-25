@@ -5,11 +5,12 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, live, matches, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
-    styles, tactics, training, workload)
+    aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, outlook, patches, planning, player,
+    profile, ratings, recap, rotation, sales, schedule, scouting, staff, styles, tactics, talents, today, training, workload)
 from .bridge import Bridge
 
-INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
+# An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
+INSTRUCTIONS = """Reads the user's running Football Manager 27 career, including the match being played right now with live statistics.
 Everything is read only and seen through the manager's eyes: what the scouts don't know is masked by the game.
 A field listed under "unanswered" or "pending" was not answered by the game; never present it as zero or empty.
 Answer questions about the career from these tools only. Don't search the web: it knows real football, not this career."""
@@ -42,8 +43,13 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_get_managed_tactics() -> dict[str, Any]:
         """The user's current tactic: formations, mentality, style, team instructions, and the eleven with position and
-        role in and out of possession. Roles and instructions are the game's English keys."""
-        return tactics.managed_tactic(bridge)
+        role in and out of possession. Roles and team_instructions are the game's English keys.
+
+        menus has the same instructions as the game's tactics screen shows them, in its order and with every option there is.
+        Use these names whenever you tell the user about team instructions. A menu without "now" can't be read yet: its
+        setting is unknown, so name the menu and let the user look."""
+        tactic = tactics.managed_tactic(bridge)
+        return tactic | {"menus": menus.by_phase(tactic["team_instructions"])}
 
     @server.tool()
     def fm_get_player_instructions() -> dict[str, Any]:
@@ -67,9 +73,24 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return matches.match(bridge, match_index)
 
     @server.tool()
+    def fm_analyse_match(match_index: int | None = None) -> dict[str, Any]:
+        """What worked in a played match, what didn't, and how it went after each advice, by the co-trainer's rules of thumb.
+        Without match_index the latest match.
+
+        deserved holds the result against the chances. usual_for and usual_against are averages of up to eight earlier competitive
+        matches, null with fewer than three. advice is null if the match wasn't followed in the live view. Its items are the
+        staff's advice and our own suggestions (by "own"): followed is null if it can't be told; verdict compares the xG
+        difference per half hour before and after, "unknown" if too little was read. tally counts these over all kept matches.
+        A verdict is no proof: only one way was played, and a team often recovers after a bad spell anyway. Say so."""
+        return aftermatch.analyse(bridge, match_index)
+
+    @server.tool()
     def fm_get_current_match() -> dict[str, Any]:
         """The user's match being played right now: score, minute, both teams' statistics, the user's players with rating,
         numbers, condition, position and role, the bench, bookings and goals, and what the staff advises ("advice").
+        suggestions are the co-trainer's own rules of thumb, as the page shows them: who could come off for whom and which
+        team instructions to change, with the reason and what the staff says on the same. as_planned: the plan before the match named the same change. "now" is the saved tactic, which
+        may not show changes made during the match.
         running is false while no match is open. Best asked while the match is paused, as reading takes some seconds."""
         return live.current(bridge)
 
@@ -95,9 +116,57 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         morale: our own rule of thumb, say so.
         positions: cover for each position, two players wanted per place. Each player counts for one position only, so
         players covers all positions at the same time; elsewhere lists who could play here too but is counted elsewhere.
-        staying leaves out borrowed players.
+        staying leaves out borrowed players. Injured players count as cover, as they come back; expected_absence says when.
         """
         return planning.planning(bridge)
+
+    @server.tool()
+    def fm_get_squad_outlook() -> dict[str, Any]:
+        """Which positions of the user's tactic become a problem within one or two years, why, and who of the club could step up.
+
+        positions, the most pressing first: covered counts today's players, then who is still there and not too old in one
+        year and in two, against wanted. leaving names who is lost by then: reason "contract" (it ends, unless renewed), "loan"
+        (goes back to their club; buy_option as the game words it), "age". contract_until null: unknown, as for the second team. successors are players of the club, those out on loan and in the
+        second team included: ready now, or expected to be good enough within two years. counts_at: counted at another
+        position, which would then lack them. steps: "renew", "loan" (keep the borrowed player or find another), "develop", "sign".
+        players has the same facts for everyone. Injured players count, as they come back; expected_absence says when. growth is how far the coaches' potential stars lie above the ability stars.
+        From which age a player counts as too old, and how fast young ones grow, are the co-trainer's own rules of thumb
+        (guide), not the game's: say so. unreadable: what the game didn't answer, so never call that fine.
+        """
+        return outlook.outlook(bridge)
+
+    @server.tool()
+    def fm_check_talents() -> dict[str, Any]:
+        """How the user's young players come along: who improves, who stands still, who needs playing time or a loan, and why.
+
+        players, those with something to do first. trend: "up", "flat", "down", "injured" (can't train, so not judged), or "open"
+        (too little known yet). first_impression true: only the arrows the game shows now (rising, falling), because fewer than
+        guide.enough_days are kept; say so and don't call it a trend. record: change in attribute points between two kept days.
+        playing: minutes in this season's competitive matches and their share in per cent; null when the game counts them
+        elsewhere, as in the second team, so never call that none. loan: the club a player is lent to and how much they play.
+        counts_at: the position the squad planning counts them at. steps: "recover", "play" (give minutes), "loan" (lend out),
+        "second_team" (check the minutes there, else lend out), "check_loan" (hardly plays there), "train", "renew".
+        other_loans aren't judged. When something counts is the co-trainer's own rule of thumb (guide), not the game's: say so.
+        unreadable: what the game didn't answer. fm_get_player_development and fm_suggest_mentoring_groups tell more.
+        """
+        return talents.talents(bridge)
+
+    @server.tool()
+    def fm_find_sale_candidates() -> dict[str, Any]:
+        """Who the user could sell for money without the best eleven getting weaker, and who should stay. Use it for any question
+        about selling players or raising a transfer budget.
+
+        candidates by level: "sell"; "later" (injured, out on loan, a "fresh" contract, or new cover who is out for long or borrowed); "replace" (cover gets thin, only with a
+        replacement). takes_over: who moves into the best eleven or the cover, empty if nobody has to. against "cover": have of
+        wanted are left at the position; stand_in true: not good enough to count there, but the next best. for: offers,
+        interested clubs, a contract that ends, age. keep: "eleven" (it loses so many points of the index; null: a place stays
+        empty), "loans" (needed once the borrowed players leave), "injuries" (needed while others are out for long), "talent",
+        "successor" (can step up within two years). together: who can go all at once; the others are judged one by one.
+        value, wage and agreed_playing_time are texts as the game writes them; value_from and value_to are its value as numbers in
+        currency. A value isn't an offer, the board decides how much of a fee reaches the transfer budget, and resale shares
+        aren't deducted: say so. borrowed players can't be sold; without_value weren't judged. All limits (guide) are the
+        co-trainer's own rules of thumb, not the game's: say so. Whether a transfer window is open isn't read. Can take half a minute."""
+        return sales.sales(bridge)
 
     @server.tool()
     def fm_get_penalty_takers() -> dict[str, Any]:
@@ -152,6 +221,20 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_league_table() -> dict[str, Any]:
         """The table of the user's league. Before the first matchday everybody has 0 points and the order means nothing."""
         return league.table(bridge)
+
+    @server.tool()
+    def fm_review_season() -> dict[str, Any]:
+        """The user's season so far, or as a whole once finished is true: place and table, results, best players and who improved.
+        Use it for any look back at the season. The page draws the same as a picture to save and share: club menu, season review.
+
+        record, competitions and biggest_win are about competitive matches; record's xg is per match. course: the league matches
+        with the points they had brought by then. place is null before the first matchday. best: up to three players each, null if
+        the game didn't answer; average_rating only from guide.minutes per cent of the possible minutes on; league_rank: their place
+        among the league's guide.top best, by league matches alone. Players on loan elsewhere or no longer at the club are missing.
+        development: change is in attribute points since the day named, only for players with guide.enough_days days kept (judged
+        says how many; 0: too early to tell, so say that). These two limits are the co-trainer's own rules of thumb: say so.
+        unreadable: parts the game didn't answer; never present them as zero."""
+        return recap.recap(bridge)
 
     @server.tool()
     def fm_get_rival_squad(team: str) -> dict[str, Any]:
@@ -268,6 +351,10 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """Mentoring groups of three for the user's players up to 23, beside the present ones, from the personalities, the standing in
         the squad and the social groups the game shows. The user sets the groups up in the game.
 
+        A player can be in one mentoring group only. So suggested takes the place of present and never comes on top of it: name the
+        players who must leave their present group first (must_leave in present, group_now in suggested), and never put a player into
+        two groups in advice of your own. A present group without must_leave can stay, and exists marks a suggestion already set up.
+
         example rates a personality from 0 (bad) to 5 (professional and determined). influences lists who should pull whom up or
         down. The ratings, scores and the choice are our own rule of thumb: say so, and that the game decides the real effect.
         effect_now is the game's present effect on each player; its four words are read off one mentoring screen. Borrowed players
@@ -279,6 +366,37 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_opponent_report() -> dict[str, Any]:
         """The scouts' report on the next opponent: assessment, strengths, weaknesses, key player, expected formation and style."""
         return opponent.report(bridge)
+
+    @server.tool()
+    def fm_suggest_lineup_for_next_match() -> dict[str, Any]:
+        """The eleven suggested against the next opponent, for the user's present tactic, with the reasons. Use it for any question
+        about who should start next. topics are the findings of the scouts' report behind it, with their evidence. Per place:
+        index (0 to 100, how well the player suits the roles), against (points for what this opponent asks for), shape (points
+        lost to missing fitness), total, and instead_of, the player set up now. These are the co-trainer's rules of thumb, not
+        the game's, and no promise of a result. No reasons on a changed place: only the eleven as a whole gets better.
+        substitutions is the plan for this eleven: who should come on around minute 60 and 75 and for whom, from workload, condition
+        and the match after (next_match). Use it for questions about planned changes before kick-off. A change without reasons
+        only gives match practice to the one who comes on, if the match allows it. without_cover: worn, but nobody to replace them.
+        condition_counts false: the match is too far off for today's condition, so advise to ask again before it.
+        formations_against_them: big chances per 90 minutes others had against this opponent, from few matches. Can take half
+        a minute."""
+        return matchup.suggest(bridge)
+
+    @server.tool()
+    def fm_plan_rotation() -> dict[str, Any]:
+        """Who should play and who should rest over the user's next three or four matches, with reasons. Use it for any question
+        about rotation, resting players or a busy schedule beyond the next match.
+
+        matches, the next first: its lineup is that of fm_suggest_lineup_for_next_match with the same changes. importance.why says how
+        much a match counts; for a cup ask the user, it counts like the league here. days: since the match before. rests: who makes
+        way, for whom (instead) and why; the reason "talent" is optional, it only gives a talent playing time. early: starts all the
+        same, but should come off around that minute; minute null means no replacement was found. worn_too: worn as
+        well, but beyond the changes a match allows. back: fit again, on the bench
+        first. out: "injured", "banned" or "maybe_back". points are the co-trainer's index for the place.
+        players: the plan for each in every match, with minutes_before, the minutes expected in the 14 days before it. These are
+        estimates. All limits (guide) are the co-trainer's own rules of thumb, not the game's: say so. Later opponents, new injuries
+        and international matches aren't considered, so advise to ask again after each match. Can take half a minute."""
+        return rotation.rotation(bridge)
 
     @server.tool()
     def fm_get_goal_analysis() -> dict[str, Any]:
@@ -445,6 +563,17 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         are in a language this tool doesn't know.
         """
         return workload.workload_check(bridge)
+
+    @server.tool()
+    def fm_check_today() -> dict[str, Any]:
+        """What needs the user's attention now, at most five topics, the most urgent first. Start here when they ask what to do next.
+
+        topic: "eleven" (starters who can't play, empty places), "offers" (clubs that made an offer for a player), "load" (who
+        needs a rest), "mood" (low morale, with what bothers them), "contracts" (ending within a year), "plan" (training that
+        gets in the way of recovery around a match). urgency: "now", "soon", "later", by the co-trainer's own guide values, not
+        the game's. less_urgent: topics left out for space. unreadable: what the game didn't answer, so never call that fine.
+        """
+        return today.today(bridge)
 
     @server.tool()
     def fm_check_patches(since: str | None = None) -> dict[str, Any]:
