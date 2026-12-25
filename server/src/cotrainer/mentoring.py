@@ -45,7 +45,8 @@ _KEPT = 300
 
 
 def groups(bridge: Bridge, max_groups: int = 4, include_borrowed: bool = True) -> dict[str, Any]:
-    """The best mentoring groups by our rule of thumb, beside those there are now."""
+    """The best mentoring groups by our rule of thumb, beside those there are now. The game allows a player one group only, so the
+    suggested groups share nobody, and whoever sits in a present group has to leave it first."""
     players, present = _players(bridge), _present(bridge)
     able = {player["id"]: player for player in players if player["here"] and player["example"] is not None}
     learners = [player for player in able.values() if _learns(player) and (include_borrowed or not player["borrowed"])]
@@ -64,9 +65,19 @@ def groups(bridge: Bridge, max_groups: int = 4, include_borrowed: bool = True) -
         best = max(best, front, key=lambda items: items[0][0] if items else 0)
     everyone = {player["id"]: player for player in players}
     suggested = [_group([everyone[number] for number in trio]) for trio in sorted(best[0][2], key=lambda trio: -worth[trio])]
+    # A suggestion the user has set up already asks nobody to move.
+    kept = {frozenset(group["players"]) for group in present} & {frozenset(trio) for trio in best[0][2]}
+    taken = {number for trio in best[0][2] for number in trio}
+    moving = {number for trio in best[0][2] if frozenset(trio) not in kept for number in trio}
+    group_now = {number: group["name"] for group in present for number in group["players"]}
+    for group in suggested:
+        group["exists"] = frozenset(player["id"] for player in group["players"]) in kept
+        for player in group["players"]:
+            player["group_now"] = group_now.get(player["id"])
     now = [
-        _group([everyone[number] for number in group["players"] if number in everyone]) | {"name": group["name"]} for group in present]
-    taken = {person["id"] for group in suggested for person in group["players"]}
+        _group([everyone[number] for number in group["players"] if number in everyone]) | {
+            "name": group["name"], "must_leave": [everyone[number]["name"] for number in group["players"] if number in moving and number in everyone]}
+        for group in present]
     return {
         "suggested": suggested,
         "present": now,

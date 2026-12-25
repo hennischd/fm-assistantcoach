@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.8.1 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Training > Mentoring: Ein Spieler kann nur in einer Gruppe sein. Die Seite sagt jetzt, dass die Vorschläge deine jetzigen Gruppen
+  ersetzen, wer noch in welcher Gruppe ist und wer dort zuerst heraus muss. Der Chat bekommt dieselben Angaben.
+
 ## 1.8.0 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.

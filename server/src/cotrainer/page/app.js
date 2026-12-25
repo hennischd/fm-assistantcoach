@@ -1609,14 +1609,16 @@ function problem(error) {
 const example = (player) => (player.example === null ? show(player.personality) : el("span", { class: `tag ${level(player.example, 4, 2)}` }, show(player.personality)));
 
 // Who pulls whom up or down, one line for each young player.
-function mentoringGroup({ name, players, influences, score }, i) {
+function mentoringGroup({ name, players, influences, score, exists, must_leave: leaving }, i) {
   const said = [...new Set(influences.map(({ to }) => to))].flatMap((to) => ["better", "worse"].map((effect) => {
     const from = players.filter((player) => influences.some((influence) => influence.from === player.name && influence.to === to && influence.effect === effect));
     return from.length ? el("li", { class: effect === "better" ? "good" : "low" }, t(`mentoring.${effect}`, { from: together(from.map((player) => player.name)), to, count: from.length })) : null;
   }).filter(Boolean));
   return card(name || t("mentoring.group", { number: i + 1 }),
     el("ul", { class: "people" }, players.map((player) => el("li", {}, nameLink(player), example(player),
-      el("small", {}, [t("planning.age", { count: player.age }), player.standing ? t(`mentoring.standing.${player.standing}`) : null, player.social_group ? t(`mentoring.social.${player.social_group}`) : null, player.borrowed ? t("planning.borrowed") : null].filter(Boolean).join(", "))))),
+      el("small", {}, [t("planning.age", { count: player.age }), player.standing ? t(`mentoring.standing.${player.standing}`) : null, player.social_group ? t(`mentoring.social.${player.social_group}`) : null, player.borrowed ? t("planning.borrowed") : null, player.group_now && !exists ? t("mentoring.group_now", { group: player.group_now }) : null].filter(Boolean).join(", "))))),
+    exists ? el("p", {}, t("mentoring.exists")) : null,
+    leaving ? el("p", {}, leaving.length ? t("mentoring.must_leave", { players: together(leaving) }) : t("mentoring.can_stay")) : null,
     said.length ? el("ul", { class: "verdict" }, said) : el("p", {}, t("mentoring.no_effect")),
     el("p", { class: "soft" }, t("mentoring.score", { score: decimal(score) })));
 }
@@ -1627,6 +1629,7 @@ async function mentoringView() {
   const here = found.players.filter((player) => player.standing);
   return [
     card(t("mentoring.title"), el("p", {}, t(found.suggested.length ? "mentoring.compare" : "mentoring.none", { suggested: decimal(found.score_suggested), present: decimal(found.score_present) })),
+      found.present.some((group) => group.must_leave.length) ? el("p", {}, t("mentoring.one_group")) : null,
       ...[note("without", found.young_without_group), note("already", found.good_example_already), note("unknown", found.unknown_personalities)].filter(Boolean), el("p", { class: "soft" }, t("mentoring.basis"))),
     el("div", { class: "grid two" }, found.suggested.map(mentoringGroup)),
     el("h2", { class: "between" }, t("mentoring.present")),

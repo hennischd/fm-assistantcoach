@@ -273,6 +273,10 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """Mentoring groups of three for the user's players up to 23, beside the present ones, from the personalities, the standing in
         the squad and the social groups the game shows. The user sets the groups up in the game.
 
+        A player can be in one mentoring group only. So suggested takes the place of present and never comes on top of it: name the
+        players who must leave their present group first (must_leave in present, group_now in suggested), and never put a player into
+        two groups in advice of your own. A present group without must_leave can stay, and exists marks a suggestion already set up.
+
         example rates a personality from 0 (bad) to 5 (professional and determined). influences lists who should pull whom up or
         down. The ratings, scores and the choice are our own rule of thumb: say so, and that the game decides the real effect.
         effect_now is the game's present effect on each player; its four words are read off one mentoring screen. Borrowed players
