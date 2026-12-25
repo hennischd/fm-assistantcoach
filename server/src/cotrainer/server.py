@@ -116,7 +116,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         morale: our own rule of thumb, say so.
         positions: cover for each position, two players wanted per place. Each player counts for one position only, so
         players covers all positions at the same time; elsewhere lists who could play here too but is counted elsewhere.
-        staying leaves out borrowed players.
+        staying leaves out borrowed players. Injured players count as cover, as they come back; expected_absence says when.
         """
         return planning.planning(bridge)
 
@@ -129,7 +129,7 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         (goes back to their club; buy_option as the game words it), "age". contract_until null: unknown, as for the second team. successors are players of the club, those out on loan and in the
         second team included: ready now, or expected to be good enough within two years. counts_at: counted at another
         position, which would then lack them. steps: "renew", "loan" (keep the borrowed player or find another), "develop", "sign".
-        players has the same facts for everyone. growth is how far the coaches' potential stars lie above the ability stars.
+        players has the same facts for everyone. Injured players count, as they come back; expected_absence says when. growth is how far the coaches' potential stars lie above the ability stars.
         From which age a player counts as too old, and how fast young ones grow, are the co-trainer's own rules of thumb
         (guide), not the game's: say so. unreadable: what the game didn't answer, so never call that fine.
         """

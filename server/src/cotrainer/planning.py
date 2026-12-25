@@ -51,7 +51,8 @@ def _suggestions(places: Places, players: Players) -> list[dict[str, Any]]:
 
 
 def depth(places: Places, players: Players) -> list[dict[str, Any]]:
-    """For each position of the tactic: how many players are good enough for it, against two for each place."""
+    """For each position of the tactic: how many players are good enough for it, against two for each place. The injured count:
+    they come back."""
     positions = grouped(places)
     covered = {position: _good_enough(group, players) for position, group in positions.items()}
     planned = _share_out({position: 2 * len(group) for position, group in positions.items()}, covered)
@@ -81,7 +82,7 @@ def _good_enough(group: Places, players: Players) -> list[dict[str, Any]]:
         rated = [option for place in group if (option := _option(player, place))["stars"] is not None]
         if rated:
             options.append(max(rated, key=lambda option: option["stars"]) | {
-                "injured": player["injured"], "borrowed": player["borrowed"], "age": player["age"]})
+                "injured": player["injured"], "expected_absence": player["expected_absence"], "borrowed": player["borrowed"], "age": player["age"]})
     options.sort(key=lambda option: -option["stars"])
     bar = least_stars(options, len(group))
     return [option for option in options if option["stars"] >= bar and option["stars"] > 0]
@@ -138,6 +139,7 @@ def squad_state(bridge: Bridge) -> Players:
             "loaned_out": loaned_out,
             "borrowed": bool(player["on_loan"] and not loaned_out),
             "injured": injured,
+            "expected_absence": (state.get("injury") or {}).get("expected_absence"),
             "minutes_14_days": (minutes := workload.minutes_played(state.get("match_load"))),
             "injury_risk_reason": state.get("injury_risk_reason"),
             # Nobody to rotate in: the workload check says to spare them.

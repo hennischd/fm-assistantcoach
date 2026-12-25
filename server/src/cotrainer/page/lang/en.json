@@ -1009,8 +1009,9 @@
     "elsewhere": "Can also play here",
     "count": "{have} of {wanted}",
     "age": { "one": "{count} year old", "other": "{count} years old" },
+    "injured": "injured, still out for: {time}",
     "borrowed": "only on loan",
-    "basis": "The aim is two players for each place in your tactic. A player counts if they are at most half a star behind the best in that position. Each player counts only once, even if they can play several positions.",
+    "basis": "The aim is two players for each place in your tactic. A player counts if they are at most half a star behind the best in that position. Injured players count, as they come back. Each player counts only once, even if they can play several positions.",
     "ask": "Ask {ai} where to strengthen",
     "question": "Which positions in my squad have too little cover, and what should I look for in new signings?",
     "search": "What to look for",
@@ -1062,7 +1063,7 @@
       "contracts": "The game couldn't name contracts and loans just now, so contracts that end are missing here.",
       "potential": "The game couldn't name the potential of every player, so some who could step up may be missing."
     },
-    "basis": "These are the co-trainer's rules of thumb, not the game's: outfield players no longer count from the age of {age}, goalkeepers from {keeper}. Young players gain at most {growth} stars a year, up to the potential your coaches see. Clauses that extend a contract by themselves aren't included. Somebody named for several positions can only fill one gap.",
+    "basis": "These are the co-trainer's rules of thumb, not the game's: outfield players no longer count from the age of {age}, goalkeepers from {keeper}. Young players gain at most {growth} stars a year, up to the potential your coaches see. Injured players count, as they come back. Clauses that extend a contract by themselves aren't included. Somebody named for several positions can only fill one gap.",
     "ask": "Ask {ai} for a two-year plan",
     "question": "Which positions in my squad become a problem in the next one or two years, who can step up, and what should I tackle first?"
   },

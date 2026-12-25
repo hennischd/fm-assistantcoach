@@ -11,6 +11,7 @@ Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
   Spieler in einem und in zwei Jahren noch da sind, wer durch Vertrag, Leihe oder Alter wegfällt, wer aus dem Verein nachrücken
   kann und was du tun kannst. Auch Verliehene und Spieler der zweiten Mannschaft zählen als Nachrücker. Altersgrenzen und die
   Entwicklung junger Spieler sind Faustregeln des Co-Trainers.
+- Kaderplanung: Verletzte zählen in beiden Tabellen mit, weil sie zurückkommen. Daneben steht, wie lange sie noch ausfallen.
 - Chat: Codex und Claude können diese Planung ebenfalls lesen, zum Beispiel für die Frage „Wo muss ich in zwei Jahren
   nachlegen?“.
 

@@ -65,7 +65,7 @@ def prospects(one: dict[str, Any], signed: dict[str, Any], ability: tuple[float 
     if not one["borrowed"] and one["age"] and (year := next((year for year in YEARS if one["age"] + year >= limit), None)):
         leaving.append({"reason": "age", "year": year, "age": one["age"] + year})
     return {
-        **{field: one[field] for field in ("id", "name", "age", "borrowed", "loaned_out")},
+        **{field: one[field] for field in ("id", "name", "age", "injured", "expected_absence", "borrowed", "loaned_out")},
         "contract_until": signed.get("contract_until"), "loan_until": loan.get("until"),
         "ability_stars": now, "potential_stars": later,
         "growth": None if now is None or later is None else max(0, later - now),

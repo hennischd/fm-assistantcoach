@@ -13,7 +13,7 @@ DAY = "2026-08-22"
 def person(number, **changes):
     """Fields of the squad and the contract in one."""
     return {"id": number, "name": f"P{number}", "age": 25, "condition": 100, "sharpness": 100, "average_rating": None, "morale": "Gut",
-            "morale_value": 14, "injured": False, "loaned_out": False, "borrowed": False, "contract_until": "2030-06-30", "loan": None} | changes
+            "morale_value": 14, "injured": False, "expected_absence": None, "loaned_out": False, "borrowed": False, "contract_until": "2030-06-30", "loan": None} | changes
 
 
 @pytest.fixture
@@ -73,6 +73,14 @@ def test_what_a_position_loses_and_who_steps_up(look):
     # 4 is ready but lent out, 3 grows into it, 5 is too far off even with two years, and 6 is too old.
     assert [(one["id"], one["ready"], one["expected_stars"]) for one in entry["successors"]] == [(4, True, 3), (3, False, 3)]
     assert entry["steps"] == ["renew", "develop"]
+
+
+def test_the_injured_count_as_they_come_back(look):
+    hurt = {"injured": True, "expected_absence": "7 - 9 Monate"}
+    # 1 holds the position, 3 is lent out and could step up; both are hurt.
+    entry = look([person(1, **hurt), person(2, age=33), person(3, loaned_out=True, **hurt)], [("ST", {1: 3, 2: 3, 3: 3})])["positions"][0]
+    assert (entry["covered"], [one["id"] for one in entry["successors"]]) == ([2, 1, 1], [3])
+    assert (entry["players"][0]["expected_absence"], entry["successors"][0]["expected_absence"]) == ("7 - 9 Monate", "7 - 9 Monate")
 
 
 def test_who_is_counted_elsewhere_leaves_a_hole_there(look):
