@@ -325,6 +325,7 @@ tbody tr:nth-child(even) { background: var(--row); }
 .picks button small { display: block; }
 .picks .soft { padding: 8px 12px; }
 .cover { display: flex; flex-wrap: wrap; gap: 8px 28px; white-space: normal; }
+.todo { display: grid; gap: 4px; min-width: 170px; white-space: normal; }
 
 /* Flutlicht: the stadium stands still while the page moves over it. */
 [data-look="flutlicht"] body::before { content: ""; position: fixed; z-index: -1; inset: 0; top: calc(86px - 24vh); background: linear-gradient(#0e133800, #0e1338b3 70%), url(/stadium.webp) 50% 0 / cover; }

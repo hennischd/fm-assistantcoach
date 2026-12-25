@@ -1030,6 +1030,42 @@
     "search_basis": "Welche Attribute zählen, sagt das Spiel für die Rolle. Die Zahlen sind Richtwerte des Co-Trainers, abgeleitet von {players}.",
     "search_no_basis": "Welche Attribute zählen, sagt das Spiel für die Rolle. Für Richtwerte fehlen passende Spieler in deinem Kader."
   },
+  "outlook": {
+    "title": "Deine nächsten zwei Jahre",
+    "gaps": "In zwei Jahren offen: {positions}",
+    "intro": "Hier bleiben ohne neue Verträge oder Spieler weniger übrig, als deine Taktik Plätze hat. Das Dringendste steht oben.",
+    "no_gaps": "Für jeden Platz deiner Taktik ist auch in zwei Jahren noch jemand da.",
+    "now": "Heute",
+    "one_year": "In 1 Jahr",
+    "two_years": "In 2 Jahren",
+    "leaving": "Wer wegfällt",
+    "successors": "Wer nachrücken kann",
+    "what_to_do": "Was du tun kannst",
+    "contract": "Vertrag bis {date}",
+    "loan": "Leihe bis {date}",
+    "loan_open": "Nur geliehen",
+    "age": { "one": "Dann {count} Jahr alt", "other": "Dann {count} Jahre alt" },
+    "ready": "Schon jetzt gut genug: {stars} Sterne",
+    "growing": "Jetzt {stars} Sterne, bald etwa {expected}",
+    "counts_at": "Eingeplant auf: {position}",
+    "loaned_out": "Gerade verliehen",
+    "nobody_leaves": "Niemand",
+    "no_successor": "Niemand im Verein",
+    "nothing_to_do": "Nichts Dringendes",
+    "steps": {
+      "renew": "Auslaufende Verträge verlängern",
+      "loan": "Geliehenen kaufen oder ersetzen",
+      "develop": "Nachfolger Spielzeit geben",
+      "sign": "Neuen Spieler suchen"
+    },
+    "unreadable": {
+      "contracts": "Vertrags- und Leihdaten konnte das Spiel gerade nicht nennen. Auslaufende Verträge fehlen hier also.",
+      "potential": "Das Potenzial konnte das Spiel nicht für alle Spieler nennen. Es können also Nachrücker fehlen."
+    },
+    "basis": "Das sind Faustregeln des Co-Trainers, nicht des Spiels: Feldspieler zählen ab {age} Jahren nicht mehr mit, Torhüter ab {keeper}. Junge Spieler gewinnen höchstens {growth} Sterne im Jahr, bis zum Potenzial, das dein Trainerteam sieht. Klauseln, die einen Vertrag von selbst verlängern, sind nicht eingerechnet. Wer mehrfach als Nachrücker steht, kann nur eine Lücke schließen.",
+    "ask": "{ai} nach einem Plan für zwei Jahre fragen",
+    "question": "Welche Positionen werden in meinem Kader in den nächsten ein bis zwei Jahren zum Problem, wer kann nachrücken und was sollte ich zuerst angehen?"
+  },
   "staff": {
     "job_title": "Worauf es bei einem Job ankommt",
     "no_keys": "Das Spiel zeigt gerade keine Schlüsselattribute.",

@@ -92,6 +92,10 @@ Ebenfalls eigener Wunsch: `fm_rate_squad_roles` bewertet den eigenen Kader je Ro
 Index ist ein Richtwert des Co-Trainers: Attribute (wichtige der Rolle doppelt) und halb so stark Sterne ergeben den Grundwert,
 Saisonnote und Training verschieben ihn um wenige Punkte. Was fehlt, bleibt außen vor. Versteckte Fähigkeitswerte fließen nicht ein (`server/src/cotrainer/ratings.py`).
 
+Ebenfalls eigener Wunsch: `fm_get_squad_outlook` zeigt je Position der Taktik, wer in ein bis zwei Jahren durch Vertrag, Leihe
+oder Alter wegfällt und wer aus dem Verein nachrücken kann. Altersgrenzen und Entwicklung sind unsere eigenen Faustregeln
+(`server/src/cotrainer/outlook.py`).
+
 Ebenfalls eigener Wunsch: `fm_suggest_mentoring_groups` schlägt Mentoring-Gruppen vor, aus Persönlichkeit, Hierarchie und
 sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel. Ein Spieler kann nur in einer Gruppe sein: Die Vorschläge ersetzen die jetzigen
 Gruppen, und das Tool nennt, wer dafür wo heraus muss.

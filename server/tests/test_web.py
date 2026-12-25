@@ -9,7 +9,7 @@ from importlib import resources
 
 import pytest
 
-from cotrainer import TESTED_GAME, __version__, condition, history, today, web, workload
+from cotrainer import TESTED_GAME, __version__, condition, history, outlook, today, web, workload
 from cotrainer.bridge import Bridge, BridgeError
 
 
@@ -99,6 +99,8 @@ def test_the_page_knows_every_code_of_the_checks():
     for topic in today.TOPICS:
         assert f"today.advice.{topic}" in texts and f"today.open.{topic}" in texts and f"today.short.{topic}" in texts
     assert all(f"today.urgency.{urgency}" in texts for urgency in today.URGENCIES)
+    assert all(f"outlook.{reason}" in texts or f"outlook.{reason}.other" in texts for reason in outlook.REASONS)
+    assert all(f"outlook.steps.{step}" in texts for step in outlook.STEPS)
 
 
 def test_sends_pictures_and_fonts_as_they_are(page):
