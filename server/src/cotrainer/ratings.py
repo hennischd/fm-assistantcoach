@@ -55,7 +55,7 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
     profiles = {row["values"].get("UniqueId"): row["values"] for row in bridge.get("/get", [
         *_FIRST, ("props", f"UniqueId,{_NOW},{_LATER},{_FORM}")])["items"]}
     everyone = squad(bridge)["players"]
-    attributes = _squad_attributes(bridge)
+    attributes = squad_attributes(bridge)
     tactic = tactics.managed_tactic(bridge)
     places = _positions([one["positions"] for one in everyone]) | {
         name.split(" ")[0] for slot in tactic["lineup"] for phase in PHASES if (name := slot[f"position_{phase}"])}
@@ -400,7 +400,8 @@ def _positions(shown: list[str | None]) -> set[str]:
     return set().union(*found) if all(found) else set(POSITIONS)
 
 
-def _squad_attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
+def squad_attributes(bridge: Bridge) -> dict[Any, dict[str, Any]]:
+    """What the game shows of each player's attributes, and how many of its arrows point up and down."""
     rows, _ = squad_rows(bridge, ["UniqueId", condition.IS_KEEPER, *condition.ATTRIBUTE_PATHS], condition.ATTRIBUTE_CONTEXTS)
     return {raw.get("UniqueId"): _attributes(raw) for _, raw in rows}
 

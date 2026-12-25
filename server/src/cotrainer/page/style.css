@@ -143,6 +143,7 @@ footer { margin-top: auto; background: var(--head); color: var(--on-head); font-
 .facts { display: grid; margin: 0; }
 .facts div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border-top: 1px solid var(--line); }
 .facts div:first-child { border-top: 0; }
+.facts + p { margin-top: 12px; }
 .facts dt { color: var(--soft); }
 .facts dd { margin: 0; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 .ranked { padding-left: 20px; list-style: decimal; }

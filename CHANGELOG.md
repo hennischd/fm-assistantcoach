@@ -3,6 +3,16 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.15.0 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Mannschaft > Talente: Der neue Talente-Radar zeigt für alle bis 23 Jahre, wer sich gut entwickelt, wer stagniert und wer
+  Spielzeit oder eine Leihe braucht, jeweils mit Begründung und nächstem Schritt. Der Trend kommt aus den Attributen, die der
+  Co-Trainer gespeichert hat. Reichen die Tage dafür noch nicht, steht das dabei, und es zählen nur die Pfeile im Spiel.
+  Verletzte gelten nicht als stagnierend. Ab wann etwas zählt, sind Faustregeln des Co-Trainers.
+- Chat: Codex und Claude können den Talente-Radar ebenfalls lesen, zum Beispiel für die Frage „Wen sollte ich verleihen?“.
+
 ## 1.14.0 (25.12.2026)
 
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.

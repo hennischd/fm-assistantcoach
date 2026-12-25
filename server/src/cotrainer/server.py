@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from . import (
     aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, outlook, patches, planning, player,
-    profile, ratings, schedule, scouting, staff, styles, tactics, today, training, workload)
+    profile, ratings, schedule, scouting, staff, styles, tactics, talents, today, training, workload)
 from .bridge import Bridge
 
 # An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
@@ -134,6 +134,22 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         (guide), not the game's: say so. unreadable: what the game didn't answer, so never call that fine.
         """
         return outlook.outlook(bridge)
+
+    @server.tool()
+    def fm_check_talents() -> dict[str, Any]:
+        """How the user's young players come along: who improves, who stands still, who needs playing time or a loan, and why.
+
+        players, those with something to do first. trend: "up", "flat", "down", "injured" (can't train, so not judged), or "open"
+        (too little known yet). first_impression true: only the arrows the game shows now (rising, falling), because fewer than
+        guide.enough_days are kept; say so and don't call it a trend. record: change in attribute points between two kept days.
+        playing: minutes in this season's competitive matches and their share in per cent; null when the game counts them
+        elsewhere, as in the second team, so never call that none. loan: the club a player is lent to and how much they play.
+        counts_at: the position the squad planning counts them at. steps: "recover", "play" (give minutes), "loan" (lend out),
+        "second_team" (check the minutes there, else lend out), "check_loan" (hardly plays there), "train", "renew".
+        other_loans aren't judged. When something counts is the co-trainer's own rule of thumb (guide), not the game's: say so.
+        unreadable: what the game didn't answer. fm_get_player_development and fm_suggest_mentoring_groups tell more.
+        """
+        return talents.talents(bridge)
 
     @server.tool()
     def fm_get_penalty_takers() -> dict[str, Any]:

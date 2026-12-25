@@ -5,6 +5,7 @@ With course.py the only thing the co-trainer writes: files of its own in the use
 
 import json
 import os
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -52,19 +53,37 @@ def player_changes(bridge: Bridge, player_id: int) -> dict[str, Any]:
 def season_changes(bridge: Bridge) -> dict[int, dict[str, Any]]:
     """By how many points each player's attributes rose or fell altogether, in this season and in the one before. A season
     begins on 1 July; since and until are the days really kept, which can lie later."""
+    today, kept = _kept(bridge)
+    if not today:
+        return {}
+    year = int(today[:4]) - (today[5:7] < "07")
+    return {player_id: {
+        "this_season": _between(days, f"{year}-07-01", today), "last_season": _between(days, f"{year - 1}-07-01", f"{year}-07-01"),
+    } for player_id, days in kept.items()}
+
+
+def recent_changes(bridge: Bridge, span: int) -> dict[int, dict[str, Any]]:
+    """The same over about the last span days, with the days between the two really compared. Without two of them a player is missing."""
+    today, kept = _kept(bridge)
+    if not today:
+        return {}
+    start = (date.fromisoformat(today) - timedelta(days=span)).isoformat()
+    return {player_id: found | {"days": (date.fromisoformat(found["until"]) - date.fromisoformat(found["since"])).days}
+            for player_id, days in kept.items() if (found := _between(days, start, today))}
+
+
+def _kept(bridge: Bridge) -> tuple[str | None, dict[int, list[tuple[str, dict[str, int]]]]]:
+    """The game's today, None if it names none, and every player's kept days up to it."""
     career = status(bridge)
     today = str(career.get("game_date"))[:10]
     if not today[:4].isdecimal():
-        return {}
-    year = int(today[:4]) - (today[5:7] < "07")
+        return None, {}
     kept: dict[int, list[tuple[str, dict[str, int]]]] = {}
     for day, players in sorted(load(file(career)).items()):
         if day <= today:
             for player_id, attributes in players.items():
                 kept.setdefault(int(player_id), []).append((day, attributes))
-    return {player_id: {
-        "this_season": _between(days, f"{year}-07-01", today), "last_season": _between(days, f"{year - 1}-07-01", f"{year}-07-01"),
-    } for player_id, days in kept.items()}
+    return today, kept
 
 
 def _between(days: list[tuple[str, dict[str, int]]], start: str, end: str) -> dict[str, Any] | None:
