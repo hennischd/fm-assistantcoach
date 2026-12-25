@@ -1157,14 +1157,19 @@
     "wage": "Gehalt: {wage}",
     "takes_over": "Wer übernimmt",
     "in": {
+      "moves": "Rückt von {from} auf: {position}",
       "eleven": "Rückt in die beste Elf: {position}",
       "cover": "Zählt dann zur Besetzung: {position}"
     },
     "away": "Nicht nötig, gerade verliehen",
-    "not_needed": "Nicht nötig, zählt nicht zur Besetzung",
+    "not_needed": "Nicht nötig",
     "speaks_for": "Was dafür spricht",
     "speaks_against": "Was dagegen spricht",
     "for": {
+      "listed": "Steht im Spiel auf der Transferliste",
+      "covered": "Auch ohne diesen Spieler gut besetzt: {position}",
+      "not_counted": "Zählt in deiner Taktik nicht zur Besetzung",
+      "eleven": "Deine beste Elf bleibt etwa gleich stark",
       "offers": { "one": "{count} Angebot liegt vor", "other": "{count} Angebote liegen vor" },
       "interest": { "one": "{count} Verein ist interessiert", "other": "{count} Vereine sind interessiert" },
       "contract": "Vertrag endet am {date}, danach ablösefrei",
@@ -1172,6 +1177,7 @@
       "age": "Bald {count} Jahre alt, zählt dann nicht mehr für die Planung"
     },
     "against": {
+      "moved": "{players} müsste die Position wechseln. Dadurch nur noch {have} von {wanted} auf: {position}",
       "cover": "Danach nur noch {have} von {wanted} auf: {position}",
       "cover_injured": "{name} würde übernehmen, fällt aber noch lange aus",
       "cover_borrowed": "{name} würde übernehmen, ist aber nur geliehen",
@@ -1247,7 +1253,8 @@
       "second_team": "Einsätze prüfen, sonst verleihen",
       "check_loan": "Leihe prüfen, spielt dort wenig",
       "train": "Training anpassen",
-      "renew": "Vertrag verlängern"
+      "renew": "Vertrag verlängern",
+      "keep": "Hier behalten, wird gebraucht"
     },
     "nothing_to_do": "Nichts Dringendes",
     "unreadable": {
@@ -1255,7 +1262,7 @@
       "potential": "Das Potenzial konnte das Spiel nicht für alle Spieler nennen. Für sie fehlen Ratschläge."
     },
     "none": "In deinem Kader ist niemand bis {age} Jahre.",
-    "basis": "Das sind Faustregeln des Co-Trainers, nicht des Spiels: Als Talent zählt, wer höchstens {age} Jahre alt ist. Für den Trend zählen die Attribute, die der Co-Trainer in den letzten etwa {days} Tagen gespeichert hat, dazu die Pfeile im Spiel. Unter {little} % der möglichen Minuten in Pflichtspielen gilt als wenig Spielzeit, frühestens nach {enough_matches} Spielen. Wer später zum Kader kam oder lange verletzt war, hat deshalb weniger Minuten. Verletzte gelten nicht als stagnierend.",
+    "basis": "Das sind Faustregeln des Co-Trainers, nicht des Spiels: Als Talent zählt, wer höchstens {age} Jahre alt ist. Für den Trend zählen die Attribute, die der Co-Trainer in den letzten etwa {days} Tagen gespeichert hat, dazu die Pfeile im Spiel. Unter {little} % der möglichen Minuten in Pflichtspielen gilt als wenig Spielzeit, frühestens nach {enough_matches} Spielen. Wer später zum Kader kam oder lange verletzt war, hat deshalb weniger Minuten. Verletzte gelten nicht als stagnierend. Wer erst in den nächsten zwei Jahren nachrücken kann, darf bis dahin verliehen werden, aber nicht, wer der nächste Ersatz für eine Lücke von heute ist.",
     "other_loans": "Ebenfalls verliehen, aber hier nicht bewertet, weil das Spiel dazu weder Alter noch Attribute nennt: {players}.",
     "to_loans": "Zu den Leihen",
     "to_mentoring": "Mentoring: von wem deine Talente lernen können",

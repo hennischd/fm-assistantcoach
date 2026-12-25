@@ -1157,14 +1157,19 @@
     "wage": "Wage: {wage}",
     "takes_over": "Who takes over",
     "in": {
+      "moves": "Moves from {from} to: {position}",
       "eleven": "Moves into the best eleven: {position}",
       "cover": "Then counts as cover: {position}"
     },
     "away": "Not needed, out on loan now",
-    "not_needed": "Not needed, doesn't count as cover",
+    "not_needed": "Not needed",
     "speaks_for": "What speaks for it",
     "speaks_against": "What speaks against it",
     "for": {
+      "listed": "On the transfer list in the game",
+      "covered": "Well covered without this player too: {position}",
+      "not_counted": "Doesn't count as cover in your tactic",
+      "eleven": "Your best eleven stays about as strong",
       "offers": { "one": "{count} offer is in", "other": "{count} offers are in" },
       "interest": { "one": "{count} club is interested", "other": "{count} clubs are interested" },
       "contract": "Contract ends on {date}, free to leave after that",
@@ -1172,6 +1177,7 @@
       "age": "Soon {count} years old and no longer planned with by then"
     },
     "against": {
+      "moved": "{players} would have to change position. That leaves only {have} of {wanted} at: {position}",
       "cover": "Leaves only {have} of {wanted} at: {position}",
       "cover_injured": "{name} would take over, but is out for long",
       "cover_borrowed": "{name} would take over, but is only on loan here",
@@ -1247,7 +1253,8 @@
       "second_team": "Check appearances, otherwise loan out",
       "check_loan": "Review the loan, hardly plays there",
       "train": "Adjust the training",
-      "renew": "Renew the contract"
+      "renew": "Renew the contract",
+      "keep": "Keep here, is needed"
     },
     "nothing_to_do": "Nothing pressing",
     "unreadable": {
@@ -1255,7 +1262,7 @@
       "potential": "The game couldn't name the potential of every player. For those, advice is missing."
     },
     "none": "Nobody in your squad is {age} or younger.",
-    "basis": "These are the co-trainer's rules of thumb, not the game's: a talent is anyone aged {age} or younger. The trend comes from the attributes the co-trainer kept over about the last {days} days, together with the arrows in the game. Less than {little}% of the possible minutes in competitive matches counts as little playing time, after {enough_matches} matches at the earliest. Anyone who joined later or was injured for long therefore has fewer minutes. Injured players don't count as standing still.",
+    "basis": "These are the co-trainer's rules of thumb, not the game's: a talent is anyone aged {age} or younger. The trend comes from the attributes the co-trainer kept over about the last {days} days, together with the arrows in the game. Less than {little}% of the possible minutes in competitive matches counts as little playing time, after {enough_matches} matches at the earliest. Anyone who joined later or was injured for long therefore has fewer minutes. Injured players don't count as standing still. Anyone who can step up within the next two years may go on loan until then, but not whoever is next in line for a gap of today.",
     "other_loans": "Also out on loan but not judged here, because the game names neither age nor attributes with them: {players}.",
     "to_loans": "To the loans",
     "to_mentoring": "Mentoring: who your talents can learn from",
