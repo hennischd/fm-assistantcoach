@@ -1145,8 +1145,36 @@ async function scoutingView() {
   ];
 }
 
+const hurt = (player) => (!player.injured ? null : player.expected_absence ? t("planning.injured", { time: player.expected_absence }) : t("common.injured"));
+
+// What becomes of each position within two years, and who of the club could step up.
+function outlookCard({ positions, unreadable, guide }) {
+  const later = (entry) => entry.covered[entry.covered.length - 1];
+  const count = (entry, have) => by(have / entry.wanted, el("span", { class: `tag ${have < entry.places ? "low" : have < entry.wanted ? "fair" : "good"}` }, t("planning.count", { have, wanted: entry.wanted })));
+  const people = (players, about) => (players.length ? el("ul", { class: "cover" }, players.map((player) => el("li", {}, nameLink(player), about(player).filter(Boolean).map((text) => el("small", {}, text))))) : null);
+  const why = (one) => (one.reason === "loan"
+    ? [t(one.date ? "outlook.loan" : "outlook.loan_open", { date: day(one.date) }), one.buy_option].filter(Boolean).join(", ") : t(`outlook.${one.reason}`, { date: day(one.date), count: one.age }));
+  const rising = (player) => [
+    [player.ready ? t("outlook.ready", { stars: player.stars }) : t("outlook.growing", { stars: player.stars, expected: player.expected_stars }), t("planning.age", { count: player.age })].join(", "),
+    [player.counts_at ? t("outlook.counts_at", { position: position(player.counts_at) }) : null, player.loaned_out ? t("outlook.loaned_out") : null, ...player.leaving.map(why)].filter(Boolean).join(", "), hurt(player)];
+  const links = { renew: "#squad/contracts", sign: "#recruitment/search" };
+  const step = (name) => el("li", {}, links[name] ? el("a", { href: links[name] }, t(`outlook.steps.${name}`)) : t(`outlook.steps.${name}`));
+  const falling = positions.filter((entry) => later(entry) < entry.places).map((entry) => position(entry.position));
+  return card(falling.length ? t("outlook.gaps", { positions: falling.join(", ") }) : t("outlook.title"),
+    el("p", {}, t(falling.length ? "outlook.intro" : "outlook.no_gaps")),
+    unreadable.map((what) => el("p", {}, t(`outlook.unreadable.${what}`))),
+    table([t("planning.position"), t("outlook.now"), t("outlook.one_year"), t("outlook.two_years"), t("outlook.leaving"), t("outlook.successors"), t("outlook.what_to_do")], positions.map((entry) => [
+      el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)),
+      ...entry.covered.map((have) => count(entry, have)),
+      people(entry.leaving, (player) => [...player.leaving.map(why), hurt(player)]) || el("small", { class: "soft" }, t("outlook.nobody_leaves")),
+      later(entry) >= entry.wanted ? EMPTY : people(entry.successors, rising) || el("small", { class: "soft" }, t("outlook.no_successor")),
+      entry.steps.length ? el("ul", { class: "todo" }, entry.steps.map(step)) : el("small", { class: "soft" }, t("outlook.nothing_to_do"))])),
+    el("p", { class: "soft" }, t("outlook.basis", { age: guide.too_old, keeper: guide.too_old_keeper, growth: guide.growth_per_year })),
+    askButton(t("outlook.ask"), t("outlook.question")));
+}
+
 async function planningView() {
-  const depth = await read("planning");
+  const depth = await read("outlook"); // has the cover of today as well, so the game is asked only once
   const rows = [...depth.positions].sort((a, b) => a.players.length / a.wanted - b.players.length / b.wanted);
   const gaps = rows.filter(thin).map((entry) => position(entry.position));
   return [
@@ -1155,10 +1183,11 @@ async function planningView() {
         el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)),
         by(entry.players.length / entry.wanted, el("span", { class: `tag ${entry.players.length < entry.places ? "low" : thin(entry) ? "fair" : "good"}` }, t("planning.count", { have: entry.players.length, wanted: entry.wanted }))),
         el("ul", { class: "cover" }, entry.players.map((player) => el("li", {}, nameLink(player),
-          el("small", {}, [stars(player.stars), t("planning.age", { count: player.age }), player.injured ? t("common.injured") : null, player.borrowed ? t("planning.borrowed") : null].filter(Boolean).join(", "))))),
+          el("small", {}, [stars(player.stars), t("planning.age", { count: player.age }), hurt(player), player.borrowed ? t("planning.borrowed") : null].filter(Boolean).join(", "))))),
         entry.elsewhere.length ? el("small", { class: "soft" }, entry.elsewhere.map((player) => player.name).join(", ")) : ""])),
       el("p", { class: "soft" }, t("planning.basis")),
       askButton(t("planning.ask"), t("planning.question"))),
+    outlookCard(depth),
   ];
 }
 

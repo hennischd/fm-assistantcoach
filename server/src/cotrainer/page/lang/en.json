@@ -1009,8 +1009,9 @@
     "elsewhere": "Can also play here",
     "count": "{have} of {wanted}",
     "age": { "one": "{count} year old", "other": "{count} years old" },
+    "injured": "injured, still out for: {time}",
     "borrowed": "only on loan",
-    "basis": "The aim is two players for each place in your tactic. A player counts if they are at most half a star behind the best in that position. Each player counts only once, even if they can play several positions.",
+    "basis": "The aim is two players for each place in your tactic. A player counts if they are at most half a star behind the best in that position. Injured players count, as they come back. Each player counts only once, even if they can play several positions.",
     "ask": "Ask {ai} where to strengthen",
     "question": "Which positions in my squad have too little cover, and what should I look for in new signings?",
     "search": "What to look for",
@@ -1029,6 +1030,42 @@
     "search_out_of_possession": "out of possession",
     "search_basis": "The game says which attributes count for the role. The numbers are the co-trainer's own guide values, taken from {players}.",
     "search_no_basis": "The game says which attributes count for the role. Your squad has no fitting players to take guide values from."
+  },
+  "outlook": {
+    "title": "Your next two years",
+    "gaps": "Open in two years: {positions}",
+    "intro": "Without new contracts or players, fewer remain here than your tactic has places. The most pressing comes first.",
+    "no_gaps": "Every place in your tactic still has somebody in two years.",
+    "now": "Today",
+    "one_year": "In 1 year",
+    "two_years": "In 2 years",
+    "leaving": "Who drops out",
+    "successors": "Who can step up",
+    "what_to_do": "What you can do",
+    "contract": "Contract until {date}",
+    "loan": "On loan until {date}",
+    "loan_open": "Only on loan",
+    "age": { "one": "{count} year old by then", "other": "{count} years old by then" },
+    "ready": "Good enough already: {stars} stars",
+    "growing": "Now {stars} stars, soon about {expected}",
+    "counts_at": "Planned for: {position}",
+    "loaned_out": "Out on loan now",
+    "nobody_leaves": "Nobody",
+    "no_successor": "Nobody at the club",
+    "nothing_to_do": "Nothing pressing",
+    "steps": {
+      "renew": "Renew contracts that end",
+      "loan": "Buy or replace the borrowed player",
+      "develop": "Give the successor playing time",
+      "sign": "Look for a new player"
+    },
+    "unreadable": {
+      "contracts": "The game couldn't name contracts and loans just now, so contracts that end are missing here.",
+      "potential": "The game couldn't name the potential of every player, so some who could step up may be missing."
+    },
+    "basis": "These are the co-trainer's rules of thumb, not the game's: outfield players no longer count from the age of {age}, goalkeepers from {keeper}. Young players gain at most {growth} stars a year, up to the potential your coaches see. Injured players count, as they come back. Clauses that extend a contract by themselves aren't included. Somebody named for several positions can only fill one gap.",
+    "ask": "Ask {ai} for a two-year plan",
+    "question": "Which positions in my squad become a problem in the next one or two years, who can step up, and what should I tackle first?"
   },
   "staff": {
     "job_title": "What matters in a job",

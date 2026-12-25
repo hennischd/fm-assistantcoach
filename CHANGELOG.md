@@ -3,6 +3,18 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.14.0 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: Unter der heutigen Besetzung stehen jetzt „Deine nächsten zwei Jahre“: für jede Position deiner Taktik, wie viele
+  Spieler in einem und in zwei Jahren noch da sind, wer durch Vertrag, Leihe oder Alter wegfällt, wer aus dem Verein nachrücken
+  kann und was du tun kannst. Auch Verliehene und Spieler der zweiten Mannschaft zählen als Nachrücker. Altersgrenzen und die
+  Entwicklung junger Spieler sind Faustregeln des Co-Trainers.
+- Kaderplanung: Verletzte zählen in beiden Tabellen mit, weil sie zurückkommen. Daneben steht, wie lange sie noch ausfallen.
+- Chat: Codex und Claude können diese Planung ebenfalls lesen, zum Beispiel für die Frage „Wo muss ich in zwei Jahren
+  nachlegen?“.
+
 ## 1.13.0 (25.12.2026)
 
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.

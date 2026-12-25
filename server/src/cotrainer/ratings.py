@@ -103,6 +103,14 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
     return result
 
 
+def ability_stars(bridge: Bridge, wanted: set[Any], unread: list[str]) -> dict[Any, tuple[float | None, float | None]]:
+    """The coaches' stars for what players of the squad can do now and could one day, by player."""
+    rows = [row["values"] for row in bridge.get("/get", [*_FIRST, ("props", f"UniqueId,{_NOW},{_LATER}")])["items"]]
+    if others := wanted - {raw.get("UniqueId") for raw in rows}:
+        rows += _newer(lambda: _from_other_teams(bridge, others), [], unread, "youth")
+    return {raw.get("UniqueId"): (lineup.middle(raw.get(_NOW)), lineup.middle(raw.get(_LATER))) for raw in rows}
+
+
 def recent(bridge: Bridge) -> dict[str, Any]:
     """The squad as others are compared with it. Reading it takes the game a while, so what was read a moment ago will do."""
     if _recent.get("bridge") is bridge and time.monotonic() - _recent["at"] < _RECENT and _recent["career"] == _career(bridge):

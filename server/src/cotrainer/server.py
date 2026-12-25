@@ -5,8 +5,8 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, patches, planning, player, profile,
-    ratings, schedule, scouting, staff, styles, tactics, today, training, workload)
+    aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, outlook, patches, planning, player,
+    profile, ratings, schedule, scouting, staff, styles, tactics, today, training, workload)
 from .bridge import Bridge
 
 # An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
@@ -116,9 +116,24 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         morale: our own rule of thumb, say so.
         positions: cover for each position, two players wanted per place. Each player counts for one position only, so
         players covers all positions at the same time; elsewhere lists who could play here too but is counted elsewhere.
-        staying leaves out borrowed players.
+        staying leaves out borrowed players. Injured players count as cover, as they come back; expected_absence says when.
         """
         return planning.planning(bridge)
+
+    @server.tool()
+    def fm_get_squad_outlook() -> dict[str, Any]:
+        """Which positions of the user's tactic become a problem within one or two years, why, and who of the club could step up.
+
+        positions, the most pressing first: covered counts today's players, then who is still there and not too old in one
+        year and in two, against wanted. leaving names who is lost by then: reason "contract" (it ends, unless renewed), "loan"
+        (goes back to their club; buy_option as the game words it), "age". contract_until null: unknown, as for the second team. successors are players of the club, those out on loan and in the
+        second team included: ready now, or expected to be good enough within two years. counts_at: counted at another
+        position, which would then lack them. steps: "renew", "loan" (keep the borrowed player or find another), "develop", "sign".
+        players has the same facts for everyone. Injured players count, as they come back; expected_absence says when. growth is how far the coaches' potential stars lie above the ability stars.
+        From which age a player counts as too old, and how fast young ones grow, are the co-trainer's own rules of thumb
+        (guide), not the game's: say so. unreadable: what the game didn't answer, so never call that fine.
+        """
+        return outlook.outlook(bridge)
 
     @server.tool()
     def fm_get_penalty_takers() -> dict[str, Any]:
