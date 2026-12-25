@@ -5,7 +5,7 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    club, coaching, condition, game, history, league, live, matches, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
+    club, coaching, condition, game, history, league, live, matches, menus, mentoring, opponent, patches, planning, player, profile, ratings, schedule, scouting, staff,
     styles, tactics, training, workload)
 from .bridge import Bridge
 
@@ -42,8 +42,13 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_get_managed_tactics() -> dict[str, Any]:
         """The user's current tactic: formations, mentality, style, team instructions, and the eleven with position and
-        role in and out of possession. Roles and instructions are the game's English keys."""
-        return tactics.managed_tactic(bridge)
+        role in and out of possession. Roles and team_instructions are the game's English keys.
+
+        menus has the same instructions as the game's tactics screen shows them, in its order and with every option there is.
+        Use these names whenever you tell the user about team instructions. A menu without "now" can't be read yet: its
+        setting is unknown, so name the menu and let the user look."""
+        tactic = tactics.managed_tactic(bridge)
+        return tactic | {"menus": menus.by_phase(tactic["team_instructions"])}
 
     @server.tool()
     def fm_get_player_instructions() -> dict[str, Any]:
