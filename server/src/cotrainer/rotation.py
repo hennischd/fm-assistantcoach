@@ -55,7 +55,7 @@ def rotation(bridge: Bridge) -> dict[str, Any]:
     for number in range(1, len(fixtures)):
         plan.later_match(number)
     return {
-        "game_date": today.isoformat(), "matches": plan.matches, "players": plan.overview(), "unreadable": unreadable,
+        "game_date": today.isoformat(), "matches": plan.matches, "players": plan.overview(), "calm": plan.calm(), "unreadable": unreadable,
         "guide": {"many_minutes": workload.MANY_MINUTES, "many_before_short_break": substitutes.MANY_BEFORE_SHORT_BREAK,
                   "short_break": workload.SHORT_BREAK, "weaker": _WEAKER, "changes": _CHANGES}}
 
@@ -157,8 +157,24 @@ class _Plan:
 
     def load(self, player_id: Any, number: int) -> int:
         """Minutes in the 14 days before the match, played and planned."""
-        day = self.fixtures[number]["day"]
+        fixture = self.fixtures[number]
+        day = fixture["day"]
+        # Close to today the game's own sum holds, as in the change plan and the workload check.
+        if number == 0 and fixture["days_from_today"] <= substitutes.MINUTES_FOR:
+            return self.states[player_id].get("minutes_14_days") or 0
         return round(sum(minutes for when, minutes in self.minutes.get(player_id, []) if day - timedelta(days=_WINDOW) <= when < day))
+
+    def calm(self) -> dict[str, Any] | None:
+        """Why nobody has to rest, in figures. None if somebody has to, or if there is only one match."""
+        later = self.matches[1:]
+        forced = any(reason["code"] != "talent" for match in self.matches for one in match["rests"] for reason in one["reasons"])
+        if not later or forced or any(match["early"] for match in later):
+            return None
+        shortest = min(match["days"] for match in later)
+        limit = substitutes.MANY_BEFORE_SHORT_BREAK if shortest < workload.SHORT_BREAK else workload.MANY_MINUTES
+        most = max((self.cells[number][one["id"]]["minutes_before"] for number, match in enumerate(self.matches) for one in match["lineup"]
+                    if one["id"] in self.cells[number] and one["position"] != "GK"), default=0)
+        return {"days": shortest, "most_minutes": most, "limit": limit} if most < limit else None
 
     def overview(self) -> list[dict[str, Any]]:
         """A line for everyone who has a part in the plan: the starters of the next match first."""
@@ -192,8 +208,17 @@ class _Plan:
             self.minutes.setdefault(player_id, []).append((fixture["day"], minutes))
         self.needy -= starting
         self.matches.append({
-            **{field: value for field, value in fixture.items() if field != "day"}, "lineup": lineup, "rests": rests, "early": early, "worn_too": worn_too or [],
+            **{field: value for field, value in fixture.items() if field != "day"}, "avoid": self._avoid(cells) if number == 0 else [], "lineup": lineup, "rests": rests, "early": early, "worn_too": worn_too or [],
             "out": out, "back": back})
+
+    def _avoid(self, cells: dict[Any, dict[str, Any]]) -> list[dict[str, Any]]:
+        """Who isn't in the plan for the next match and shouldn't come on either, because they are worn themselves."""
+        positions = {place.holder: place.position for place in self.places}
+        found = [(one, reasons) for one in self.people if cells[one["id"]]["plan"] == "bench"
+                 and "GK" not in {positions.get(one["id"]), *(role["position"] for role in one["roles"])}
+                 and (reasons := self._strain(one["id"], 0, None))]
+        found.sort(key=lambda item: -self.load(item[0]["id"], 0))
+        return [{"id": one["id"], "name": one["name"], "reasons": reasons} for one, reasons in found]
 
     def _value(self, player: Player, place: matchup.Place, number: int) -> float | None:
         index = place.index(player)

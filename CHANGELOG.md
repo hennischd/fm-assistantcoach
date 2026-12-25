@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.19.2 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Rotation: Muss niemand pausieren, sagt die Seite jetzt klar „Keine Rotation nötig“ und nennt den Grund in Zahlen. Neu
+  steht dort auch, wer ohne Startplatz geschont werden sollte, weil er zuletzt schon viel gespielt hat.
+
 ## 1.18.0 (25.12.2026)
 
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
