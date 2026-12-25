@@ -9,7 +9,7 @@ from importlib import resources
 
 import pytest
 
-from cotrainer import TESTED_GAME, __version__, condition, history, outlook, talents, today, web, workload
+from cotrainer import TESTED_GAME, __version__, condition, history, outlook, recap, talents, today, web, workload
 from cotrainer.bridge import Bridge, BridgeError
 
 
@@ -86,8 +86,7 @@ def test_every_text_the_page_uses_exists():
     folder = resources.files("cotrainer") / "page"
     # Plurals are named without their form.
     known = {re.sub(r"\.(one|other)$", "", key) for key in _texts("de")}
-    script, more, markup = ((folder / name).read_text(encoding="utf-8") for name in ("app.js", "roles.js", "index.html"))
-    script += more
+    script, markup = ("".join((folder / name).read_text(encoding="utf-8") for name in names) for names in (("app.js", "roles.js", "recap.js"), ("index.html",)))
     used = set(re.findall(r'data-t(?:-label)?="([^"]+)"', markup)) | set(re.findall(r'"([a-z]+\.[a-z_0-9]+)"', script))
     assert len(used) > 100 and used <= known
 
@@ -101,6 +100,7 @@ def test_the_page_knows_every_code_of_the_checks():
     assert all(f"today.urgency.{urgency}" in texts for urgency in today.URGENCIES)
     assert all(f"outlook.{reason}" in texts or f"outlook.{reason}.other" in texts for reason in outlook.REASONS)
     assert all(f"outlook.steps.{step}" in texts for step in outlook.STEPS)
+    assert all(f"recap.unreadable.{part}" in texts for part in recap.PARTS) and all(f"recap.nothing.{stat}" in texts for stat in recap.BEST)
     assert all(f"talents.steps.{step}" in texts for step in talents.STEPS) and all(f"talents.trend.{trend}" in texts for trend in talents.TRENDS)
 
 

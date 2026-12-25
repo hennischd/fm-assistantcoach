@@ -2052,7 +2052,7 @@ const MENU = {
   tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, live: liveView, analysis: analysisView, opponent: opponentView, rotation: rotationView, patches: patchesView },
   recruitment: { overview: planningView, scouting: scoutingView, outside: outsideView, search: searchView, sales: salesView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
-  club: { overview: clubView, finances: financesView, table: tableView, leaders: leadersView, staff: staffView },
+  club: { overview: clubView, finances: financesView, table: tableView, leaders: leadersView, recap: recapView, staff: staffView },
 };
 const address = (menu, screen) => (screen === "overview" ? `#${menu}` : `#${menu}/${screen}`);
 const screens = (menu, chosen) => el("ul", {}, Object.keys(MENU[menu]).map((screen) =>
@@ -2224,7 +2224,7 @@ async function speak(language) {
   await draw();
 }
 
-choice("look", ["flutlicht"], (look) => { document.documentElement.dataset.look = look; });
+choice("look", ["flutlicht"], (look) => { document.documentElement.dataset.look = look; repaint?.(); });
 choice("ai", ["claude"], (chosen) => {
   ai = chosen;
   if (!texts.locale) return; // the language is still to come and writes everything

@@ -430,3 +430,6 @@ td select { width: 290px; min-height: 28px; margin: 0; }
 .budget .filter { align-items: center; }
 .steps { display: inline-flex; align-items: center; gap: 8px; }
 .amount { min-width: 92px; text-align: center; }
+
+/* The season as a picture. */
+.picture { display: block; width: 100%; max-width: 1200px; height: auto; margin: 14px 0; border-radius: 10px; }

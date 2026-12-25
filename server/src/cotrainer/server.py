@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from . import (
     aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, outlook, patches, planning, player,
-    profile, ratings, rotation, sales, schedule, scouting, staff, styles, tactics, talents, today, training, workload)
+    profile, ratings, recap, rotation, sales, schedule, scouting, staff, styles, tactics, talents, today, training, workload)
 from .bridge import Bridge
 
 # An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
@@ -221,6 +221,20 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_league_table() -> dict[str, Any]:
         """The table of the user's league. Before the first matchday everybody has 0 points and the order means nothing."""
         return league.table(bridge)
+
+    @server.tool()
+    def fm_review_season() -> dict[str, Any]:
+        """The user's season so far, or as a whole once finished is true: place and table, results, best players and who improved.
+        Use it for any look back at the season. The page draws the same as a picture to save and share: club menu, season review.
+
+        record, competitions and biggest_win are about competitive matches; record's xg is per match. course: the league matches
+        with the points they had brought by then. place is null before the first matchday. best: up to three players each, null if
+        the game didn't answer; average_rating only from guide.minutes per cent of the possible minutes on; league_rank: their place
+        among the league's guide.top best, by league matches alone. Players on loan elsewhere or no longer at the club are missing.
+        development: change is in attribute points since the day named, only for players with guide.enough_days days kept (judged
+        says how many; 0: too early to tell, so say that). These two limits are the co-trainer's own rules of thumb: say so.
+        unreadable: parts the game didn't answer; never present them as zero."""
+        return recap.recap(bridge)
 
     @server.tool()
     def fm_get_rival_squad(team: str) -> dict[str, Any]:

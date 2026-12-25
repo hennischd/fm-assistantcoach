@@ -35,6 +35,7 @@
     "finances": "Finances",
     "table": "Table",
     "leaders": "League statistics",
+    "recap": "Season review",
     "staff": "Staff",
     "roles": "Roles",
     "eleven": "Best eleven",
@@ -1706,6 +1707,7 @@
     "drawn": "D",
     "lost": "L",
     "goals": "Goals",
+    "difference": "GD",
     "points": "Points",
     "hint": "Click a club to see its squad.",
     "squad": "{team} squad",
@@ -1925,5 +1927,68 @@
     "substitutes": "Came on",
     "basis": "Rules of thumb of our own, not the game's verdict. A single match proves little, only several show a direction.",
     "you": "You"
+  },
+  "recap": {
+    "title": "Your season as a picture",
+    "intro": "To save or share, for example on Discord. The picture is made here on your computer and isn't uploaded anywhere. It follows the look you choose behind the gear.",
+    "save": "Save picture",
+    "copy": "Copy picture",
+    "saved": "Saved, have a look in your downloads.",
+    "copied": "Copied. You can paste it now.",
+    "not_copied": "Copying didn't work here. Use “Save picture” instead.",
+    "finished": "Season review {season}",
+    "so_far": "Season {season}, as of {date}",
+    "place": "League position",
+    "rank": "#{rank}",
+    "points": {
+      "one": "{count} point",
+      "other": "{count} points"
+    },
+    "results": "Won-drawn-lost",
+    "matches": {
+      "one": "{count} competitive match",
+      "other": "{count} competitive matches"
+    },
+    "goals": "Goals",
+    "all_competitions": "In all competitive matches",
+    "xg": "Expected goals (xG)",
+    "per_match": "Per match, own : opponents",
+    "biggest_win": "Biggest win",
+    "against": "Against {opponent}",
+    "course": "Points in the league",
+    "short": {
+      "won": "W",
+      "drawn": "D",
+      "lost": "L"
+    },
+    "league_rank": "Number {rank} in the league",
+    "appearances": {
+      "one": "{count} appearance",
+      "other": "{count} appearances"
+    },
+    "development": "Most improved",
+    "balance": "In the squad: {better} better, {worse} weaker",
+    "since": "Aged {age}, since {date}",
+    "too_early": "It is too early for this: attributes are kept for {days} of at least {enough} days in the game.",
+    "not_read": "The game couldn't tell this just now.",
+    "nothing": {
+      "table": "No matchday yet, so there is no table yet.",
+      "matches_of_the_league": "You haven't played a league match yet.",
+      "goals": "No goal in a competitive match yet.",
+      "assists": "No assist in a competitive match yet.",
+      "average_rating": "No rating with enough playing time yet.",
+      "development": "Nobody has gained attribute points so far."
+    },
+    "unreadable": {
+      "table": "The table is missing from the picture because the game doesn't tell it right now.",
+      "matches_of_the_league": "The course in the league is missing from the picture because the game doesn't tell the league's name right now.",
+      "players": "Goals, assists and ratings are missing from the picture because the game doesn't tell them right now.",
+      "ranks": "The places in the league's rankings are missing from the picture because the game doesn't tell them right now."
+    },
+    "origin": "Numbers from Football Manager 27, as of {date}",
+    "basis": "Goals, assists and ratings come from all competitive matches, places in the league from league matches only and only down to number {top}. Players who are out on loan or have left the club are missing among the best players. “Most improved” counts attribute points since the season began, or since the first day kept after that. Two limits are the co-trainer's rules of thumb: a rating counts from {minutes}% of the possible minutes, an improvement from {enough_days} days kept.",
+    "keep": "The season only counts as over once all league matches are played and you have no competitive match left. Save the picture then, before the new season begins in the game, because the review always shows the current one.",
+    "ask": "Ask {ai} to sum up the season",
+    "question": "How has my season gone so far? What was good, what wasn't, who convinced, and what should I work on next?"
   }
 }

@@ -14,7 +14,7 @@ STEPS = ["recover", "play", "loan", "second_team", "check_loan", "train", "renew
 # Beyond this age players rarely take big steps. The mentoring groups draw the same line.
 YOUNG = 23
 # How far back a trend looks, and how many days it takes at least to say that somebody stands still.
-_SPAN, _ENOUGH_DAYS = 90, 28
+_SPAN, ENOUGH_DAYS = 90, 28
 # So many points or arrows more up than down, or the other way round, are more than chance.
 _POINTS, _ARROWS = 2, 3
 # Below this share of the possible minutes a talent plays too little; before so many matches it can't be told.
@@ -54,7 +54,7 @@ def talents(bridge: Bridge) -> dict[str, Any]:
         "game_date": plan["game_date"], "matches": played, "players": players, "unreadable": plan["unreadable"],
         # Those the game doesn't keep in the squad: neither age nor attributes come with its list of loans.
         "other_loans": [one["name"] for one in lent if one["name"] not in names],
-        "guide": {"age": YOUNG, "days": _SPAN, "enough_days": _ENOUGH_DAYS, "enough_matches": _ENOUGH_MATCHES, "little": round(_LITTLE * 100), "room": ROOM}}
+        "guide": {"age": YOUNG, "days": _SPAN, "enough_days": ENOUGH_DAYS, "enough_matches": _ENOUGH_MATCHES, "little": round(_LITTLE * 100), "room": ROOM}}
 
 
 def _playing(season: dict[str, Any] | None, played: int) -> dict[str, Any] | None:
@@ -74,7 +74,7 @@ def _trend(one: dict[str, Any]) -> dict[str, Any]:
     """The kept attributes count before the game's arrows. Until enough days are kept, the arrows are a first impression and
     nobody is said to stand still. Who is injured can't train: that says nothing about how they come along."""
     record, arrows = one["record"], _way(one["rising"] - one["falling"], _ARROWS)
-    enough = bool(record) and record["days"] >= _ENOUGH_DAYS
+    enough = bool(record) and record["days"] >= ENOUGH_DAYS
     way = (_way(record["change"], _POINTS) if enough else 0) or arrows
     trend = "up" if way > 0 else "injured" if one["injured"] else "down" if way < 0 else "flat" if enough else "open"
     return {"trend": trend, "first_impression": not enough}

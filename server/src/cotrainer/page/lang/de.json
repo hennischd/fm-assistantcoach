@@ -35,6 +35,7 @@
     "finances": "Finanzen",
     "table": "Tabelle",
     "leaders": "Liga-Statistiken",
+    "recap": "Saisonrückblick",
     "staff": "Mitarbeiter",
     "roles": "Rollen",
     "eleven": "Beste Elf",
@@ -1706,6 +1707,7 @@
     "drawn": "U",
     "lost": "N",
     "goals": "Tore",
+    "difference": "Diff.",
     "points": "Punkte",
     "hint": "Klick auf einen Verein, um seinen Kader zu sehen.",
     "squad": "Kader von {team}",
@@ -1925,5 +1927,68 @@
     "substitutes": "Eingewechselt",
     "basis": "Eigene Faustregeln, keine Wertung des Spiels. Ein einzelnes Spiel beweist wenig, erst mehrere zeigen eine Richtung.",
     "you": "Du"
+  },
+  "recap": {
+    "title": "Deine Saison als Bild",
+    "intro": "Zum Speichern oder Teilen, zum Beispiel auf Discord. Das Bild entsteht hier auf deinem Rechner und wird nirgends hochgeladen. Es passt sich dem Aussehen an, das du beim Zahnrad wählst.",
+    "save": "Bild speichern",
+    "copy": "Bild kopieren",
+    "saved": "Gespeichert, sieh in deinen Downloads nach.",
+    "copied": "Kopiert. Du kannst es jetzt einfügen.",
+    "not_copied": "Kopieren hat hier nicht geklappt. Nimm stattdessen „Bild speichern“.",
+    "finished": "Saisonrückblick {season}",
+    "so_far": "Saison {season}, Zwischenstand vom {date}",
+    "place": "Tabellenplatz",
+    "rank": "{rank}.",
+    "points": {
+      "one": "{count} Punkt",
+      "other": "{count} Punkte"
+    },
+    "results": "Siege-Remis-Niederlagen",
+    "matches": {
+      "one": "{count} Pflichtspiel",
+      "other": "{count} Pflichtspiele"
+    },
+    "goals": "Tore",
+    "all_competitions": "In allen Pflichtspielen",
+    "xg": "Erwartete Tore (xG)",
+    "per_match": "Je Spiel, eigene : Gegner",
+    "biggest_win": "Höchster Sieg",
+    "against": "Gegen {opponent}",
+    "course": "Punkte in der Liga",
+    "short": {
+      "won": "S",
+      "drawn": "U",
+      "lost": "N"
+    },
+    "league_rank": "In der Liga auf Platz {rank}",
+    "appearances": {
+      "one": "{count} Einsatz",
+      "other": "{count} Einsätze"
+    },
+    "development": "Am stärksten verbessert",
+    "balance": "Im Kader: {better} besser, {worse} schwächer",
+    "since": "{age} Jahre, seit {date}",
+    "too_early": "Dafür ist es noch zu früh: Es gibt gespeicherte Attribute für {days} von mindestens {enough} Tagen im Spiel.",
+    "not_read": "Das konnte das Spiel gerade nicht nennen.",
+    "nothing": {
+      "table": "Noch kein Spieltag, deshalb gibt es noch keine Tabelle.",
+      "matches_of_the_league": "Du hast noch kein Ligaspiel gespielt.",
+      "goals": "Noch kein Tor in einem Pflichtspiel.",
+      "assists": "Noch keine Vorlage in einem Pflichtspiel.",
+      "average_rating": "Noch keine Note bei genug Spielzeit.",
+      "development": "Bisher hat niemand Attributpunkte dazugewonnen."
+    },
+    "unreadable": {
+      "table": "Die Tabelle fehlt im Bild, weil das Spiel sie gerade nicht nennt.",
+      "matches_of_the_league": "Der Verlauf in der Liga fehlt im Bild, weil das Spiel den Namen der Liga gerade nicht nennt.",
+      "players": "Tore, Vorlagen und Noten fehlen im Bild, weil das Spiel sie gerade nicht nennt.",
+      "ranks": "Die Plätze in den Ranglisten der Liga fehlen im Bild, weil das Spiel sie gerade nicht nennt."
+    },
+    "origin": "Zahlen aus Football Manager 27, Stand {date}",
+    "basis": "Tore, Vorlagen und Noten stammen aus allen Pflichtspielen, die Plätze in der Liga nur aus Ligaspielen und nur bis Platz {top}. Wer gerade verliehen oder nicht mehr im Verein ist, fehlt bei den besten Spielern. „Am stärksten verbessert“ zählt Attributpunkte seit Saisonbeginn oder seit dem ersten gespeicherten Tag danach. Zwei Grenzen sind Faustregeln des Co-Trainers: Eine Note zählt ab {minutes} % der möglichen Minuten, eine Verbesserung ab {enough_days} gespeicherten Tagen.",
+    "keep": "Als beendet gilt die Saison erst, wenn alle Ligaspiele gespielt sind und bei dir kein Pflichtspiel mehr ansteht. Speichere das Bild dann, bevor im Spiel die neue Saison beginnt, denn der Rückblick zeigt immer die laufende.",
+    "ask": "{ai} nach einem Fazit zur Saison fragen",
+    "question": "Wie lief meine Saison bisher? Was war gut, was nicht, wer hat überzeugt und woran sollte ich als Nächstes arbeiten?"
   }
 }

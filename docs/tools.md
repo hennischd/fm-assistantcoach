@@ -107,6 +107,10 @@ Ebenfalls eigener Wunsch: `fm_find_sale_candidates` zeigt, wer Geld bringen kön
 Platz übernimmt und wer bleiben sollte. Grundlage sind Marktwert, Vertrag, Rollenindex und Kaderplanung. Alle Grenzen sind unsere
 eigenen Faustregeln (`server/src/cotrainer/sales.py`).
 
+Ebenfalls eigener Wunsch: `fm_review_season` fasst die Saison zusammen, auch als Zwischenstand: Tabelle, Bilanz, beste Spieler und wer
+sich verbessert hat. Die Seite zeichnet daraus ein Bild zum Teilen (`server/src/cotrainer/recap.py`, `page/recap.js`). Ab wann eine
+Note oder eine Verbesserung zählt, sind unsere eigenen Faustregeln.
+
 Ebenfalls eigener Wunsch: `fm_suggest_mentoring_groups` schlägt Mentoring-Gruppen vor, aus Persönlichkeit, Hierarchie und
 sozialer Gruppe, so wie das Spiel sie anzeigt. Die Gewichtung ist unsere eigene Faustregel. Ein Spieler kann nur in einer Gruppe sein: Die Vorschläge ersetzen die jetzigen
 Gruppen, und das Tool nennt, wer dafür wo heraus muss.
