@@ -570,6 +570,28 @@ function instructed({ players }) {
   ].filter(Boolean);
 }
 
+// Who comes on later and for whom, planned before the match. No reasons on a change: it is about the one who comes on.
+function changePlan({ changes, without_cover: without, next_match: next, condition_counts: today }, changedEleven) {
+  const reason = ({ code, ...given }) => t(["condition", "minutes"].includes(code) ? `workload.reasons.${code}` : `substitutes.reasons.${code}`, given);
+  const because = (off, reasons) => t("live.because", { name: off.name, reasons: together(reasons.map(reason)) });
+  const change = ({ off, on, reasons }) => el("li", {}, el("strong", {}, t("live.swap", { on: on.name, off: off.name })), ` (${position(off.position)})`, el("br", {}),
+    reasons.length ? because(off, reasons) : t("substitutes.to_spare", off), " ",
+    on.needs_practice ? t("substitutes.practice", on) : null, " ", on.game_risk ? t("substitutes.risk", on) : null, el("br", {}),
+    el("small", {}, off.points === null ? t("substitutes.points_on", { name: on.name, points: Math.round(on.points) }) : t("substitutes.points", { on: on.name, off: off.name, points: Math.round(on.points), instead: Math.round(off.points) })));
+  const at = (minute) => {
+    const now = changes.filter((one) => one.minute === minute);
+    return now.length ? el("div", {}, el("h4", {}, t("substitutes.around", { minute })), el("ul", {}, now.map(change))) : null;
+  };
+  return [
+    el("h3", {}, t("substitutes.title")),
+    el("p", {}, next ? t(next.short ? "substitutes.next_short" : "substitutes.next", { opponent: next.opponent, date: day(next.date), count: next.days }) : t("substitutes.next_unknown")),
+    changes.length ? el("div", { class: "grid two changeplan" }, at(60), at(75)) : el("p", {}, t("substitutes.nothing")),
+    without.length ? el("ul", {}, without.map(({ off, reasons }) => el("li", {}, because(off, reasons), " ", t("substitutes.nobody")))) : null,
+    changedEleven && changes.length ? el("p", {}, t("substitutes.from_eleven")) : null,
+    el("p", { class: "soft" }, today ? null : [t("substitutes.condition_later"), " "], t("substitutes.basis")),
+  ];
+}
+
 // The eleven against the next opponent: what the scouts' report asks for, who should play, and why.
 function matchup(found) {
   const points = (value) => (typeof value === "number" ? Math.round(value) : null);
@@ -602,6 +624,7 @@ function matchup(found) {
       el("span", { class: `spot ${line(place.position_in_possession)}` }, position(place.position_in_possession)),
       place.id ? el("span", { class: "who" }, nameLink(place), place.changed ? el("small", { class: "good" }, t("matchup.new")) : null) : t("eleven.nobody"),
       by(place.total, show(points(place.total))), why(place), ...(changed.length ? [place.changed ? other(place.instead_of) : EMPTY] : []), other(place.next_in_line)])),
+    ...changePlan(found.substitutions, changed.length > 0),
     found.left_out.length ? el("p", {}, t("matchup.left_out", { players: together(found.left_out.map((player) => `${player.name} (${t(`common.${player.reason}`)})`)) })) : null,
     shapes ? el("p", {}, shapes.own ? t("matchup.own_shape", shapes.own) : null, " ", shapes.best.formation === shapes.own?.formation ? null : t("matchup.best_shape", shapes.best)) : null,
     el("p", { class: "soft" }, t("matchup.basis")),
@@ -640,10 +663,10 @@ const PERCENT = new Set(["possession", "pass_completion", "tackles_won_percent",
 function liveSuggestions(found) {
   const quote = (staff) => t("live.staff_said", { minute: staff.minute, text: staff.suggestion });
   const line = (...parts) => [el("br", {}), el("small", {}, parts.filter(Boolean).join(" "))];
-  const player = ({ off, on, reasons, staff }) => el("li", {},
+  const player = ({ off, on, reasons, staff, as_planned }) => el("li", {},
     el("strong", {}, on ? t("live.swap", { on: on.name, off: off.name }) : t("live.take_off", { off: off.name })), ` (${position(off.position_in_possession)})`, el("br", {}),
     t("live.because", { name: off.name, reasons: together(reasons.map((reason) => t(`live.why.${reason}`, off))) }), " ",
-    on ? t(on.stars === null ? "live.fresh" : "live.fresh_stars", on) : t("live.nobody"),
+    on ? t(on.stars === null ? "live.fresh" : "live.fresh_stars", on) : t("live.nobody"), as_planned ? ` ${t("live.as_planned")}` : null,
     staff ? line(quote(staff), staff.instead ? t(`live.why_not.${staff.why}`, { name: staff.instead, on: on ? on.name : null }) : null) : null);
   const option = (menu, key) => (menu === "mentality" ? key : t(`live.menus.${menu}.${key}`));
   const change = ({ menu, phase, now, to }) => el("li", {}, el("strong", {}, `${t(`live.menus.${menu}.name`)}: `),

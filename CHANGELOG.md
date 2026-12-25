@@ -3,6 +3,18 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.12.0 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Nächster Gegner: Unter der vorgeschlagenen Aufstellung steht jetzt ein Wechselplan: wer etwa um die 60. und um die
+  75. Minute kommen sollte, für wen und warum. Es zählen Kondition, Minuten der letzten 14 Tage, Risikofaktor, Spielpraxis,
+  Ausdauer und wie bald das nächste Spiel folgt. Fällt niemand auf, bekommen Spieler ohne Spielpraxis einen Kurzeinsatz. Ein
+  Wechsel bleibt immer für Verletzungen übrig. Es sind Faustregeln, im Spiel ändert sich nichts.
+- Taktiken > Laufendes Spiel: Ist ein Spieler müde oder schwach, schlägt der Co-Trainer zuerst den Ersatz aus deinem Wechselplan
+  vor, solange er auf der Bank sitzt, auf den Platz passt und deutlich frischer ist.
+- Chat: Codex und Claude können den Wechselplan ebenfalls lesen.
+
 ## 1.11.0 (25.12.2026)
 
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.

@@ -257,6 +257,7 @@
     "none": "There are no key findings for your latest matches."
   },
   "live": {
+    "as_planned": "Your substitution plan said the same.",
     "none": "None of your matches is being played. Kick off in the game and then read again here.",
     "suggestions": "The co-trainer's suggestions",
     "substitutions": "Substitutions",
@@ -274,6 +275,7 @@
     },
     "staff_said": "Your staff said on this in minute {minute}: “{text}”.",
     "why_not": {
+      "planned": "I prefer {on}, who was planned for this change before the match.",
       "not_fresher": "I don't suggest {name}, who is hardly any fresher.",
       "position": "I don't suggest {name}, who doesn't suit this position or suits it less.",
       "taken": "{name} is already meant for another substitution here.",
@@ -589,6 +591,34 @@
         "finding": "They play two strikers.",
         "answer": "The centre-backs have to mark tightly and stay focused."
       }
+    }
+  },
+  "substitutes": {
+    "title": "Substitution plan",
+    "around": "Around minute {minute}",
+    "next": {
+      "one": "The match after that is on {date} against {opponent}, {count} day later.",
+      "other": "The match after that is on {date} against {opponent}, {count} days later. That is enough time to recover."
+    },
+    "next_short": {
+      "one": "Only {count} day later, on {date}, you play {opponent}. That is why I plan changes earlier.",
+      "other": "Only {count} days later, on {date}, you play {opponent}. That is why I plan changes earlier."
+    },
+    "next_unknown": "The game doesn't name the match after this one right now. The plan therefore only counts how worn the players are.",
+    "nothing": "Nobody in the eleven stands out for condition or workload. Decide during the match by the score and the ratings.",
+    "to_spare": "{name} doesn't stand out. The change is only worth it if the match allows it.",
+    "practice": "{name} needs match practice (sharpness {sharpness}%, hasn't played in 14 days), and even a short appearance helps.",
+    "risk": "The game names a risk factor for {name}: {game_risk}.",
+    "points": "{on} gets {points} points in this place, {off} gets {instead}.",
+    "points_on": "{name} gets {points} points in this place.",
+    "nobody": "I found no suitable replacement who isn't worn themselves or clearly weaker.",
+    "from_eleven": "The plan starts from the suggested eleven. Put those who come on on the bench.",
+    "condition_later": "The match is more than two days away, so today's condition doesn't count yet. Read the plan again shortly before the match.",
+    "basis": "These too are the co-trainer's rules of thumb, not the game's. The plan uses four changes at most, so that of the usual five one is left for injuries. During the match, what really happens counts: then “Live match” helps, which takes your plan into account as long as the co-trainer hasn't been restarted since.",
+    "reasons": {
+      "sharpness": "sharpness only {sharpness}%",
+      "stamina": "stamina only {stamina}",
+      "game_risk": "a risk factor according to the game: {text}"
     }
   },
   "training": {

@@ -6,7 +6,7 @@ in the game. The page words them; here they are keys and numbers."""
 import re
 from typing import Any
 
-from . import lineup, tactics, values
+from . import lineup, substitutes, tactics, values
 from .bridge import Bridge, BridgeError
 from .game import squad_rows
 
@@ -75,7 +75,8 @@ def read(bridge: Bridge, now: dict[str, Any]) -> dict[str, Any]:
         unread.append("squad")
     # What is set is None for a menu the game didn't answer.
     chosen = {menu: MENUS[menu][place][0] if (place := _place(menu, options)) is not None else None for menu in _READABLE} | {"mentality": mentality}
-    return suggest(now, options, mentality, people) | {"unread": unread, "set": chosen}
+    planned = substitutes.planned(now["date"], now["opponent"])
+    return suggest(now, options, mentality, people, planned) | {"unread": unread, "set": chosen}
 
 
 def _instructions(bridge: Bridge) -> tuple[dict[str, str], str | None]:
@@ -99,13 +100,16 @@ def _people(bridge: Bridge, now: dict[str, Any]) -> dict[Any, dict[str, Any]]:
     return _squad["people"]
 
 
-def suggest(now: dict[str, Any], options: dict[str, str], mentality: str | None, people: dict[Any, dict[str, Any]]) -> dict[str, Any]:
+def suggest(
+    now: dict[str, Any], options: dict[str, str], mentality: str | None, people: dict[Any, dict[str, Any]], planned: dict[Any, Any] | None = None,
+) -> dict[str, Any]:
+    """planned is who was to replace whom by the plan made before the match, by id."""
     minute = minute_of(now["time"])
     used = sum(player["came_on"] is not None for player in [*now["players"], *now["taken_off"]])
     result: dict[str, Any] = {"state": "ready", "changes_made": used, "substitutions": [], "instructions": []}
     if minute is None or "Full" in (now["period"] or ""):
         return result | {"state": "over" if minute is not None else "unknown"}
-    result["substitutions"] = _substitutions(now, minute, people, min(_SHOWN, _CHANGES - used))
+    result["substitutions"] = _substitutions(now, minute, people, min(_SHOWN, _CHANGES - used), planned or {})
     result["instructions"] = _changes(now, minute, options, mentality)
     if minute < _EARLY and not result["substitutions"] and not result["instructions"]:
         result["state"] = "early"
@@ -119,7 +123,9 @@ def minute_of(time: str | None) -> int | None:
 
 # Players
 
-def _substitutions(now: dict[str, Any], minute: int, people: dict[Any, dict[str, Any]], most: int) -> list[dict[str, Any]]:
+def _substitutions(
+    now: dict[str, Any], minute: int, people: dict[Any, dict[str, Any]], most: int, planned: dict[Any, Any],
+) -> list[dict[str, Any]]:
     wanted = []
     for player in now["players"]:
         if player.get("red_card") or "GK" in _positions(player):
@@ -134,13 +140,16 @@ def _substitutions(now: dict[str, Any], minute: int, people: dict[Any, dict[str,
     for _, player, reasons in wanted[:max(most, 0)]:
         fresh = [one for one in free if one["condition"] is not None and one["condition"] >= (player["condition"] or 0) + _FRESHER]
         fitting = [one for one in fresh if _suits(one, player, people)]
-        best = max(fitting, key=lambda one: _rank(one, player, people), default=None)
+        # Who was planned for this place comes on, as long as they still help.
+        best = next((one for one in fitting if one["id"] == planned.get(player["id"])), None)
+        as_planned = best is not None
+        best = best or max(fitting, key=lambda one: _rank(one, player, people), default=None)
         if best:
             free.remove(best)
         found.append({
             "off": {field: player.get(field) for field in ("id", "name", "position_in_possession", "condition", "rating")},
-            "reasons": reasons, "on": best and _shown(best, people),
-            "staff": _staff_on_player(now, minute, player, best, people)})
+            "reasons": reasons, "on": best and _shown(best, people), "as_planned": as_planned,
+            "staff": _staff_on_player(now, minute, player, best, people, as_planned)})
     return found
 
 
@@ -192,6 +201,7 @@ def names(player: dict[str, Any], text: str) -> bool:
 
 def _staff_on_player(
     now: dict[str, Any], minute: int, off: dict[str, Any], on: dict[str, Any] | None, people: dict[Any, dict[str, Any]],
+    as_planned: bool,
 ) -> dict[str, Any] | None:
     """What the staff said about the same player. If they'd bring on somebody else, why the rules of thumb didn't choose them."""
     for one in _recent(now, minute):
@@ -201,18 +211,22 @@ def _staff_on_player(
         said = {"minute": one["minute"], "suggestion": one["suggestion"], "instead": None, "why": None}
         other = next((player for player in now["bench"] if names(player, text) and player["id"] != (on or {}).get("id")), None)
         if other and not (on and names(on, text)):
-            said |= {"instead": other["name"], "why": _why_not(other, off, on, people)}
+            said |= {"instead": other["name"], "why": _why_not(other, off, on, people, as_planned)}
         return said
     return None
 
 
-def _why_not(other: dict[str, Any], off: dict[str, Any], on: dict[str, Any] | None, people: dict[Any, dict[str, Any]]) -> str:
+def _why_not(
+    other: dict[str, Any], off: dict[str, Any], on: dict[str, Any] | None, people: dict[Any, dict[str, Any]], as_planned: bool,
+) -> str:
     if other["condition"] is None or other["condition"] < (off["condition"] or 0) + _FRESHER:
         return "not_fresher"
     if not _suits(other, off, people):
         return "position"
     if on is None:
         return "taken"  # suggested for another place already
+    if as_planned:
+        return "planned"
     theirs, ours = _rank(other, off, people), _rank(on, off, people)
     return "position" if theirs[0] < ours[0] else "stars" if theirs[1] < ours[1] else "condition" if theirs[2] < ours[2] else "equal"
 
