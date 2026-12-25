@@ -46,6 +46,17 @@ def test_advice_and_what_is_set(fake, meeting):
     assert "unanswered" not in found
 
 
+def test_no_meeting_yet(fake):
+    """As read a week before the match on 2026-12-25."""
+    bridge, answers, _ = game(fake, "neither")
+    get = answers["/get"]
+    answers["/get"] = lambda query: (200, row({"TacticalMeetingOppositionString": "gegen team#1", "TacticalMeetingCompetitionString": "comp#1"})) if (
+        "TacticalMeeting" in query["props"][0]) else get(query)
+    found = staff_advice.advice(bridge)
+    assert (found["against"], found["competition"], found["advice"]) == (None, None, [])
+    assert found["opposition_instructions_advised"]
+
+
 def test_keeps_the_rest_if_a_part_is_refused(fake):
     bridge, answers, _ = game(fake, MEETING)
     get = answers["/get"]
