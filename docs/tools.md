@@ -177,7 +177,7 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
 | `fm_get_club_vision_progress` | teilweise | Einschätzung des Vorstands als Text, die Zahlen sind ungeklärte Codes |
 | `fm_get_board_confidence` | gebaut | `fm_get_board_view` |
 | `fm_get_inbox` | teilweise | `fm_get_inbox` und `fm_get_unread_messages`: Titel und Absender, bei gelesenen Nachrichten auch der Text |
-| kein Gegenstück | in Prüfung | `fm_get_staff_tactical_advice`: Ratschläge des Co-Trainers im Spiel zur Taktik und zu Gegneranweisungen |
+| kein Gegenstück | gebaut | `fm_get_staff_tactical_advice`: Ratschläge des Co-Trainers im Spiel zur Taktik und zu Gegneranweisungen; gesetzte Gegneranweisungen noch ungeprüft |
 | `fm_get_calendar` | teilweise | `fm_get_upcoming`: diese Woche und die nächsten fünf Spiele |
 | `fm_get_managed_penalty_takers` | gebaut | `fm_get_penalty_takers` |
 | `fm_get_ui_screen` | teilweise | Gegnerbericht, Tor- und Vorlagenanalyse, Taktik-Wirkung; Standardanalyse war leer |
