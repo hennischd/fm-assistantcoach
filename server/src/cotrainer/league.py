@@ -49,12 +49,12 @@ def table(bridge: Bridge) -> dict[str, Any]:
     raise BridgeError("The game shows no league table for the user's league at the moment.")
 
 
-def leaders(bridge: Bridge, limit: int = 10) -> dict[str, Any]:
-    """The best players of the user's league by each statistic, and where the user's own stand."""
+def leaders(bridge: Bridge, limit: int = 10, stats: list[str] | None = None) -> dict[str, Any]:
+    """The best players of the user's league by each statistic, or only by those named, and where the user's own stand."""
     own = bridge.get("/get", [("root", "Human"), ("props", "Team.Name")])["values"].get("Team.Name")
     paths = ["Player.UniqueId", "Player.Name", "Player.Age", "Player.PositionCombinedString", "Team.Name", "StatValueFloat", "Position"]
     rankings = {}
-    for stat, kind in _LEADERS.items():
+    for stat, kind in ((stat, _LEADERS[stat]) for stat in stats or _LEADERS):
         rows = bridge.get("/get", [
             ("root", "Human"), ("ctx", "Gender:0"), ("ctx", "Stage:-1"), ("ctx", f"Type:{kind}"), ("list", f"{_LEAGUE}.PlayerStats.Players"),
             ("props", ",".join(paths))])["items"]

@@ -68,8 +68,13 @@ def recent_changes(bridge: Bridge, span: int) -> dict[int, dict[str, Any]]:
     if not today:
         return {}
     start = (date.fromisoformat(today) - timedelta(days=span)).isoformat()
-    return {player_id: found | {"days": (date.fromisoformat(found["until"]) - date.fromisoformat(found["since"])).days}
-            for player_id, days in kept.items() if (found := _between(days, start, today))}
+    return {player_id: found | {"days": days(found)}
+            for player_id, entries in kept.items() if (found := _between(entries, start, today))}
+
+
+def days(change: dict[str, Any]) -> int:
+    """How many game days lie between the two days compared."""
+    return (date.fromisoformat(change["until"]) - date.fromisoformat(change["since"])).days
 
 
 def _kept(bridge: Bridge) -> tuple[str | None, dict[int, list[tuple[str, dict[str, int]]]]]:

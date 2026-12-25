@@ -3,6 +3,16 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.18.0 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Verein > Saisonrückblick: Die neue Seite macht aus deiner Saison ein Bild zum Speichern, Kopieren und Teilen, zum Beispiel auf
+  Discord: Tabelle, Bilanz, Punkte Spiel für Spiel, die besten Spieler nach Toren, Vorlagen und Noten und wer sich am stärksten
+  verbessert hat. Mitten in der Saison ist es ein Zwischenstand. Was noch fehlt oder das Spiel nicht nennt, steht im Bild. Es
+  entsteht auf deinem Rechner, wird nirgends hochgeladen und nimmt das Aussehen und die Sprache der Seite an. Dein Name steht nicht darin.
+- Chat: Codex und Claude können den Rückblick ebenfalls lesen, zum Beispiel für die Frage „Wie lief meine Saison bisher?“.
+
 ## 1.17.0 (25.12.2026)
 
 Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.

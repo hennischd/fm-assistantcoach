@@ -16,7 +16,7 @@ from typing import Any
 
 from . import (
     TESTED_GAME, __version__, aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, opponent, outlook, patches,
-    planning, player, profile, ratings, rotation, sales, schedule, scouting, staff, styles, tactics, talents, today, training, workload,
+    planning, player, profile, ratings, recap, rotation, sales, schedule, scouting, staff, styles, tactics, talents, today, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
 from .bridge import Bridge, BridgeError
@@ -28,6 +28,7 @@ _FILES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/roles.js": ("roles.js", "text/javascript"),
+    "/recap.js": ("recap.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/stadium.webp": ("stadium.webp", "image/webp"),
     **{f"/{file.name}": (file.name, "font/woff2") for file in _PAGE.iterdir() if file.name.endswith(".woff2")},
@@ -90,6 +91,7 @@ _READS: dict[str, Callable[[Bridge], dict[str, Any]]] = {
     "/api/inbox": lambda bridge: league.inbox(bridge, with_text=True),
     "/api/table": league.table,
     "/api/leaders": league.leaders,
+    "/api/recap": recap.recap,
     "/api/finances": club.finances,
     "/api/transfer-clauses": club.transfer_clauses,
     "/api/board": club.board,
