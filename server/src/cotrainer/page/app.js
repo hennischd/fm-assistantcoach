@@ -1269,7 +1269,8 @@ async function talentsView() {
     card(t("talents.everyone"),
       table([t("common.player"), t("talents.development"), t("talents.playing"), t("talents.room"), t("talents.next_step")], players.map((player) => [
         by(player.name, el("span", { class: "who" }, nameLink(player), el("small", {}, [t("planning.age", { count: player.age }), player.borrowed ? t("planning.borrowed") : null, hurt(player)].filter(Boolean).join(", ")),
-          player.loaned_out ? null : el("small", {}, player.counts_at ? t("talents.planned", { position: position(player.counts_at) }) : t("talents.not_planned")))),
+          player.loaned_out ? null : el("small", {}, player.counts_at ? t("talents.planned", { position: position(player.counts_at) }) : t("talents.not_planned")),
+          player.steps_up.length ? el("small", {}, t("sales.keep.successor", { positions: player.steps_up.map((gap) => position(gap.position)).join(", ") })) : null)),
         by(["down", "injured", "open", "flat", "up"].indexOf(player.trend), trendOf(player)),
         matchTime(player, guide, matches),
         by(player.growth, player.growth === null ? el("small", { class: "soft" }, t("talents.room_unknown")) : el("span", { class: "who" }, t("talents.stars", { now: decimal(player.ability_stars), later: decimal(player.potential_stars) }), el("small", {}, t(player.growth >= guide.room ? "talents.room_left" : "talents.room_none")))),
@@ -1307,9 +1308,9 @@ async function salesView() {
     player.counts_at ? small(t("outlook.counts_at", { position: position(player.counts_at) })) : null, player.injured ? small(hurt(player)) : null));
   const value = (player) => by(player.value_from, el("span", { class: "who" }, show(player.value), player.wage ? small(t("sales.wage", { wage: player.wage })) : null));
   const list = (lines) => (lines.length ? el("ul", { class: "todo" }, lines.map((text) => el("li", {}, text))) : EMPTY);
-  const pro = (one) => t(`sales.for.${one.reason === "contract" && one.year > 1 ? "contract_later" : one.reason}`, { date: day(one.date), count: one.count ?? one.age });
-  const contra = (one) => [t(`sales.against.${one.stand_in ? "stand_in" : one.reason}`, { position: position(one.position), have: one.have, wanted: one.wanted, date: day(one.date), name: one.name }), one.buy_option].filter(Boolean).join(", ");
-  const next = (player) => (player.takes_over.length ? el("ul", { class: "cover" }, player.takes_over.map((other) => el("li", {}, nameLink(other), small(t(`sales.in.${other.in}`, { position: position(other.position) })), other.borrowed ? small(t("planning.borrowed")) : null, other.injured ? small(hurt(other)) : null)))
+  const pro = (one) => t(`sales.for.${one.reason === "contract" && one.year > 1 ? "contract_later" : one.reason}`, { date: day(one.date), count: one.count ?? one.age, position: position(one.position) });
+  const contra = (one) => [t(`sales.against.${one.moved?.length ? "moved" : one.stand_in ? "stand_in" : one.reason}`, { players: together(one.moved || []), position: position(one.position), have: one.have, wanted: one.wanted, date: day(one.date), name: one.name }), one.buy_option].filter(Boolean).join(", ");
+  const next = (player) => (player.takes_over.length ? el("ul", { class: "cover" }, player.takes_over.map((other) => el("li", {}, nameLink(other), small(t(`sales.in.${other.in}`, { position: position(other.position), from: position(other.from) })), other.borrowed ? small(t("planning.borrowed")) : null, other.injured ? small(hurt(other)) : null)))
     : small(t(player.against.some((one) => one.reason === "cover") ? "outlook.no_successor" : player.loaned_out ? "sales.away" : "sales.not_needed")));
   // Whoever the eleven needs anyway needn't be told that it also does while others are away.
   const why = (reasons) => reasons.filter(({ reason }) => !["loans", "injuries"].includes(reason) || !reasons.some((one) => one.reason === "eleven")).map((one) =>

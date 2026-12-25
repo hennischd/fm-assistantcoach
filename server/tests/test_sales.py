@@ -31,7 +31,7 @@ def look(monkeypatch):
         def plan(bridge, known, signed):
             assert known == (spots, squad) and set(signed) == {one["id"] for one in people if one["signed"]}
             return {"game_date": DAY, "unreadable": [], "players": [one | {"counts_at": counts_at.get(one["id"])} for one in people],
-                    "positions": [{"position": position, "covered": [2, 1, 1], "wanted": 2, "successors": [{"id": number} for number in ids]}
+                    "positions": [{"position": position, "covered": [2, 1, 1], "wanted": 2, "successors": [{"id": number, "counts_at": None, "loaned_out": False} for number in ids]}
                                   for position, ids in (successors or {}).items()]}
 
         monkeypatch.setattr(outlook, "outlook", plan)
@@ -86,7 +86,7 @@ def test_successors_stay_unless_they_leave_as_well(look):
     people = [person(1, 70), person(2, 70), person(3, 50, stars=1), person(4, 50, stars=1, **ending)]
     found, may_go, keep = look(*people, successors={"ST": [3, 4]})
     assert (keep, found["keep"][0]["keep"]) == ({3: ["successor"]}, [{"reason": "successor", "positions": ["ST"]}])
-    assert may_go[4]["for"] == ending["leaving"]
+    assert may_go[4]["for"] == [*ending["leaving"], {"reason": "not_counted", "position": None}]
 
 
 def test_who_takes_over(look):
@@ -111,13 +111,13 @@ def test_cover_nobody_can_build_on(look, changes, reason):
 def test_thin_cover_asks_for_a_replacement(look):
     _, may_go, _ = look(person(1, 70), person(2, 70))
     assert [(one["level"], one["against"]) for one in may_go.values()] == [
-        ("replace", [{"reason": "cover", "position": "ST", "have": 1, "wanted": 2, "stand_in": False}])] * 2
+        ("replace", [{"reason": "cover", "position": "ST", "have": 1, "wanted": 2, "stand_in": False, "moved": []}])] * 2
 
 
 def test_the_only_second_keeper_stands_in(look):
     keepers = person(1, 80, stars=4, at="GK"), person(2, 60, stars=2, at="GK"), person(3, 40, stars=0.5, at="GK")
     _, may_go, _ = look(*keepers, places=("GK",))
-    assert may_go[2]["against"] == [{"reason": "cover", "position": "GK", "have": 1, "wanted": 2, "stand_in": True}]
+    assert may_go[2]["against"] == [{"reason": "cover", "position": "GK", "have": 1, "wanted": 2, "stand_in": True, "moved": []}]
     assert (may_go[2]["level"], may_go[3]["level"]) == ("replace", "sell")
     # With another one about as good either may go.
     _, may_go, _ = look(*keepers, person(4, 58, stars=1.5, at="GK"), places=("GK",))
@@ -139,8 +139,26 @@ def test_what_speaks_for_and_against(look):
                         person(5, 50, stars=1, contract_from="2026-02-20"))
     assert (may_go[3]["level"], may_go[3]["against"]) == ("later", [{"reason": "loaned_out", "buy_option": "Kaufoption: 1Mio. €"}])
     assert (may_go[4]["level"], may_go[4]["against"]) == ("later", [{"reason": "fresh", "date": "2026-02-21"}])
-    assert may_go[4]["for"] == [{"reason": "offers", "count": 2}, {"reason": "interest", "count": 1}]
+    assert may_go[4]["for"] == [{"reason": "offers", "count": 2}, {"reason": "interest", "count": 1}, {"reason": "not_counted", "position": None}]
+    # Being away is why this one isn't counted, not a lack of quality.
+    assert may_go[3]["for"][-1]["reason"] == "eleven"
     assert (may_go[5]["level"], may_go[5]["against"]) == ("sell", [])
+
+
+@pytest.mark.parametrize(("status", "listed"), [("Gelistet", True), ("Transfer Listed", True), ("Nicht gesetzt", False), ("Not listed", False), (None, False)])
+def test_the_transfer_list(look, status, listed):
+    _, may_go, _ = look(person(1, 70), person(2, 70), person(3, 50, stars=1, transfer_status=status))
+    assert ({"reason": "listed"} in may_go[3]["for"]) == listed
+
+
+def test_who_has_to_move_when_the_gap_opens_elsewhere():
+    squad = {number: person(number, 70, stars=0) for number in range(1, 5)}
+    # 3 plays both, and has to help out up front once 1 is gone.
+    places = [{"player_id": None, "position": "ST", "stars": {1: 3, 2: 3, 3: 3}}, {"player_id": None, "position": "DC", "stars": {3: 3, 4: 3}}]
+    strength = sales._Strength(places, squad, [], [])
+    assert {entry["position"]: len(entry["players"]) for entry in strength.cover} == {"ST": 2, "DC": 2}
+    assert [entry["position"] for entry in strength.without({1})["short"]] == ["DC"]
+    assert [(one["id"], one["from"], one["position"]) for one in strength.moves(1, {"DC"})] == [(3, "DC", "ST")]
 
 
 def test_without_a_contract_nobody_is_judged(look):

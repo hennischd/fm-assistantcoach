@@ -84,6 +84,18 @@ def lost_in(prospect: dict[str, Any]) -> int | None:
     return min((one["year"] for one in prospect["leaving"]), default=None)
 
 
+def steps_up(one: dict[str, Any], positions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Where a player who will still be here can close a gap that opens within two years. now: the gap is there today, and
+    they are among the next in line for it."""
+    result = []
+    for entry in positions if lost_in(one) is None else []:
+        if entry["covered"][-1] < entry["wanted"] and any(other["id"] == one["id"] for other in entry["successors"]):
+            missing = max(0, entry["wanted"] - entry["covered"][0])
+            here = [other["id"] for other in entry["successors"] if other["counts_at"] is None and not other["loaned_out"]]
+            result.append({"position": entry["position"], "now": one["id"] in here[:missing]})
+    return result
+
+
 def _position(entry: dict[str, Any], group: planning.Places, players: dict[Any, dict[str, Any]]) -> dict[str, Any]:
     years = [lost_in(players[option["id"]]) for option in entry["players"]]
     covered = [len(years), *(sum(lost is None or lost > year for lost in years) for year in YEARS)]

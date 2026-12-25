@@ -145,7 +145,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         playing: minutes in this season's competitive matches and their share in per cent; null when the game counts them
         elsewhere, as in the second team, so never call that none. loan: the club a player is lent to and how much they play.
         counts_at: the position the squad planning counts them at. steps: "recover", "play" (give minutes), "loan" (lend out),
-        "second_team" (check the minutes there, else lend out), "check_loan" (hardly plays there), "train", "renew".
+        "second_team" (check the minutes there, else lend out), "check_loan" (hardly plays there), "train", "renew", "keep" (next in
+        line for a gap of today, so no loan). steps_up: where they can step up within two years; a loan until then is fine, a sale isn't.
         other_loans aren't judged. When something counts is the co-trainer's own rule of thumb (guide), not the game's: say so.
         unreadable: what the game didn't answer. fm_get_player_development and fm_suggest_mentoring_groups tell more.
         """
@@ -158,8 +159,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
 
         candidates by level: "sell"; "later" (injured, out on loan, a "fresh" contract, or new cover who is out for long or borrowed); "replace" (cover gets thin, only with a
         replacement). takes_over: who moves into the best eleven or the cover, empty if nobody has to. against "cover": have of
-        wanted are left at the position; stand_in true: not good enough to count there, but the next best. for: offers,
-        interested clubs, a contract that ends, age. keep: "eleven" (it loses so many points of the index; null: a place stays
+        wanted are left at the position; stand_in true: not good enough to count there, but the next best; moved names who has to move over from there to
+        the player's own position, which leaves the gap. for: "listed" (on the transfer list), offers, interested clubs, a contract that
+        ends, age, and why they can be spared: "covered", "not_counted" or "eleven" (it stays about as strong). keep: "eleven" (it loses so many points of the index; null: a place stays
         empty), "loans" (needed once the borrowed players leave), "injuries" (needed while others are out for long), "talent",
         "successor" (can step up within two years). together: who can go all at once; the others are judged one by one.
         value, wage and agreed_playing_time are texts as the game writes them; value_from and value_to are its value as numbers in
