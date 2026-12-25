@@ -256,8 +256,121 @@
     "none": "Zu deinen letzten Spielen gibt es keine Schlüsselerkenntnisse."
   },
   "live": {
-    "none": "Gerade läuft kein Spiel von dir. Pfeif im Spiel an, drück auf Pause und lies dann hier neu ein.",
+    "none": "Gerade läuft kein Spiel von dir. Pfeif im Spiel an und lies dann hier neu ein.",
+    "suggestions": "Vorschläge vom Co-Trainer",
+    "substitutions": "Wechsel",
+    "instructions": "Anweisungen",
+    "swap": "{on} für {off}",
+    "take_off": "{off} auswechseln",
+    "because": "{name}: {reasons}.",
+    "fresh": "{name} ist mit {condition} % frischer und kann dort spielen.",
+    "fresh_stars": "{name} ist mit {condition} % frischer, kann dort spielen und hat im Urteil deiner Trainer {stars} Sterne.",
+    "nobody": "Auf der Bank habe ich dafür keinen passenden, deutlich frischeren Spieler gefunden.",
+    "why": {
+      "tired": "Kondition nur noch {condition} %",
+      "weak": "Note {rating}",
+      "booked": "mit Gelb vorbelastet"
+    },
+    "staff_said": "Dein Trainerteam sagte dazu in Minute {minute}: „{text}“.",
+    "why_not": {
+      "not_fresher": "{name} schlage ich nicht vor, weil er kaum frischer ist.",
+      "position": "{name} schlage ich nicht vor, weil er auf dieser Position nicht oder schlechter passt.",
+      "taken": "{name} ist hier schon für einen anderen Wechsel vorgesehen.",
+      "stars": "{on} ziehe ich vor, weil deine Trainer ihn stärker einschätzen als {name}.",
+      "condition": "{on} ziehe ich vor, weil er frischer ist als {name}.",
+      "equal": "{name} und {on} passen nach meinen Werten gleich gut."
+    },
+    "opposite": "Das ist das Gegenteil. Mein Vorschlag stützt sich nur auf die Werte in der Begründung oben, dein Trainerteam gewichtet anders. Wenn sich seit seiner Minute viel geändert hat, zählt eher der aktuelle Stand.",
+    "situations": {
+      "man_down": "Ihr seid in Unterzahl und müsst beim Stand von {goals_for}:{goals_against} nichts erzwingen. Steht tiefer und spart Kraft.",
+      "chasing": "Ihr liegt {goals_for}:{goals_against} zurück, und die Zeit läuft. Geht mehr Risiko.",
+      "protect": "Ihr führt knapp mit {goals_for}:{goals_against}. Nehmt Tempo heraus und steht nach Ballverlust schnell wieder geordnet.",
+      "save_legs": "Ihr führt klar mit {goals_for}:{goals_against}. Jetzt könnt ihr Kraft sparen.",
+      "man_up": "Der Gegner ist in Unterzahl. Zieht das Spiel auseinander, damit Lücken entstehen.",
+      "tired_team": "Deine Feldspieler haben im Schnitt nur noch {condition} % Kondition. Weniger Pressing schont sie.",
+      "countered": "Ihr habt {possession} % Ballbesitz, aber der Gegner hat die besseren Chancen (xG {opponent_xg} zu {xg}). Wahrscheinlich nutzt er den Raum hinter eurer Abwehr.",
+      "under_pressure": "Der Gegner hat mehr vom Spiel und die besseren Chancen (xG {opponent_xg} zu {xg}). Macht die Räume enger.",
+      "harmless": "Ihr habt {possession} % Ballbesitz, macht daraus aber wenig (xG {xg}). Spielt schneller und zieht den Gegner auseinander.",
+      "loose_passes": "Nur {pass_completion} % eurer Pässe kommen an. Kürzere Pässe sind sicherer."
+    },
+    "states": {
+      "ready": "Nach meinen Faustregeln gibt es gerade keinen Grund, etwas zu ändern.",
+      "early": "Dafür ist es noch zu früh, die Werte sagen noch nichts aus.",
+      "over": "Das Spiel ist vorbei.",
+      "unknown": "Ohne Spielminute kann ich nichts vorschlagen."
+    },
+    "no_changes_left": "Du hast schon fünfmal gewechselt. Mehr ist in den meisten Wettbewerben nicht erlaubt, deshalb schlage ich keine Wechsel mehr vor.",
+    "unread": {
+      "tactic": "Deine Anweisungen konnte ich gerade nicht lesen.",
+      "squad": "Die Positionen deiner Bank konnte ich gerade nicht lesen."
+    },
+    "suggestions_basis": "Eigene Faustregeln, keine Wertung des Spiels. Im Spiel wird nichts geändert. Der Stand links vom Pfeil kommt aus deiner gespeicherten Taktik. Hast du während des Spiels umgestellt, kann er veraltet sein.",
+    "in_possession": "(Mit Ball)",
+    "out_of_possession": "(Ohne Ball)",
+    "menus": {
+      "mentality": {
+        "name": "Mentalität",
+        "more_attacking": "{now} → eine Stufe offensiver",
+        "more_defensive": "{now} → eine Stufe defensiver"
+      },
+      "passing": {
+        "name": "Passspiel",
+        "much_shorter": "Viel kürzer",
+        "shorter": "Kürzer",
+        "balanced": "Ausgewogen",
+        "more_direct": "Vertikaler",
+        "much_more_direct": "Viel vertikaler"
+      },
+      "tempo": {
+        "name": "Tempo",
+        "much_lower": "Viel niedriger",
+        "lower": "Niedriger",
+        "standard": "Standard",
+        "higher": "Höher",
+        "much_higher": "Viel höher"
+      },
+      "width": {
+        "name": "Angriffsbreite",
+        "much_narrower": "Viel enger",
+        "narrower": "Enger",
+        "standard": "Standard",
+        "wider": "Breiter",
+        "much_wider": "Viel breiter"
+      },
+      "line_of_engagement": {
+        "name": "Pressinglinie",
+        "low": "Tiefer Block",
+        "mid": "Mittlerer Block",
+        "high": "Hohes Pressing"
+      },
+      "defensive_line": {
+        "name": "Defensivlinie",
+        "much_deeper": "Viel tiefer",
+        "deeper": "Tiefer",
+        "standard": "Standard",
+        "higher": "Höher",
+        "much_higher": "Viel höher"
+      },
+      "pressing": {
+        "name": "Pressingauslösung",
+        "much_less": "Viel seltener",
+        "less": "Seltener",
+        "balanced": "Ausgewogen",
+        "more": "Häufiger",
+        "much_more": "Viel häufiger"
+      },
+      "defensive_transition": {
+        "name": "Defensives Umschalten",
+        "regroup": "Neu formieren",
+        "standard": "Standard",
+        "counterpress": "Gegenpressing"
+      }
+    },
     "again": "Neu einlesen",
+    "auto": "Automatisch aktualisieren",
+    "reading": "Lese gerade neu ein …",
+    "read_at": "Zuletzt gelesen um {time}.",
+    "failed": "Um {time} kam vom Spiel keine Antwort. Du siehst die letzten Werte.",
     "title_home": "{team} – {opponent}",
     "title_away": "{opponent} – {team}",
     "half_time": "Halbzeit",
@@ -330,6 +443,145 @@
     "basis": "Aus dem Scoutbericht im Spiel.",
     "ask": "{ai} nach einem Plan für das Spiel fragen",
     "question": "Wie sollte ich gegen den nächsten Gegner spielen? Nutze den Gegnerbericht und meine Taktik."
+  },
+  "matchup": {
+    "title": "Vorgeschlagene Aufstellung",
+    "loading": "Vergleiche deinen Kader mit dem Scoutbericht. Beim ersten Mal kann das eine halbe Minute dauern …",
+    "fits": "Deine jetzige Elf ist auch gegen {opponent} die beste Wahl.",
+    "changes": {
+      "one": "Gegen {opponent} würde der Co-Trainer {count} Platz ändern:",
+      "other": "Gegen {opponent} würde der Co-Trainer {count} Plätze ändern:"
+    },
+    "swap": "{position}: {player} statt {instead}",
+    "average": "Damit kommt die Elf gegen diesen Gegner im Schnitt auf {then} statt {now} Punkte.",
+    "matters": "Worauf es gegen sie ankommt",
+    "no_topics": "Der Scoutbericht nennt noch nichts, worauf man die Aufstellung ausrichten könnte. Der Vorschlag zählt deshalb nur, wer am besten zu den Rollen passt und spielbereit ist.",
+    "evidence": "Aus dem Bericht",
+    "who_and_why": "Wer spielt und warum",
+    "value": "Punkte",
+    "why": "Warum",
+    "before": "Bisher",
+    "next": "Nächste Option",
+    "new": "neu auf dem Platz",
+    "points": "{points} Punkte",
+    "not_here": "spielt hier nicht",
+    "better": "{value} (statt {instead})",
+    "index": "Passt besser zu den Rollen als {than}: Index {value} gegen {instead}.",
+    "position": "Beherrscht die Position, {than} nicht.",
+    "shape": "Ist frischer oder hat mehr Spielpraxis als {than}.",
+    "moved": "Rückt von einem anderen Platz hierher: {position}.",
+    "out_injured": "{name} ist verletzt.",
+    "out_banned": "{name} ist gesperrt.",
+    "out_away": "{name} ist verliehen.",
+    "together": "Allein kein klarer Vorteil, aber so passt die Elf insgesamt besser.",
+    "stays": "Behält den Platz, weil niemand klar besser ist.",
+    "nobody": "Für diesen Platz ist gerade niemand spielbereit.",
+    "left_out": "Nicht dabei: {players}.",
+    "own_shape": "Mannschaften in deiner Formation {formation} kamen gegen sie auf {chances_per_90} Großchancen je 90 Minuten, gemessen über {minutes} Minuten.",
+    "best_shape": "Am gefährlichsten gegen sie war bisher ein {formation}: {chances_per_90} Großchancen je 90 Minuten in {minutes} Minuten. Das sind wenige Spiele, also nur ein Hinweis.",
+    "basis": "Das ist eine Faustregel des Co-Trainers, nicht des Spiels, und keine Garantie. Grundlage sind der Index je Rolle, die Attribute, die gegen diesen Gegner zählen (höchstens 8 Punkte rauf oder runter), Spielpraxis und kurz vor dem Spiel auch die Kondition. Formation und Rollen kommen aus deiner Taktik. Wer den Platz schon hat, behält ihn bei höchstens 2 Punkten Unterschied. Im Spiel wird nichts geändert.",
+    "topics": {
+      "slow": {
+        "finding": "Die Mannschaft ist langsam.",
+        "answer": "Tempo auf den Außenbahnen und im Sturm zahlt sich aus."
+      },
+      "stiff": {
+        "finding": "Die Mannschaft ist wenig beweglich.",
+        "answer": "Dribbler können ihre Gegenspieler stehen lassen."
+      },
+      "weak_in_the_air": {
+        "finding": "Die Mannschaft ist in der Luft schwach.",
+        "answer": "Kopfballstarke Stürmer und Innenverteidiger sind bei Flanken und Standards im Vorteil."
+      },
+      "loose_at_the_back": {
+        "finding": "Die Mannschaft verteidigt unaufmerksam.",
+        "answer": "Kluge Laufwege in den Rücken der Abwehr lohnen sich."
+      },
+      "weak_tackling": {
+        "finding": "Die Mannschaft ist schwach im Tackling.",
+        "answer": "Wer gut am Ball ist, kommt an ihnen vorbei."
+      },
+      "shaky_on_the_ball": {
+        "finding": "Die Mannschaft ist unsicher am Ball.",
+        "answer": "Fleißige, bissige Spieler vorne können sie zu Fehlern zwingen."
+      },
+      "unfit": {
+        "finding": "Der Mannschaft fehlt es an Ausdauer.",
+        "answer": "Wer viel läuft, ist gegen Ende im Vorteil."
+      },
+      "weak": {
+        "finding": "Die Mannschaft ist körperlich schwach.",
+        "answer": "Kräftige Spieler setzen sich im Zentrum durch."
+      },
+      "keeper_on_crosses": {
+        "finding": "Der Torwart beherrscht den Strafraum nicht.",
+        "answer": "Gute Flanken und ein kopfballstarker Stürmer machen ihm Probleme."
+      },
+      "keeper_on_shots": {
+        "finding": "Der Torwart ist bei Schüssen anfällig.",
+        "answer": "Abschlussstarke Spieler sollten auf dem Platz sein."
+      },
+      "fast": {
+        "finding": "Die Mannschaft ist schnell.",
+        "answer": "Die Abwehr braucht Tempo und gutes Stellungsspiel."
+      },
+      "strong_in_the_air": {
+        "finding": "Die Mannschaft ist stark in der Luft.",
+        "answer": "Innenverteidiger und Sechser müssen Kopfbälle gewinnen, der Torwart hohe Bälle."
+      },
+      "physical": {
+        "finding": "Die Mannschaft ist körperlich stark.",
+        "answer": "Im Zentrum braucht es Kraft und Balance, um dagegenzuhalten."
+      },
+      "wide_play": {
+        "finding": "Die Mannschaft kommt über die Flügel.",
+        "answer": "Außenverteidiger müssen Zweikämpfe gewinnen, Innenverteidiger und Torwart die Flanken."
+      },
+      "set_pieces": {
+        "finding": "Die Mannschaft ist bei Standards gefährlich.",
+        "answer": "Es braucht genug kopfballstarke Spieler im eigenen Strafraum."
+      },
+      "tight_at_the_back": {
+        "finding": "Die Mannschaft verteidigt gut.",
+        "answer": "Vorne helfen Laufwege ohne Ball und gute Technik auf engem Raum."
+      },
+      "dribblers": {
+        "finding": "Die Mannschaft hat starke Dribbler.",
+        "answer": "Hinten zählen Tackling und Stellungsspiel."
+      },
+      "playmakers": {
+        "finding": "Die Mannschaft ist stark im Passspiel.",
+        "answer": "Das Mittelfeld muss Räume schließen und Pässe abfangen."
+      },
+      "pressing": {
+        "finding": "Die Mannschaft arbeitet hart und setzt unter Druck.",
+        "answer": "Hinten und im Zentrum braucht es Ballsicherheit und Ruhe."
+      },
+      "finishers": {
+        "finding": "Die Mannschaft ist vor dem Tor gefährlich.",
+        "answer": "Innenverteidiger müssen eng decken, der Torwart muss Schüsse halten."
+      },
+      "long_shots": {
+        "finding": "Die Mannschaft schießt gut aus der Distanz.",
+        "answer": "Das Mittelfeld muss den Raum vor dem Strafraum schließen."
+      },
+      "counters": {
+        "finding": "Die Mannschaft lauert auf Konter.",
+        "answer": "Abwehr und Sechser müssen schnell sein und gut stehen."
+      },
+      "long_balls": {
+        "finding": "Die Mannschaft spielt lange Bälle.",
+        "answer": "Innenverteidiger und Sechser müssen die Kopfbälle gewinnen."
+      },
+      "sits_deep": {
+        "finding": "Die Mannschaft steht tief.",
+        "answer": "Gegen eine dichte Abwehr helfen Laufwege ohne Ball und Übersicht."
+      },
+      "two_strikers": {
+        "finding": "Die Mannschaft spielt mit zwei Stürmern.",
+        "answer": "Die Innenverteidiger müssen eng decken und konzentriert bleiben."
+      }
+    }
   },
   "training": {
     "check": "Belastung prüfen",
@@ -529,6 +781,11 @@
   "mentoring": {
     "title": "Wer von wem lernen kann",
     "compare": "Diese Gruppen schlägt der Co-Trainer vor. Nach seiner Faustregel bringen sie {suggested} Punkte, deine jetzigen {present}.",
+    "one_group": "Ein Spieler kann nur in einer Gruppe sein. Die Vorschläge ersetzen deshalb deine jetzigen Gruppen und kommen nicht dazu. Wer schon in einer Gruppe ist, muss dort zuerst heraus.",
+    "group_now": "jetzt in „{group}“",
+    "exists": "Diese Gruppe hast du schon.",
+    "must_leave": "Für die Vorschläge müssen hier heraus: {players}.",
+    "can_stay": "Diese Gruppe kann bleiben.",
     "none": "Der Co-Trainer findet gerade keine Gruppe, die einem jungen Spieler hilft.",
     "without": "Ohne passende Gruppe: {players}.",
     "already": "Schon ein gutes Vorbild, hier gibt es nichts mehr zu lernen: {players}.",

@@ -256,8 +256,121 @@
     "none": "There are no key findings for your latest matches."
   },
   "live": {
-    "none": "None of your matches is being played. Kick off in the game, pause it and then read again here.",
+    "none": "None of your matches is being played. Kick off in the game and then read again here.",
+    "suggestions": "The co-trainer's suggestions",
+    "substitutions": "Substitutions",
+    "instructions": "Instructions",
+    "swap": "{on} for {off}",
+    "take_off": "Take off {off}",
+    "because": "{name}: {reasons}.",
+    "fresh": "{name} is fresher at {condition}% and can play there.",
+    "fresh_stars": "{name} is fresher at {condition}%, can play there and gets {stars} stars from your coaches.",
+    "nobody": "I found nobody on the bench who suits the position and is clearly fresher.",
+    "why": {
+      "tired": "condition down to {condition}%",
+      "weak": "rating {rating}",
+      "booked": "on a yellow card"
+    },
+    "staff_said": "Your staff said on this in minute {minute}: “{text}”.",
+    "why_not": {
+      "not_fresher": "I don't suggest {name}, who is hardly any fresher.",
+      "position": "I don't suggest {name}, who doesn't suit this position or suits it less.",
+      "taken": "{name} is already meant for another substitution here.",
+      "stars": "I prefer {on}, whom your coaches rate higher than {name}.",
+      "condition": "I prefer {on}, who is fresher than {name}.",
+      "equal": "By my numbers {name} and {on} suit it equally well."
+    },
+    "opposite": "That is the opposite. My suggestion rests only on the numbers in the reason above, your staff weighs things differently. If much has changed since that minute, go by how the match stands now.",
+    "situations": {
+      "man_down": "You are a man down and at {goals_for}:{goals_against} don't need to force anything. Sit deeper and save energy.",
+      "chasing": "You are behind {goals_for}:{goals_against} and time is running out. Take more risks.",
+      "protect": "You have a narrow lead at {goals_for}:{goals_against}. Slow the game down and get back into shape quickly after losing the ball.",
+      "save_legs": "You have a clear lead at {goals_for}:{goals_against}. Now you can save energy.",
+      "man_up": "The opponent is a man down. Stretch the play to open gaps.",
+      "tired_team": "Your outfield players are down to {condition}% condition on average. Pressing less spares them.",
+      "countered": "You have {possession}% possession, but the opponent has the better chances (xG {opponent_xg} to {xg}). They are probably using the space behind your defence.",
+      "under_pressure": "The opponent has more of the game and the better chances (xG {opponent_xg} to {xg}). Close the spaces.",
+      "harmless": "You have {possession}% possession but make little of it (xG {xg}). Play faster and stretch the opponent.",
+      "loose_passes": "Only {pass_completion}% of your passes arrive. Shorter passes are safer."
+    },
+    "states": {
+      "ready": "By my rules of thumb there is no reason to change anything right now.",
+      "early": "It is too early for that, the numbers say nothing yet.",
+      "over": "The match is over.",
+      "unknown": "Without the minute I can't suggest anything."
+    },
+    "no_changes_left": "You have made five substitutions. Most competitions allow no more, so I don't suggest any.",
+    "unread": {
+      "tactic": "I couldn't read your instructions just now.",
+      "squad": "I couldn't read the positions of your bench just now."
+    },
+    "suggestions_basis": "Our own rules of thumb, not the game's judgement. Nothing is changed in the game. What stands left of the arrow comes from your saved tactic. If you changed something during the match, it may be out of date.",
+    "in_possession": "(In Possession)",
+    "out_of_possession": "(Out of Possession)",
+    "menus": {
+      "mentality": {
+        "name": "Mentality",
+        "more_attacking": "{now} → one step more attacking",
+        "more_defensive": "{now} → one step more defensive"
+      },
+      "passing": {
+        "name": "Passing Directness",
+        "much_shorter": "Much Shorter",
+        "shorter": "Shorter",
+        "balanced": "Balanced",
+        "more_direct": "More Direct",
+        "much_more_direct": "Much More Direct"
+      },
+      "tempo": {
+        "name": "Tempo",
+        "much_lower": "Much Lower",
+        "lower": "Lower",
+        "standard": "Standard",
+        "higher": "Higher",
+        "much_higher": "Much Higher"
+      },
+      "width": {
+        "name": "Attacking Width",
+        "much_narrower": "Much Narrower",
+        "narrower": "Narrower",
+        "standard": "Standard",
+        "wider": "Wider",
+        "much_wider": "Much Wider"
+      },
+      "line_of_engagement": {
+        "name": "Line of Engagement",
+        "low": "Low Block",
+        "mid": "Mid Block",
+        "high": "High Press"
+      },
+      "defensive_line": {
+        "name": "Defensive Line",
+        "much_deeper": "Much Deeper",
+        "deeper": "Deeper",
+        "standard": "Standard",
+        "higher": "Higher",
+        "much_higher": "Much Higher"
+      },
+      "pressing": {
+        "name": "Trigger Press",
+        "much_less": "Much Less Often",
+        "less": "Less Often",
+        "balanced": "Balanced",
+        "more": "More Often",
+        "much_more": "Much More Often"
+      },
+      "defensive_transition": {
+        "name": "Defensive Transition",
+        "regroup": "Regroup",
+        "standard": "Standard",
+        "counterpress": "Counter-Press"
+      }
+    },
     "again": "Read again",
+    "auto": "Update automatically",
+    "reading": "Reading again …",
+    "read_at": "Last read at {time}.",
+    "failed": "The game gave no answer at {time}. These are the last numbers.",
     "title_home": "{team} – {opponent}",
     "title_away": "{opponent} – {team}",
     "half_time": "Half-time",
@@ -330,6 +443,145 @@
     "basis": "From the scout report in the game.",
     "ask": "Ask {ai} for a plan for the match",
     "question": "How should I play against the next opponent? Use the opponent report and my tactic."
+  },
+  "matchup": {
+    "title": "Suggested line-up",
+    "loading": "Comparing your squad with the scouts' report. The first time this can take half a minute …",
+    "fits": "Your present eleven is the best choice against {opponent} too.",
+    "changes": {
+      "one": "Against {opponent} the co-trainer would change {count} place:",
+      "other": "Against {opponent} the co-trainer would change {count} places:"
+    },
+    "swap": "{position}: {player} instead of {instead}",
+    "average": "That takes the eleven to an average of {then} points against this opponent instead of {now}.",
+    "matters": "What matters against them",
+    "no_topics": "The scouts' report names nothing yet to adapt the line-up to. The suggestion therefore only counts who suits the roles best and is ready to play.",
+    "evidence": "From the report",
+    "who_and_why": "Who plays and why",
+    "value": "Points",
+    "why": "Why",
+    "before": "So far",
+    "next": "Next option",
+    "new": "new in this place",
+    "points": "{points} points",
+    "not_here": "doesn't play here",
+    "better": "{value} (instead of {instead})",
+    "index": "Suits the roles better than {than}: index {value} against {instead}.",
+    "position": "Can play the position, {than} can't.",
+    "shape": "Is fresher or more match fit than {than}.",
+    "moved": "Moves here from another place: {position}.",
+    "out_injured": "{name} is injured.",
+    "out_banned": "{name} is banned.",
+    "out_away": "{name} is out on loan.",
+    "together": "No clear gain alone, but the eleven as a whole fits better.",
+    "stays": "Keeps the place, as nobody is clearly better.",
+    "nobody": "Nobody is ready to play here right now.",
+    "left_out": "Not available: {players}.",
+    "own_shape": "Teams in your formation {formation} had {chances_per_90} big chances per 90 minutes against them, over {minutes} minutes.",
+    "best_shape": "So far a {formation} was the most dangerous against them: {chances_per_90} big chances per 90 minutes in {minutes} minutes. That is only a few matches, so just a hint.",
+    "basis": "This is the co-trainer's rule of thumb, not the game's, and no guarantee. It rests on the index per role, the attributes that count against this opponent (8 points up or down at most), match sharpness and, close to the match, condition. Formation and roles come from your tactic. Whoever holds a place keeps it unless somebody is better by more than 2 points. Nothing is changed in the game.",
+    "topics": {
+      "slow": {
+        "finding": "They are slow.",
+        "answer": "Pace out wide and up front pays off."
+      },
+      "stiff": {
+        "finding": "They lack agility.",
+        "answer": "Dribblers can leave their markers behind."
+      },
+      "weak_in_the_air": {
+        "finding": "They are weak in the air.",
+        "answer": "Strikers and centre-backs who head well have the edge at crosses and set pieces."
+      },
+      "loose_at_the_back": {
+        "finding": "They defend carelessly.",
+        "answer": "Clever runs in behind are worth it."
+      },
+      "weak_tackling": {
+        "finding": "They tackle poorly.",
+        "answer": "Players who are good on the ball get past them."
+      },
+      "shaky_on_the_ball": {
+        "finding": "They are shaky on the ball.",
+        "answer": "Hard-working, aggressive players up front can force mistakes."
+      },
+      "unfit": {
+        "finding": "They lack stamina.",
+        "answer": "Players who run a lot have the edge late on."
+      },
+      "weak": {
+        "finding": "They are physically weak.",
+        "answer": "Strong players win out in the centre."
+      },
+      "keeper_on_crosses": {
+        "finding": "The keeper doesn't command the area.",
+        "answer": "Good crosses and a striker who heads well cause problems."
+      },
+      "keeper_on_shots": {
+        "finding": "The keeper struggles with shots.",
+        "answer": "Good finishers should be on the pitch."
+      },
+      "fast": {
+        "finding": "They are fast.",
+        "answer": "The defence needs pace and good positioning."
+      },
+      "strong_in_the_air": {
+        "finding": "They are strong in the air.",
+        "answer": "Centre-backs and the holding midfielder have to win headers, the keeper high balls."
+      },
+      "physical": {
+        "finding": "They are physically strong.",
+        "answer": "The centre needs strength and balance to stand up to them."
+      },
+      "wide_play": {
+        "finding": "They attack down the wings.",
+        "answer": "Full-backs have to win their duels, centre-backs and the keeper the crosses."
+      },
+      "set_pieces": {
+        "finding": "They are dangerous at set pieces.",
+        "answer": "You need enough good headers in your own box."
+      },
+      "tight_at_the_back": {
+        "finding": "They defend well.",
+        "answer": "Movement off the ball and good technique in tight spaces help up front."
+      },
+      "dribblers": {
+        "finding": "They have strong dribblers.",
+        "answer": "Tackling and positioning count at the back."
+      },
+      "playmakers": {
+        "finding": "They pass well.",
+        "answer": "The midfield has to close spaces and cut out passes."
+      },
+      "pressing": {
+        "finding": "They work hard and apply pressure.",
+        "answer": "The back and the centre need composure and a safe touch."
+      },
+      "finishers": {
+        "finding": "They are dangerous in front of goal.",
+        "answer": "Centre-backs have to mark tightly, the keeper has to stop shots."
+      },
+      "long_shots": {
+        "finding": "They shoot well from distance.",
+        "answer": "The midfield has to close the space in front of the box."
+      },
+      "counters": {
+        "finding": "They look to counter.",
+        "answer": "The defence and the holding midfielder have to be quick and well placed."
+      },
+      "long_balls": {
+        "finding": "They play long balls.",
+        "answer": "Centre-backs and the holding midfielder have to win the headers."
+      },
+      "sits_deep": {
+        "finding": "They sit deep.",
+        "answer": "Movement off the ball and vision help against a packed defence."
+      },
+      "two_strikers": {
+        "finding": "They play two strikers.",
+        "answer": "The centre-backs have to mark tightly and stay focused."
+      }
+    }
   },
   "training": {
     "check": "Workload check",
@@ -529,6 +781,11 @@
   "mentoring": {
     "title": "Who can learn from whom",
     "compare": "These are the groups Co-Trainer suggests. By its rule of thumb they bring {suggested} points, your present ones {present}.",
+    "one_group": "A player can only be in one group. So the suggestions replace your present groups and don't come on top of them. Anyone already in a group has to leave it first.",
+    "group_now": "now in “{group}”",
+    "exists": "You already have this group.",
+    "must_leave": "To follow the suggestions, these players have to leave: {players}.",
+    "can_stay": "This group can stay.",
     "none": "Co-Trainer finds no group right now that helps a young player.",
     "without": "No fitting group for: {players}.",
     "already": "Already a good example, nothing more to learn here: {players}.",
