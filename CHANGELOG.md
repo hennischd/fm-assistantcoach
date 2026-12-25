@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.21.1 (25.12.2026)
+
+Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
+
+- Mac: Findet die App „FM CoTrainer“ das Spiel nicht über Steam, sagt sie es dir jetzt in einem Fenster. Die Seite öffnet sich trotzdem.
+- Die README erklärt, was die App findet, wenn Spiel oder Co-Trainer an einem anderen Ort liegen.
+
 ## 1.21.0 (25.12.2026)
 
 Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
