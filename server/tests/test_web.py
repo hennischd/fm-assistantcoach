@@ -10,7 +10,7 @@ from importlib import resources
 import pytest
 
 from cotrainer import TESTED_GAME, __version__, condition, history, outlook, recap, talents, today, web, workload
-from cotrainer.bridge import Bridge, BridgeError
+from cotrainer.bridge import Bridge, BridgeError, MatchOn
 
 
 @pytest.fixture
@@ -120,6 +120,15 @@ def test_says_when_the_game_is_not_running(page):
     status, body = page("/api/status")
     assert status == 503
     assert "Is Football Manager 27 running" in json.loads(body)["error"]
+
+
+def test_tells_a_running_match_from_other_failures(page, monkeypatch):
+    def refuse(bridge):
+        raise MatchOn("A match is being played.")
+
+    monkeypatch.setitem(web._READS, "/api/tactic", refuse)
+    status, body = page("/api/tactic")
+    assert (status, json.loads(body)) == (409, {"error": "A match is being played.", "match_on": True})
 
 
 def test_survives_an_unexpected_answer(page, monkeypatch):
