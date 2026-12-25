@@ -8,9 +8,9 @@ READ = {
     "defensive_line": "DefensiveLineStandard", "defensive_line_behaviour": "DefensiveLineSecondaryStandard",
     "line_of_engagement": "LineOfEngagementMid", "pressing": "PressingIntensityHigher", "pressing_trap": "PressingTrapNone",
     "attacking_transition": "AttackTransitionCounter", "defensive_transition": "DefenceTransitionCounterpress"}
-# The other menus on the same screenshots, by the keys in the game's list of options.
+# The other menus on the same screenshots.
 SHOWN = {
-    "creative_freedom": "CreativeFreedomNone", "time_wasting": "WasteTimeStandard", "set_pieces": "PlayForSetPiecesNone",
+    "creative_freedom": "CreativeFreedomNone", "time_wasting": "WasteTime", "set_pieces": "PlayForSetPiecesNone",
     "patience": "WorkBallIntoBox", "long_shots": "ShotsFromDistanceNone", "dribbling": "DribblingNone",
     "supporting_runs": "SupportingRunsCombinedBalanced", "progress_through": "ProgressThroughNone",
     "pass_reception": "PassingReceptionIntoSpace", "build_up_strategy": "PlayThroughPress", "goal_kicks": "GoalKicksShort",
@@ -52,14 +52,14 @@ def test_has_every_menu_of_the_screen_once():
     fields = [menu["instruction"] for menu in menus._MENUS]
     assert len(set(fields)) == 27 and set(tactics.INSTRUCTIONS) == set(fields)
     for menu in menus._MENUS:
-        keys = [key for option in menu["options"] for key in option["keys"]]
+        keys = [option["key"] for option in menu["options"]]
         assert len(keys) == len(set(keys)), menu["instruction"]
 
 
-def test_other_names_of_an_option():
-    assert now({"defensive_line": "HigherDefensiveLine", "crossing": "CrossingStyleNone", "line_of_engagement": "LineOfEngagementHigher"}) == {
-        "in_possession": {"Flankenstil": "Ausgewogen"},
-        "out_of_possession": {"Pressinglinie": "Hohes Pressing", "Defensivlinie": "Höher"}}
+def test_keys_that_say_something_else_than_the_screen():
+    for key, shown in (("TimeWastingNone", "Seltener"), ("WasteTime", "Standard"), ("WasteTimeExtreme", "Häufiger")):
+        assert now({"time_wasting": key})["in_possession"] == {"Zeitspiel": shown}
+    assert now({"defensive_line": "DeeperDefensiveLine"})["out_of_possession"] == {"Defensivlinie": "Tiefer"}
 
 
 def test_unread_unanswered_and_unknown_stay_apart():

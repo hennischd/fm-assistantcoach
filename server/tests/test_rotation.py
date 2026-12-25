@@ -81,6 +81,15 @@ def test_nobody_has_to_rest_with_a_week_between_the_matches(plan):
     assert [cell["minutes_before"] for cell in found["players"][0]["plans"]] == [180] * 4
 
 
+def test_says_why_nobody_has_to_rest(plan):
+    found = plan(more=[*BENCH, (20, "ST", 40), (21, "GK", 40)], states={3: {"minutes_14_days": 200}, 20: {"minutes_14_days": 267}, 21: {"minutes_14_days": 267}})
+    assert found["calm"] == {"days": 7, "most_minutes": 200, "limit": 240}
+    # Worn from matches elsewhere: not in the eleven, and no help from the bench.
+    assert found["matches"][0]["avoid"] == [{"id": 20, "name": "P20", "reasons": [{"code": "minutes", "minutes": 267}]}]
+    assert not any(match["avoid"] for match in found["matches"][1:])
+    assert plan(BUSY, BENCH, {3: {"minutes_14_days": 180}})["calm"] is None and plan(WEEKLY[:1])["calm"] is None
+
+
 def test_who_rests_when_matches_come_close_together(plan):
     found = plan(BUSY, BENCH, {number: {"minutes_14_days": 180} for number in (1, 2, 3, 4)})
     second = found["matches"][1]

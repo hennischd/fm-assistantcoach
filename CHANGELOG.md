@@ -3,6 +3,22 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.19.2 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Rotation: Muss niemand pausieren, sagt die Seite jetzt klar „Keine Rotation nötig“ und nennt den Grund in Zahlen. Neu
+  steht dort auch, wer ohne Startplatz geschont werden sollte, weil er zuletzt schon viel gespielt hat.
+
+## 1.19.1 (25.12.2026)
+
+Kommst du von 1.10.0 oder neuer, brauchst du kein neues Plugin.
+
+- Mannschaft > Talente: Der Radar rät nicht mehr zur Leihe, wenn ein Talent der nächste Ersatz auf einer Position ist, die schon
+  heute zu dünn besetzt ist. Wer erst in den nächsten zwei Jahren nachrücken kann, darf bis dahin verliehen werden; das steht jetzt dabei.
+- Kaderplanung > Verkauf: Unter „Was dafür spricht“ steht jetzt auch, ob ein Spieler im Spiel auf der Transferliste steht und warum
+  du ihn entbehren kannst. Entsteht die Lücke auf einer anderen Position, steht dort, wer dafür wechseln müsste.
+
 ## 1.19.0 (25.12.2026)
 
 Diese Version braucht ein neues Plugin. Wie du es einbaust, steht in der [README](README.md#aktualisieren).

@@ -20,7 +20,7 @@ MENUS: dict[str, list[tuple[str, tuple[str, ...] | None]]] = {
               ("wider", ("SetupWiderInPossession",)), ("much_wider", ("SetupMuchWiderInPossession",))],
     "line_of_engagement": [("low", ("LineOfEngagementLow", "LineOfEngagementLower")), ("mid", None),
                            ("high", ("LineOfEngagementHigh", "LineOfEngagementHigher"))],
-    "defensive_line": [("much_deeper", ("DefensiveLineMuchDeeper", "MuchLowerDefensiveLine")), ("deeper", ("DefensiveLineDeeper", "LowerDefensiveLine")),
+    "defensive_line": [("much_deeper", ("MuchDeeperDefensiveLine",)), ("deeper", ("DeeperDefensiveLine",)),
                        ("standard", None), ("higher", ("DefensiveLineHigherDefensiveLine", "HigherDefensiveLine")),
                        ("much_higher", ("DefensiveLineMuchHigher", "MuchHigherDefensiveLine"))],
     "pressing": [("much_less", ("PressingIntensityMuchLower",)), ("less", ("PressingIntensityLower",)), ("balanced", None),

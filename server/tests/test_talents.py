@@ -15,9 +15,9 @@ def person(number, **changes):
 @pytest.fixture
 def look(monkeypatch):
     """arrows as {player: (rising, falling)}, kept as {player: (days, change)}, minutes as {player: minutes}."""
-    def run(*people, arrows=None, kept=None, minutes=None, played=10, loans=()):
+    def run(*people, arrows=None, kept=None, minutes=None, played=10, loans=(), positions=()):
         monkeypatch.setattr(history, "record", lambda bridge: None)
-        monkeypatch.setattr(outlook, "outlook", lambda bridge: {"game_date": "2026-12-01", "players": list(people), "unreadable": []})
+        monkeypatch.setattr(outlook, "outlook", lambda bridge: {"game_date": "2026-12-01", "players": list(people), "positions": list(positions), "unreadable": []})
         monkeypatch.setattr(history, "recent_changes", lambda bridge, span: {
             number: {"since": "", "until": "", "days": days, "change": change} for number, (days, change) in (kept or {}).items()})
         monkeypatch.setattr(ratings, "squad_attributes", lambda bridge: {
@@ -54,6 +54,21 @@ def test_trend(look, kept, arrows, injured, trend, early):
 def test_who_needs_matches(look, changes, minutes, played, steps):
     [one] = look(person(1, **changes), minutes={} if minutes is None else {1: minutes}, played=played)["players"]
     assert one["steps"] == steps
+
+
+@pytest.mark.parametrize(("covered", "minutes", "steps", "now"), [
+    # The gap is there today: the next in line stays and plays, whoever is behind may go on loan.
+    ([1, 1, 1], 0, (["play"], ["loan"]), True), ([1, 1, 1], 900, (["keep"], []), True), ([1, 1, 1], None, (["keep"], ["second_team"]), True),
+    # It only opens later: a loan until then is fine.
+    ([2, 2, 1], 0, (["loan"], ["loan"]), False)])
+def test_who_is_needed_today_is_not_lent_out(look, covered, minutes, steps, now):
+    people = [person(1), person(2)]
+    away = person(3, loaned_out=True)
+    found = look(*people, minutes={} if minutes is None else {1: minutes, 2: minutes},
+                 positions=[{"position": "ST", "covered": covered, "wanted": 2, "successors": [away, *people]}])
+    by_id = {one["id"]: one for one in found["players"]}
+    assert (by_id[1]["steps"], by_id[2]["steps"]) == steps
+    assert (by_id[1]["steps_up"], by_id[2]["steps_up"]) == ([{"position": "ST", "now": now}], [{"position": "ST", "now": False}])
 
 
 def test_training_for_those_who_stand_still(look):

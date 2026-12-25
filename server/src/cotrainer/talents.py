@@ -10,7 +10,7 @@ from . import history, matches, outlook, player, ratings
 from .bridge import Bridge
 
 TRENDS = ["up", "flat", "down", "open", "injured"]
-STEPS = ["recover", "play", "loan", "second_team", "check_loan", "train", "renew"]
+STEPS = ["recover", "play", "loan", "second_team", "check_loan", "train", "renew", "keep"]
 # Beyond this age players rarely take big steps. The mentoring groups draw the same line.
 YOUNG = 23
 # How far back a trend looks, and how many days it takes at least to say that somebody stands still.
@@ -47,6 +47,7 @@ def talents(bridge: Bridge) -> dict[str, Any]:
             "rising": attributes["rising"], "falling": attributes["falling"], "record": kept.get(number),
             "playing": _playing(season, played), "loan": _loan(loans.get(one["name"])) if one["loaned_out"] else None}
         found |= _trend(found)
+        found["steps_up"] = outlook.steps_up(one, plan["positions"])
         found["steps"] = _steps(found, one["leaving"], played)
         players.append(found)
     players.sort(key=lambda one: (_pressing(one["steps"]), one["trend"] != "up", -(one["growth"] or 0), one["age"]))
@@ -91,8 +92,10 @@ def _steps(one: dict[str, Any], leaving: list[dict[str, Any]], played: int) -> l
     fit = not one["injured"]
     here = room and fit and not one["loaned_out"]
     # Good enough for the tactic: matches here. Not planned with: minutes that are few or not yet to be told speak for a loan.
-    play = here and little and one["counts_at"] is not None
-    spare = here and one["counts_at"] is None and not one["borrowed"]
+    # Whoever is next in line for a gap of today can't be spared either, though a loan suits those needed only later.
+    needed = any(gap["now"] for gap in one["steps_up"])
+    play = here and little and (one["counts_at"] is not None or needed)
+    spare = here and one["counts_at"] is None and not one["borrowed"] and not needed
     steps = {
         "recover": not fit,
         "play": play,
@@ -102,10 +105,11 @@ def _steps(one: dict[str, Any], leaving: list[dict[str, Any]], played: int) -> l
         "check_loan": fit and room and known and one["loan"] is not None and (one["loan"]["appearances"] or 0) < played * _LITTLE,
         "train": room and one["trend"] in ("flat", "down") and not one["first_impression"] and not one["loaned_out"],
         "renew": room and any(why["reason"] == "contract" for why in leaving),
+        "keep": here and needed and not play,
     }
     return [step for step in STEPS if steps[step]]
 
 
 def _pressing(steps: list[str]) -> int:
-    """Somebody injured has nothing to be done about today."""
-    return min((STEPS.index(step) for step in steps if step != "recover"), default=len(STEPS))
+    """Nothing has to be done today about somebody injured, or who just stays."""
+    return min((STEPS.index(step) for step in steps if step not in ("recover", "keep")), default=len(STEPS))

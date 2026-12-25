@@ -4,6 +4,7 @@ Everything comes from what the game shows the manager: value, wage, contract, ag
 index of ratings.py. What counts as weaker, and who is kept for later, are our own rules of thumb, not the game's. The result
 holds codes and numbers; the page words them. Nothing is changed in the game."""
 
+import re
 from datetime import date
 from typing import Any
 
@@ -19,6 +20,8 @@ _WEAKER = matchup.NOISE
 _LONG_OUT = 28
 # A contract this young was signed for a reason, be it a new player's or a renewed one.
 _FRESH = 183
+# The game has the transfer status only as a text in its own language.
+_LISTED = re.compile(r"gelistet|(auf der )?transferliste|(transfer[- ]?)?listed", re.IGNORECASE)
 
 
 def sales(bridge: Bridge) -> dict[str, Any]:
@@ -39,11 +42,15 @@ def sales(bridge: Bridge) -> dict[str, Any]:
         if stays := _stays(one, after["weaker"], plan["positions"]):
             keep.append(found | {"keep": stays})
             continue
+        moves = strength.moves(one["id"], {entry["position"] for entry in after["short"]})
         takes_over = strength.newcomers({one["id"]})
-        speaks_against = _against(one, signed[one["id"]], after["short"], takes_over, day)
+        takes_over += [move for move in moves if move["id"] not in {other["id"] for other in takes_over}]
+        speaks_against = _against(one, signed[one["id"]], after["short"], moves, takes_over, day)
         level = "replace" if after["short"] else "later" if speaks_against else "sell"
+        # A place in the eleven or a gap in the cover says more than being counted or not.
+        only_eleven = bool(after["short"] or _unsteady(takes_over)) or any(other["in"] == "eleven" for other in takes_over)
         candidates.append(found | {
-            "level": level, "for": _for(one, signed[one["id"]]), "against": speaks_against, "takes_over": takes_over})
+            "level": level, "for": _for(one, signed[one["id"]], only_eleven), "against": speaks_against, "takes_over": takes_over})
     candidates.sort(key=lambda one: (LEVELS.index(one["level"]), *_money_first(one)))
     keep.sort(key=_money_first)
 
@@ -120,8 +127,28 @@ class _Strength:
             found = [(one, position, "eleven") for one, position in zip(after, self.positions, strict=True) if one is not None and one not in before]
         told = {option["id"] for entry in self.cover for option in entry["players"]} | {one for one, _, _ in found}
         found += [(option["id"], entry["position"], "cover") for entry in self._cover_without(gone) for option in entry["players"] if option["id"] not in told]
-        return [{**{field: self.squad[one][field] for field in ("id", "name", "injured", "expected_absence", "borrowed")}, "position": position, "in": where,
-                 "long_out": _long_out(self.squad[one])} for one, position, where in found]
+        return [{**self._person(one), "position": position, "in": where} for one, position, where in found]
+
+    def moves(self, number: Any, short: set[Any]) -> list[dict[str, Any]]:
+        """Why a sale leaves a gap at another position: who has to move over, one after the other, from there to the player's own."""
+        def counted(cover: list[dict[str, Any]]) -> dict[Any, Any]:
+            return {option["id"]: entry["position"] for entry in cover for option in entry["players"]}
+
+        before, after = counted(self.cover), counted(self._cover_without({number}))
+        ways: list[tuple[Any, list[Any]]] = [(before.get(number), [])]
+        seen = {before.get(number)}
+        for position, movers in ways:
+            if position in short:
+                return [{**self._person(one), "from": before[one], "position": after[one], "in": "moves"} for one in movers]
+            for one, there in after.items():
+                if there == position and (origin := before.get(one)) is not None and origin not in seen:
+                    seen.add(origin)
+                    ways.append((origin, [*movers, one]))
+        return []
+
+    def _person(self, number: Any) -> dict[str, Any]:
+        one = self.squad[number]
+        return {**{field: one[field] for field in ("id", "name", "injured", "expected_absence", "borrowed")}, "long_out": _long_out(one)}
 
     def _stand_ins(self, entry: dict[str, Any], cover: list[dict[str, Any]], gone: set[Any], bar: float) -> list[tuple[float, Any]]:
         """The next best for what an entry of the cover lacks, out of those counted nowhere."""
@@ -155,24 +182,25 @@ def _stays(one: dict[str, Any], weaker: list[dict[str, Any]], positions: list[di
     # Without their potential nobody can tell what a young player may become, so they are kept as well.
     if one["age"] and one["age"] <= talents.YOUNG and (one["growth"] is None or one["growth"] >= talents.ROOM):
         reasons.append({"reason": "talent", "stars": one["ability_stars"], "potential": one["potential_stars"]})
-    # Only where somebody will be missing, and only those who are still here by then.
-    needed = [entry["position"] for entry in positions
-              if entry["covered"][-1] < entry["wanted"] and any(other["id"] == one["id"] for other in entry["successors"])]
-    if needed and outlook.lost_in(one) is None:
-        reasons.append({"reason": "successor", "positions": needed})
+    if needed := outlook.steps_up(one, positions):
+        reasons.append({"reason": "successor", "positions": [gap["position"] for gap in needed]})
     return reasons
 
 
-def _for(one: dict[str, Any], contract: dict[str, Any]) -> list[dict[str, Any]]:
-    """Why now, apart from not being needed. The contract and the age are the outlook's."""
-    reasons = [{"reason": "offers", "count": contract["offers"]}] if contract["offers"] else []
+def _for(one: dict[str, Any], contract: dict[str, Any], only_eleven: bool) -> list[dict[str, Any]]:
+    """Why now, and last why the player can be spared at all. The contract and the age are the outlook's."""
+    reasons: list[dict[str, Any]] = [{"reason": "listed"}] if _LISTED.fullmatch(contract["transfer_status"] or "") else []
+    if contract["offers"]:
+        reasons.append({"reason": "offers", "count": contract["offers"]})
     if contract["interested_clubs"]:
         reasons.append({"reason": "interest", "count": contract["interested_clubs"]})
-    return reasons + one["leaving"]
+    spare = "eleven" if only_eleven or one["loaned_out"] else "covered" if one["counts_at"] else "not_counted"
+    return [*reasons, *one["leaving"], {"reason": spare, "position": one["counts_at"]}]
 
 
-def _against(one: dict[str, Any], contract: dict[str, Any], short: list[dict[str, Any]], takes_over: list[dict[str, Any]], today: date | None) -> list[dict[str, Any]]:
-    reasons = [{"reason": "cover", **entry} for entry in short] + _unsteady(takes_over)
+def _against(one: dict[str, Any], contract: dict[str, Any], short: list[dict[str, Any]], moves: list[dict[str, Any]],
+             takes_over: list[dict[str, Any]], today: date | None) -> list[dict[str, Any]]:
+    reasons = [{"reason": "cover", **entry, "moved": [move["name"] for move in moves if move["from"] == entry["position"]]} for entry in short] + _unsteady(takes_over)
     if one["injured"]:
         reasons.append({"reason": "injured"})
     if one["loaned_out"]:
