@@ -36,7 +36,7 @@ def test_advice_followed_and_better_afterwards():
         reading(10, 0.1, 0.3, lower), reading(30, 0.2, 0.9, lower, advice), reading(34, 0.2, 1.0, higher, advice), reading(55, 1.2, 1.1, higher, advice)))
     (item,) = found["items"]
     assert (item["by"], item["followed"], item["verdict"], found["from"], found["until"]) == ("staff", True, "better", 10, 55)
-    assert item["effect"]["before"] == {"from": 10, "until": 30, "xg": 0.1, "opponent_xg": 0.6, "per_half_hour": -0.75}
+    assert item["effect"]["before"] == {"from": 10, "until": 30, "xg": 0.1, "opponent_xg": 0.6, "per_half_hour": -0.75, "conceded_per_half_hour": 0.9}
     assert (item["effect"]["after"]["from"], item["effect"]["after"]["until"]) == (34, 55)
 
 
@@ -58,6 +58,42 @@ def test_substitutions_of_the_staff_and_our_own():
         reading(88, 0.6, 1.6, changes=[("Neun", None, 65), ("Zwölf", 65, None)])))["items"]
     assert [(one["by"], one["minute"], one["followed"], one["verdict"]) for one in found] == [("staff", 60, True, "worse"), ("own", 60, True, "worse")]
     assert found[1]["detail"] == {"off": "Neun", "on": "Zwölf"}
+
+
+def own(menu, step):
+    return [{"changes": [{"menu": menu, "step": step, "now": "a", "to": "b"}]}]
+
+
+@pytest.mark.parametrize("goals, conceded, aim, verdict", [
+    ((3, 1), (0, 0, 0), "concede_less", "held"), ((3, 1), (0, 0.6, 0.6), "concede_less", "better"), ((3, 1), (0, 0, 0.6), "concede_less", "worse"),
+    ((0, 1), (0, 0, 0), "balance", "worse")])
+def test_holding_a_lead_is_measured_by_what_is_conceded(goals, conceded, aim, verdict):
+    """At 3:1 the advice was to lower the tempo. Fewer chances of one's own are no failure then."""
+    options = {"tempo": "lower"}
+    (item,) = aftermatch.judge(kept(*(
+        reading(minute, xg, opponent_xg, options, goals=goals, instructions=own("tempo", -1) if minute == 71 else ())
+        for minute, xg, opponent_xg in zip((51, 71, 75, 93), (0.6, 0.9, 0.9, 0.96), (*conceded[:2], *conceded[1:])))))["items"]
+    assert (item["aim"], item["followed"], item["verdict"]) == (aim, False, verdict)
+
+
+def test_own_suggestions_that_came_too_late_are_left_out():
+    swap = [{"off": {"name": "Neun"}, "on": {"name": "Zwölf"}}]
+    assert aftermatch.judge(kept(reading(70, 1, 1), reading(86, 1, 1, substitutions=swap), reading(93, 1, 1, instructions=own("tempo", -1))))["items"] == []
+
+
+@pytest.mark.parametrize("text, menus", [
+    ("Entferne Teamanweisung: Schießen bei freier Bahn", {"long_shots": -1}), ("Schießen bei freier Bahn hinzufügen", {"long_shots": 1}),
+    ("Entferne Teamanweisung: Flanken verhindern", {"opposing_crosses": 1}), ("Flanken verhindern", {"opposing_crosses": -1}),
+    ("Remove team instruction: Shoot On Sight", {"long_shots": -1})])
+def test_removing_an_instruction_goes_the_other_way(text, menus):
+    assert aftermatch.suggestions.menus_in(text) == menus
+
+
+def test_sees_that_shooting_on_sight_was_removed():
+    advice = [(30, "Entferne Teamanweisung: Schießen bei freier Bahn")]
+    (item,) = aftermatch.judge(kept(reading(10, 0, 0, {"long_shots": "more"}), reading(30, 0.2, 0.2, {"long_shots": "more"}, advice),
+                                    reading(33, 0.2, 0.2, {"long_shots": "balanced"}, advice), reading(54, 0.4, 0.4, {"long_shots": "balanced"}, advice)))["items"]
+    assert (item["followed"], item["aim"], item["verdict"]) == (True, "balance", "same")
 
 
 def test_too_little_time_is_no_verdict():
@@ -105,7 +141,8 @@ def test_findings():
 
 
 @pytest.mark.parametrize("args, expected", [
-    ((2, 0, 2, 1), "earned"), ((0, 0, 2, 1), "unlucky"), ((0, 1, 1, 2), "earned_loss"), ((1, 1, 1, 2), "lucky"), ((1, 0, 1, 1), "even_won"), ((1, 0, None, 1), None)])
+    ((2, 0, 2, 1), "earned"), ((0, 0, 2, 1), "unlucky"), ((0, 1, 1, 2), "earned_loss"), ((1, 1, 1, 2), "lucky"), ((1, 0, 1, 1), "even_won"), ((1, 0, None, 1), None),
+    ((3, 1, 1.04, 0.56), "earned"), ((3, 1, 1.0, 1.1), "closer_won"), ((0, 2, 1.0, 1.1), "closer_lost"), ((0, 0, 0.35, 0.04), "even_drawn")])
 def test_deserved(args, expected):
     assert aftermatch.deserved(*args) == expected
 
@@ -166,4 +203,6 @@ def test_the_page_has_words_for_everything(language):
     source = (resources.files("cotrainer") / "aftermatch.py").read_text(encoding="utf-8")
     sides = [f"{side}_crosses_{share}" for side in ("own", "opposing") for share in ("many", "few")]
     assert all(topic in sides or f'"{topic}"' in source for topic in texts["topics"])
-    assert set(texts["deserved"]) == {"earned", "unlucky", "earned_loss", "lucky", "even_won", "even_lost", "even_drawn"}
+    assert set(texts["deserved"]) == {"earned", "unlucky", "earned_loss", "lucky", "even_won", "even_lost", "even_drawn", "closer_won", "closer_lost"}
+    for aim, extra in (("balance", set()), ("concede_less", {"held"})):
+        assert all(set(texts["verdicts"][aim][way]) == {"better", "worse", "same"} | extra for way in ("followed", "ignored"))

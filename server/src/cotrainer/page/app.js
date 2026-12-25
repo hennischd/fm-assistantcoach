@@ -759,7 +759,7 @@ function liveSuggestions(found) {
   const nothing = !found.substitutions.length && !found.instructions.length;
   return card(t("live.suggestions"),
     nothing ? el("p", {}, t(`live.states.${found.state}`)) : null,
-    found.state === "over" ? el("p", {}, el("a", { href: "#tactics/analysis" }, t("live.to_analysis"))) : null,
+    found.state === "over" ? el("p", {}, el("a", { href: "#matchday/analysis" }, t("live.to_analysis"))) : null,
     found.substitutions.length ? [el("h3", {}, t("live.substitutions")), el("ul", {}, found.substitutions.map(player))] : null,
     found.instructions.length ? [el("h3", {}, t("live.instructions")), found.instructions.map(situation)] : null,
     found.changes_made >= 5 && found.state === "ready" ? el("p", { class: "soft" }, t("live.no_changes_left")) : null,
@@ -843,7 +843,7 @@ function adviceTable(items) {
   return table(["minute", "who", "what", "done", "before", "after", "result"].map((key) => t(`analysis.${key}`)), items.map((one) => [
     by(one.minute, show(one.minute)), t(`analysis.by.${one.by}`), el("div", { class: "verdict" }, one.text || wanted(one.detail)),
     t(`analysis.followed.${one.followed === null ? "unknown" : one.followed ? "yes" : "no"}`), span(one.effect?.before), span(one.effect?.after),
-    el("div", { class: `verdict ${colour[one.verdict] || ""}` }, one.verdict === "unknown" ? t("analysis.verdicts.unknown") : t(`analysis.verdicts.${one.followed ? "followed" : "ignored"}.${one.verdict}`))]));
+    el("div", { class: `verdict ${colour[one.verdict] || ""}` }, one.verdict === "unknown" ? t("analysis.verdicts.unknown") : t(`analysis.verdicts.${one.aim}.${one.followed ? "followed" : "ignored"}.${one.verdict}`))]));
 }
 
 // Puts new content in place of the old without moving what one looks at: what says the same stays untouched, and the
@@ -2052,24 +2052,29 @@ async function mentoringView() {
 const MENU = {
   portal: { overview: start, schedule: scheduleView, inbox: inboxView },
   squad: { overview: squadView, roles: rolesView, talents: talentsView, contracts: contractsView, loans: loansView },
-  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, live: liveView, analysis: analysisView, opponent: opponentView, rotation: rotationView, patches: patchesView },
+  tactics: { overview: tacticView, eleven: elevenView, styles: stylesView, matches: matchesView, opponent: opponentView, rotation: rotationView, patches: patchesView },
+  matchday: { live: liveView, analysis: analysisView },
   recruitment: { overview: planningView, scouting: scoutingView, outside: outsideView, search: searchView, sales: salesView, hiring: hiringView },
   training: { overview: trainingView, plan: trainingPlanView, individual: individualView, mentoring: mentoringView, coaches: coachesView },
   club: { overview: clubView, finances: financesView, table: tableView, leaders: leadersView, recap: recapView, staff: staffView },
 };
-const address = (menu, screen) => (screen === "overview" ? `#${menu}` : `#${menu}/${screen}`);
+// Where the two screens stood before 1.20.0. Bookmarks still find them.
+const MOVED = { "tactics/live": "matchday/live", "tactics/analysis": "matchday/analysis" };
+const first = (menu) => Object.keys(MENU[menu])[0];
+const address = (menu, screen) => (screen === first(menu) ? `#${menu}` : `#${menu}/${screen}`);
 const screens = (menu, chosen) => el("ul", {}, Object.keys(MENU[menu]).map((screen) =>
   el("li", {}, el("a", { href: address(menu, screen), ...(screen === chosen ? { "aria-current": "page" } : {}) }, t(`nav.${screen}`)))));
 
 function place() {
-  const [menu, screen = "overview", tab = "overview"] = location.hash.slice(1).split("/");
+  const hash = location.hash.slice(1);
+  const [menu, screen = MENU[hash] ? first(hash) : "overview", tab = "overview"] = (MOVED[hash] || hash).split("/");
   if (menu === "player" && /^\d+$/.test(screen)) return { menu: "squad", player: Number(screen), view: () => playerView(Number(screen), PLAYER_TABS[tab] ? tab : "overview") };
   return MENU[menu]?.[screen] ? { menu, screen, view: MENU[menu][screen] } : { menu: "portal", screen: "overview", view: start };
 }
 
 function drawMenu({ menu, screen }) {
   document.getElementById("menu").replaceChildren(el("ul", {}, Object.keys(MENU).map((key) => el("li", {},
-    el("a", { href: `#${key}`, ...(key === menu ? { "aria-current": screen === "overview" ? "page" : "true" } : {}) }, t(`nav.${key}`)), screens(key)))));
+    el("a", { href: `#${key}`, ...(key === menu ? { "aria-current": screen === first(menu) ? "page" : "true" } : {}) }, t(`nav.${key}`)), screens(key)))));
   document.getElementById("submenu").replaceChildren(el("strong", {}, t(`nav.${menu}`)), screens(menu, screen));
 }
 

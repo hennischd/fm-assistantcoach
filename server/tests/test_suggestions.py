@@ -47,6 +47,13 @@ def test_early_and_over():
     assert suggest(match(None))["state"] == "unknown"
 
 
+@pytest.mark.parametrize("time, period, substitutions, instructions, state", [
+    ("84:00", "SecondHalf", 1, 1, "ready"), ("86:00", "SecondHalf", 0, 1, "ready"), ("93:00", "SecondHalf", 0, 0, "late"), ("93:00", "ExtraTimeFirstHalf", 1, 1, "ready")])
+def test_nothing_new_when_it_is_too_late(time, period, substitutions, instructions, state):
+    found = suggest(match(time, score=(0, 1), period=period, players=[player(9, "ST", condition=50)]))
+    assert (len(found["substitutions"]), found["instructions"] != [], found["state"]) == (substitutions, bool(instructions), state)
+
+
 def test_takes_off_the_tired_and_the_weak_for_the_best_who_fits():
     found = suggest(match(players=[player(1, "GK", condition=50), player(5, "DL", rating=6.1, yellow_card=1), player(9, "ST", condition=58)]))["substitutions"]
     assert [(one["off"]["name"], one["reasons"], one["on"]["name"]) for one in found] == [("P9", ["tired"], "P23"), ("P5", ["weak", "booked"], "P21")]
