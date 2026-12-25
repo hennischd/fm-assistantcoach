@@ -3,6 +3,16 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.8.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Der Chat nennt Teamanweisungen jetzt so, wie sie im Taktikmenü des Spiels stehen: getrennt nach „Mit Ball“ und „Ohne Ball“, in
+  derselben Reihenfolge und mit Menü und Auswahl, zum Beispiel „Pressinglinie: Mittlerer Block“. Bei Änderungen steht dabei, was
+  gerade eingestellt ist.
+- 16 der 27 Menüs kann der Co-Trainer noch nicht lesen, zum Beispiel Pass-Aufnahme und Gegnerische Flanken. Der Chat nennt dort
+  das Menü, damit du selbst nachsehen kannst.
+
 ## 1.7.0 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
