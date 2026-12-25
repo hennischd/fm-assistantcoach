@@ -30,6 +30,8 @@ open "$app"
 wait_for 180 answers
 echo "The page answers."
 grep "bitte selbst starten" "$log"
+# Without a language in its environment, like the app: does osascript still read umlauts from its input?
+[ "$(printf 'return length of "schließ"' | env -i /usr/bin/osascript -)" = 7 ] || { echo "Umlauts in the window are garbled."; exit 1; }
 pgrep -x osascript >/dev/null || { echo "No window says that the game is missing."; exit 1; }
 osascript -e 'tell application id "com.github.hennischd.fm-cotrainer" to quit'
 wait_for 30 gone
