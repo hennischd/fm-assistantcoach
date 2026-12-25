@@ -257,6 +257,115 @@
   },
   "live": {
     "none": "None of your matches is being played. Kick off in the game and then read again here.",
+    "suggestions": "The co-trainer's suggestions",
+    "substitutions": "Substitutions",
+    "instructions": "Instructions",
+    "swap": "{on} for {off}",
+    "take_off": "Take off {off}",
+    "because": "{name}: {reasons}.",
+    "fresh": "{name} is fresher at {condition}% and can play there.",
+    "fresh_stars": "{name} is fresher at {condition}%, can play there and gets {stars} stars from your coaches.",
+    "nobody": "I found nobody on the bench who suits the position and is clearly fresher.",
+    "why": {
+      "tired": "condition down to {condition}%",
+      "weak": "rating {rating}",
+      "booked": "on a yellow card"
+    },
+    "staff_said": "Your staff said on this in minute {minute}: “{text}”.",
+    "why_not": {
+      "not_fresher": "I don't suggest {name}, who is hardly any fresher.",
+      "position": "I don't suggest {name}, who doesn't suit this position or suits it less.",
+      "taken": "{name} is already meant for another substitution here.",
+      "stars": "I prefer {on}, whom your coaches rate higher than {name}.",
+      "condition": "I prefer {on}, who is fresher than {name}.",
+      "equal": "By my numbers {name} and {on} suit it equally well."
+    },
+    "opposite": "That is the opposite. My suggestion rests only on the numbers in the reason above, your staff weighs things differently. If much has changed since that minute, go by how the match stands now.",
+    "situations": {
+      "man_down": "You are a man down and at {goals_for}:{goals_against} don't need to force anything. Sit deeper and save energy.",
+      "chasing": "You are behind {goals_for}:{goals_against} and time is running out. Take more risks.",
+      "protect": "You have a narrow lead at {goals_for}:{goals_against}. Slow the game down and get back into shape quickly after losing the ball.",
+      "save_legs": "You have a clear lead at {goals_for}:{goals_against}. Now you can save energy.",
+      "man_up": "The opponent is a man down. Stretch the play to open gaps.",
+      "tired_team": "Your outfield players are down to {condition}% condition on average. Pressing less spares them.",
+      "countered": "You have {possession}% possession, but the opponent has the better chances (xG {opponent_xg} to {xg}). They are probably using the space behind your defence.",
+      "under_pressure": "The opponent has more of the game and the better chances (xG {opponent_xg} to {xg}). Close the spaces.",
+      "harmless": "You have {possession}% possession but make little of it (xG {xg}). Play faster and stretch the opponent.",
+      "loose_passes": "Only {pass_completion}% of your passes arrive. Shorter passes are safer."
+    },
+    "states": {
+      "ready": "By my rules of thumb there is no reason to change anything right now.",
+      "early": "It is too early for that, the numbers say nothing yet.",
+      "over": "The match is over.",
+      "unknown": "Without the minute I can't suggest anything."
+    },
+    "no_changes_left": "You have made five substitutions. Most competitions allow no more, so I don't suggest any.",
+    "unread": {
+      "tactic": "I couldn't read your instructions just now.",
+      "squad": "I couldn't read the positions of your bench just now."
+    },
+    "suggestions_basis": "Our own rules of thumb, not the game's judgement. Nothing is changed in the game. What stands left of the arrow comes from your saved tactic. If you changed something during the match, it may be out of date.",
+    "in_possession": "(In Possession)",
+    "out_of_possession": "(Out of Possession)",
+    "menus": {
+      "mentality": {
+        "name": "Mentality",
+        "more_attacking": "{now} → one step more attacking",
+        "more_defensive": "{now} → one step more defensive"
+      },
+      "passing": {
+        "name": "Passing Directness",
+        "much_shorter": "Much Shorter",
+        "shorter": "Shorter",
+        "balanced": "Balanced",
+        "more_direct": "More Direct",
+        "much_more_direct": "Much More Direct"
+      },
+      "tempo": {
+        "name": "Tempo",
+        "much_lower": "Much Lower",
+        "lower": "Lower",
+        "standard": "Standard",
+        "higher": "Higher",
+        "much_higher": "Much Higher"
+      },
+      "width": {
+        "name": "Attacking Width",
+        "much_narrower": "Much Narrower",
+        "narrower": "Narrower",
+        "standard": "Standard",
+        "wider": "Wider",
+        "much_wider": "Much Wider"
+      },
+      "line_of_engagement": {
+        "name": "Line of Engagement",
+        "low": "Low Block",
+        "mid": "Mid Block",
+        "high": "High Press"
+      },
+      "defensive_line": {
+        "name": "Defensive Line",
+        "much_deeper": "Much Deeper",
+        "deeper": "Deeper",
+        "standard": "Standard",
+        "higher": "Higher",
+        "much_higher": "Much Higher"
+      },
+      "pressing": {
+        "name": "Trigger Press",
+        "much_less": "Much Less Often",
+        "less": "Less Often",
+        "balanced": "Balanced",
+        "more": "More Often",
+        "much_more": "Much More Often"
+      },
+      "defensive_transition": {
+        "name": "Defensive Transition",
+        "regroup": "Regroup",
+        "standard": "Standard",
+        "counterpress": "Counter-Press"
+      }
+    },
     "again": "Read again",
     "auto": "Update automatically",
     "reading": "Reading again …",

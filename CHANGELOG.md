@@ -3,6 +3,18 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.8.4 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Laufendes Spiel: Neu sind eigene Vorschläge, passend zu Spielstand, Minute und Werten: Wechsel bei müden, schwachen
+  oder vorbelasteten Spielern und Änderungen an den Anweisungen, jeweils mit Begründung und den Namen aus dem Taktikmenü. Hat dein
+  Trainerteam zum selben Punkt etwas gesagt, steht es dabei, auch wenn es widerspricht. Es sind Faustregeln, im Spiel ändert sich
+  nichts.
+- Chat: Codex und Claude lesen bei Fragen zum laufenden Spiel jetzt die Live-Werte. Codex wusste bisher nicht, dass es sie gibt,
+  und bat um einen Screenshot.
+- Laufendes Spiel: Nach einer Auswechslung wird die Liste „Ausgewechselt“ wieder richtig angezeigt.
+
 ## 1.8.3 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.

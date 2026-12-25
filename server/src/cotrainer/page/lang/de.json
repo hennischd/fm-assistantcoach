@@ -257,6 +257,115 @@
   },
   "live": {
     "none": "Gerade läuft kein Spiel von dir. Pfeif im Spiel an und lies dann hier neu ein.",
+    "suggestions": "Vorschläge vom Co-Trainer",
+    "substitutions": "Wechsel",
+    "instructions": "Anweisungen",
+    "swap": "{on} für {off}",
+    "take_off": "{off} auswechseln",
+    "because": "{name}: {reasons}.",
+    "fresh": "{name} ist mit {condition} % frischer und kann dort spielen.",
+    "fresh_stars": "{name} ist mit {condition} % frischer, kann dort spielen und hat im Urteil deiner Trainer {stars} Sterne.",
+    "nobody": "Auf der Bank habe ich dafür keinen passenden, deutlich frischeren Spieler gefunden.",
+    "why": {
+      "tired": "Kondition nur noch {condition} %",
+      "weak": "Note {rating}",
+      "booked": "mit Gelb vorbelastet"
+    },
+    "staff_said": "Dein Trainerteam sagte dazu in Minute {minute}: „{text}“.",
+    "why_not": {
+      "not_fresher": "{name} schlage ich nicht vor, weil er kaum frischer ist.",
+      "position": "{name} schlage ich nicht vor, weil er auf dieser Position nicht oder schlechter passt.",
+      "taken": "{name} ist hier schon für einen anderen Wechsel vorgesehen.",
+      "stars": "{on} ziehe ich vor, weil deine Trainer ihn stärker einschätzen als {name}.",
+      "condition": "{on} ziehe ich vor, weil er frischer ist als {name}.",
+      "equal": "{name} und {on} passen nach meinen Werten gleich gut."
+    },
+    "opposite": "Das ist das Gegenteil. Mein Vorschlag stützt sich nur auf die Werte in der Begründung oben, dein Trainerteam gewichtet anders. Wenn sich seit seiner Minute viel geändert hat, zählt eher der aktuelle Stand.",
+    "situations": {
+      "man_down": "Ihr seid in Unterzahl und müsst beim Stand von {goals_for}:{goals_against} nichts erzwingen. Steht tiefer und spart Kraft.",
+      "chasing": "Ihr liegt {goals_for}:{goals_against} zurück, und die Zeit läuft. Geht mehr Risiko.",
+      "protect": "Ihr führt knapp mit {goals_for}:{goals_against}. Nehmt Tempo heraus und steht nach Ballverlust schnell wieder geordnet.",
+      "save_legs": "Ihr führt klar mit {goals_for}:{goals_against}. Jetzt könnt ihr Kraft sparen.",
+      "man_up": "Der Gegner ist in Unterzahl. Zieht das Spiel auseinander, damit Lücken entstehen.",
+      "tired_team": "Deine Feldspieler haben im Schnitt nur noch {condition} % Kondition. Weniger Pressing schont sie.",
+      "countered": "Ihr habt {possession} % Ballbesitz, aber der Gegner hat die besseren Chancen (xG {opponent_xg} zu {xg}). Wahrscheinlich nutzt er den Raum hinter eurer Abwehr.",
+      "under_pressure": "Der Gegner hat mehr vom Spiel und die besseren Chancen (xG {opponent_xg} zu {xg}). Macht die Räume enger.",
+      "harmless": "Ihr habt {possession} % Ballbesitz, macht daraus aber wenig (xG {xg}). Spielt schneller und zieht den Gegner auseinander.",
+      "loose_passes": "Nur {pass_completion} % eurer Pässe kommen an. Kürzere Pässe sind sicherer."
+    },
+    "states": {
+      "ready": "Nach meinen Faustregeln gibt es gerade keinen Grund, etwas zu ändern.",
+      "early": "Dafür ist es noch zu früh, die Werte sagen noch nichts aus.",
+      "over": "Das Spiel ist vorbei.",
+      "unknown": "Ohne Spielminute kann ich nichts vorschlagen."
+    },
+    "no_changes_left": "Du hast schon fünfmal gewechselt. Mehr ist in den meisten Wettbewerben nicht erlaubt, deshalb schlage ich keine Wechsel mehr vor.",
+    "unread": {
+      "tactic": "Deine Anweisungen konnte ich gerade nicht lesen.",
+      "squad": "Die Positionen deiner Bank konnte ich gerade nicht lesen."
+    },
+    "suggestions_basis": "Eigene Faustregeln, keine Wertung des Spiels. Im Spiel wird nichts geändert. Der Stand links vom Pfeil kommt aus deiner gespeicherten Taktik. Hast du während des Spiels umgestellt, kann er veraltet sein.",
+    "in_possession": "(Mit Ball)",
+    "out_of_possession": "(Ohne Ball)",
+    "menus": {
+      "mentality": {
+        "name": "Mentalität",
+        "more_attacking": "{now} → eine Stufe offensiver",
+        "more_defensive": "{now} → eine Stufe defensiver"
+      },
+      "passing": {
+        "name": "Passspiel",
+        "much_shorter": "Viel kürzer",
+        "shorter": "Kürzer",
+        "balanced": "Ausgewogen",
+        "more_direct": "Vertikaler",
+        "much_more_direct": "Viel vertikaler"
+      },
+      "tempo": {
+        "name": "Tempo",
+        "much_lower": "Viel niedriger",
+        "lower": "Niedriger",
+        "standard": "Standard",
+        "higher": "Höher",
+        "much_higher": "Viel höher"
+      },
+      "width": {
+        "name": "Angriffsbreite",
+        "much_narrower": "Viel enger",
+        "narrower": "Enger",
+        "standard": "Standard",
+        "wider": "Breiter",
+        "much_wider": "Viel breiter"
+      },
+      "line_of_engagement": {
+        "name": "Pressinglinie",
+        "low": "Tiefer Block",
+        "mid": "Mittlerer Block",
+        "high": "Hohes Pressing"
+      },
+      "defensive_line": {
+        "name": "Defensivlinie",
+        "much_deeper": "Viel tiefer",
+        "deeper": "Tiefer",
+        "standard": "Standard",
+        "higher": "Höher",
+        "much_higher": "Viel höher"
+      },
+      "pressing": {
+        "name": "Pressingauslösung",
+        "much_less": "Viel seltener",
+        "less": "Seltener",
+        "balanced": "Ausgewogen",
+        "more": "Häufiger",
+        "much_more": "Viel häufiger"
+      },
+      "defensive_transition": {
+        "name": "Defensives Umschalten",
+        "regroup": "Neu formieren",
+        "standard": "Standard",
+        "counterpress": "Gegenpressing"
+      }
+    },
     "again": "Neu einlesen",
     "auto": "Automatisch aktualisieren",
     "reading": "Lese gerade neu ein …",

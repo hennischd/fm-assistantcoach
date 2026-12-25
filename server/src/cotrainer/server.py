@@ -9,7 +9,8 @@ from . import (
     scouting, staff, styles, tactics, training, workload)
 from .bridge import Bridge
 
-INSTRUCTIONS = """Reads the user's running Football Manager 27 career through the game's own data layer.
+# An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
+INSTRUCTIONS = """Reads the user's running Football Manager 27 career, including the match being played right now with live statistics.
 Everything is read only and seen through the manager's eyes: what the scouts don't know is masked by the game.
 A field listed under "unanswered" or "pending" was not answered by the game; never present it as zero or empty.
 Answer questions about the career from these tools only. Don't search the web: it knows real football, not this career."""
@@ -75,6 +76,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_current_match() -> dict[str, Any]:
         """The user's match being played right now: score, minute, both teams' statistics, the user's players with rating,
         numbers, condition, position and role, the bench, bookings and goals, and what the staff advises ("advice").
+        suggestions are the co-trainer's own rules of thumb, as the page shows them: who could come off for whom and which
+        team instructions to change, with the reason and what the staff says on the same. "now" is the saved tactic, which
+        may not show changes made during the match.
         running is false while no match is open. Best asked while the match is paused, as reading takes some seconds."""
         return live.current(bridge)
 

@@ -22,7 +22,7 @@ function el(tag, attributes, ...children) {
     if (name.startsWith("on")) node.addEventListener(name.slice(2), value);
     else node.setAttribute(name, value);
   }
-  node.append(...children.flat().filter((child) => child !== null && child !== undefined));
+  node.append(...children.flat(Infinity).filter((child) => child !== null && child !== undefined));
   return node;
 }
 
@@ -636,6 +636,30 @@ async function opponentView() {
 
 const LIVE_STATS = ["xg", "shots", "shots_on_target", "long_shots", "possession", "pass_completion", "final_third_passes", "corners", "crosses", "crosses_completed", "tackles_won_percent", "headers_won_percent", "fouls", "yellow_cards", "red_cards"];
 const PERCENT = new Set(["possession", "pass_completion", "tackles_won_percent", "headers_won_percent"]);
+// The co-trainer's own rules of thumb. The server says what and why in keys and numbers, the words are the page's.
+function liveSuggestions(found) {
+  const quote = (staff) => t("live.staff_said", { minute: staff.minute, text: staff.suggestion });
+  const line = (...parts) => [el("br", {}), el("small", {}, parts.filter(Boolean).join(" "))];
+  const player = ({ off, on, reasons, staff }) => el("li", {},
+    el("strong", {}, on ? t("live.swap", { on: on.name, off: off.name }) : t("live.take_off", { off: off.name })), ` (${position(off.position_in_possession)})`, el("br", {}),
+    t("live.because", { name: off.name, reasons: together(reasons.map((reason) => t(`live.why.${reason}`, off))) }), " ",
+    on ? t(on.stars === null ? "live.fresh" : "live.fresh_stars", on) : t("live.nobody"),
+    staff ? line(quote(staff), staff.instead ? t(`live.why_not.${staff.why}`, { name: staff.instead, on: on ? on.name : null }) : null) : null);
+  const option = (menu, key) => (menu === "mentality" ? key : t(`live.menus.${menu}.${key}`));
+  const change = ({ menu, phase, now, to }) => el("li", {}, el("strong", {}, `${t(`live.menus.${menu}.name`)}: `),
+    menu === "mentality" ? t(`live.menus.mentality.${to}`, { now }) : `${option(menu, now)} → ${option(menu, to)}`, phase ? el("small", {}, ` ${t(`live.${phase}`)}`) : null);
+  const situation = ({ reason, numbers, changes, staff }) => el("div", { class: "notes" }, el("p", {}, t(`live.situations.${reason}`, numbers)),
+    el("ul", {}, changes.map(change)), staff ? el("p", { class: "soft" }, quote(staff), " ", staff.opposite ? t("live.opposite") : "") : null);
+  const nothing = !found.substitutions.length && !found.instructions.length;
+  return card(t("live.suggestions"),
+    nothing ? el("p", {}, t(`live.states.${found.state}`)) : null,
+    found.substitutions.length ? [el("h3", {}, t("live.substitutions")), el("ul", {}, found.substitutions.map(player))] : null,
+    found.instructions.length ? [el("h3", {}, t("live.instructions")), found.instructions.map(situation)] : null,
+    found.changes_made >= 5 && found.state === "ready" ? el("p", { class: "soft" }, t("live.no_changes_left")) : null,
+    found.unread.map((part) => el("p", { class: "soft" }, t(`live.unread.${part}`))),
+    el("p", { class: "soft notes" }, t("live.suggestions_basis")));
+}
+
 function liveSections(now) {
   if (!now.running) return { score: [el("h2", {}, t("nav.live")), el("p", {}, t("live.none"))] };
   const stat = (key, value) => (PERCENT.has(key) ? t("common.percent", { value: decimal(value) }) : decimal(value));
@@ -653,6 +677,7 @@ function liveSections(now) {
         el("small", {}, [t(`live.events.${event.event}`), event.assist ? t("live.assist", { name: event.assist }) : null, event.own_player ? null : show(now.opponent)].filter(Boolean).join(", "))))) : null,
       now.summary ? el("p", {}, now.summary) : null],
     advice: now.advice.length ? card(t("live.advice"), el("ul", {}, now.advice.map((one) => el("li", {}, el("strong", {}, one.suggestion), el("br", {}), t("live.said", { minute: one.minute, text: show(one.text) }))))) : null,
+    suggestions: liveSuggestions(now.suggestions),
     numbers: card(t("live.numbers"), table([t("live.number"), show(now.team), show(now.opponent)], LIVE_STATS.map((key) => [t(`live.stats.${key}`), stat(key, now.team_stats[key]), stat(key, now.opponent_stats[key])]))),
     players: card(t("live.players"), now.formations.in_possession ? el("p", { class: "soft" }, t("live.formations", { with: now.formations.in_possession, without: show(now.formations.out_of_possession) })) : null, people(now.players)),
     bench: card(t("live.bench"), table([t("common.player"), t("live.condition")], now.bench.map((player) => [show(player.name), condition(player.condition)])), now.taken_off.length ? [el("h3", {}, t("live.taken_off")), people(now.taken_off)] : null),
@@ -679,7 +704,7 @@ document.addEventListener("visibilitychange", () => liveAgain?.());
 async function liveView() {
   const mine = drawing;
   const first = await read("live");
-  const boxes = Object.fromEntries(["score", "advice", "numbers", "players", "bench"].map((name) => [name, el("div", {})]));
+  const boxes = Object.fromEntries(["score", "suggestions", "advice", "numbers", "players", "bench"].map((name) => [name, el("div", {})]));
   const fill = (now) => {
     const sections = liveSections(now);
     // The section at the top of the window stays where it is, whatever grows or shrinks above it.
@@ -722,7 +747,7 @@ async function liveView() {
   say("live.read_at");
   if (mine === drawing) { liveAgain = plan; plan(); }
   return [el("section", { class: "card" }, boxes.score, el("div", { class: "renew" }, el("button", { type: "button", onclick: renewAll }, t("live.again")),
-    el("label", { class: "check" }, auto, t("live.auto")), note)), boxes.advice, boxes.numbers, boxes.players, boxes.bench];
+    el("label", { class: "check" }, auto, t("live.auto")), note)), boxes.suggestions, boxes.advice, boxes.numbers, boxes.players, boxes.bench];
 }
 
 const patchesView = async () => [later(t("matches.patches"), "patches", patchView)];
