@@ -12,6 +12,32 @@ Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
   Seite nicht zu sehen, macht sie Pause. Dein Häkchen merkt sie sich.
 - Der Text über die erste Halbzeit erscheint erst ab der 45. Minute. Das Spiel liefert ihn schon ab dem Anpfiff.
 
+## 1.8.2 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Taktiken > Nächster Gegner: Die Seite zeigt jetzt sofort, wen du gegen diesen Gegner aufstellen solltest und warum. Grundlage sind
+  der Scoutbericht (Stärken, Schwächen, erwarteter Stil und Formation), der Index je Rolle und die Fitness deiner Spieler. Daneben
+  steht die nächste Option für jeden Platz. Im Spiel wird nichts geändert.
+- Der Chat kennt denselben Vorschlag und nutzt ihn, wenn du nach der Aufstellung für das nächste Spiel fragst.
+
+## 1.8.1 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Training > Mentoring: Ein Spieler kann nur in einer Gruppe sein. Die Seite sagt jetzt, dass die Vorschläge deine jetzigen Gruppen
+  ersetzen, wer noch in welcher Gruppe ist und wer dort zuerst heraus muss. Der Chat bekommt dieselben Angaben.
+
+## 1.8.0 (25.12.2026)
+
+Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
+
+- Der Chat nennt Teamanweisungen jetzt so, wie sie im Taktikmenü des Spiels stehen: getrennt nach „Mit Ball“ und „Ohne Ball“, in
+  derselben Reihenfolge und mit Menü und Auswahl, zum Beispiel „Pressinglinie: Mittlerer Block“. Bei Änderungen steht dabei, was
+  gerade eingestellt ist.
+- 16 der 27 Menüs kann der Co-Trainer noch nicht lesen, zum Beispiel Pass-Aufnahme und Gegnerische Flanken. Der Chat nennt dort
+  das Menü, damit du selbst nachsehen kannst.
+
 ## 1.7.0 (25.12.2026)
 
 Kommst du von 1.6.0 oder neuer, brauchst du kein neues Plugin.
