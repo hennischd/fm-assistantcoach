@@ -256,6 +256,17 @@ Finder zeigt sie dir, am besten ziehst du sie gleich ins Dock.
 öffnet die Seite. Ein weiterer Klick im Dock holt die Seite zurück. Beendest du die App, endet auch die Seite, das Spiel läuft weiter.
 Liegt der Co-Trainer auf einer externen Festplatte, fragt macOS beim ersten Start, ob die App darauf zugreifen darf.
 
+**Mac, Spiel oder Co-Trainer an einem anderen Ort:**
+
+| Was wo liegt | Was passiert |
+|---|---|
+| FM27 über Steam auf einer anderen Festplatte | „FM CoTrainer“ findet es in allen Bibliotheken, die Steam kennt. Die Festplatte muss angeschlossen sein. Mit einem echten zweiten Laufwerk haben wir das noch nicht getestet. |
+| FM27 ohne Steam (Epic oder von Hand kopiert) | Die App findet es nicht und sagt dir das. Die Seite öffnet sich trotzdem, das Spiel startest du selbst. Mit Epic geht der Co-Trainer auf dem Mac nicht, weil das BepInEx-Paket es nicht unterstützt. |
+| Der Ordner `fm-assistantcoach` | Er darf überall liegen, auch auf einer anderen Festplatte. Hast du ihn verschoben, doppelklicke dort einmal auf `Co-Trainer.command`. Das legt die App passend neu an. |
+
+`Co-Trainer.command` öffnet nur die Seite und startet das Spiel nicht. Findet die Installation das Spiel nicht, gib ihr den Ordner mit
+`--game` an, siehe [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt).
+
 **Windows:** Starte FM27, lade deine Karriere und doppelklicke auf dem Desktop auf „FM CoTrainer“. Von Hand eingerichtet, doppelklickst du
 stattdessen im Ordner `fm-assistantcoach` auf `Co-Trainer.bat`. Lass das Fenster dahinter offen, solange du die Seite nutzt.
 
