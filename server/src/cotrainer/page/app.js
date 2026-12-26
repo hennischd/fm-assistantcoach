@@ -1076,6 +1076,7 @@ function rivals(places) {
 }
 
 function suggestionList(data) {
+  if (data.places.every((place) => !(place.current && place.current.name))) return el("p", {}, t("lineup.no_eleven"));
   const changes = data.places.filter((place) => place.better.length);
   const stuck = data.places.filter((place) => !place.current_available && !place.better.length);
   // The game doesn't rate everyone; saying nothing would look like praise.
@@ -1085,7 +1086,7 @@ function suggestionList(data) {
   for (const place of changes) often.set(place.better[0].name, (often.get(place.better[0].name) || 0) + 1);
   const twice = [...often].filter(([, count]) => count > 1).map(([name]) => name);
   return [
-    changes.length ? el("ul", { class: "changes" }, changes.map(suggested)) : el("p", {}, t("lineup.fine")),
+    changes.length ? el("ul", { class: "changes" }, changes.map(suggested)) : stuck.length ? null : el("p", {}, t("lineup.fine")),
     ...rivals(data.places),
     stuck.length ? el("p", {}, t("lineup.stuck", { players: stuck.map((place) => `${show(place.current && place.current.name)} (${position(place.position)})`).join(", ") })) : null,
     unrated.length ? el("p", {}, t("lineup.unrated", { players: unrated.map((place) => place.current.name).join(", ") })) : null,

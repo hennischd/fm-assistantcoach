@@ -211,6 +211,10 @@ def test_every_read_is_on_the_list():
 def test_budget_and_values_in_the_users_currency(fake):
     # The wages screen shows 1.2 euros for the pound the game counts in.
     bridge = career(fake, TransferBudget=1_000_000, WageBudget=500_000, WagesData={"CurrentWageBudgetValue": "600.000 €"})
+    _, answers, _ = fake
+    single = answers["/get"]
+    value = {"TransferValueRangeString": "1,2Mio. €", "TransferValueRangeMaxValue": 1_000_000}
+    answers["/get"] = lambda q: (200, {"items": [{"values": {"TransferValueRange": value}}]}) if "list" in q else single(q)
     players = [{"pounds": 2_000_000}, {"pounds": 0}, {"pounds": None}]
     assert ratings._budget(bridge, players) == {"transfer_budget": 1_200_000, "currency": "€"}
     assert players == [{"value_up_to": 2_400_000}, {"value_up_to": 0}, {"value_up_to": None}]

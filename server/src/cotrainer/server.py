@@ -200,7 +200,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """The club's money: balance, transfer and wage budget, income and expenditure of the season by kind, wages by squad
         status with the advised maximum, projections for the next seasons, and debts. Amounts as numbers are in currency,
         wages per week. To check whether a signing fits, compare the fee with transfer_budget and the wage with
-        wage_budget_left_per_week. The projections are the game's."""
+        wage_budget_left_per_week. The projections are the game's. Wages given as text, here and in every other tool, are per
+        wage_texts_are_per (week, month or year, as set in the game; null if unknown): convert before comparing them."""
         return club.finances(bridge)
 
     @server.tool()

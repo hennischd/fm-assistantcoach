@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.21.2 (26.12.2026)
+
+Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
+
+- Geldbeträge stimmen jetzt auch, wenn FM Gehälter pro Monat oder pro Jahr anzeigt. Bisher waren Transferbudget, Kontostand und die
+  übrigen Finanzen dann viel zu hoch, bei Gehältern pro Jahr rund 52-mal.
+- Übersicht > Besser aufstellen: Ist im Spiel noch keine Startelf aufgestellt, sagt die Seite das, statt sie zu loben. Auch wenn sich
+  für einen Ausfall kein Ersatz findet, steht dort nicht mehr, dass deine Startelf passt.
+
 ## 1.21.1 (25.12.2026)
 
 Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
