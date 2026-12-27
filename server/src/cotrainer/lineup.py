@@ -1,5 +1,6 @@
 """How well each player of the squad suits the places of the user's tactic, as the game's own stars show it."""
 
+import time
 from typing import Any
 
 from . import tactics
@@ -8,6 +9,10 @@ from .game import squad_rows
 
 # A player's roles at a position with their stars, as on the player's profile. Left out if they can't play there.
 ROLES = "PositionalAbilitiesRoleTable"
+# The coaches' stars for what a player can do now and could one day.
+NOW, LATER = "CoachCurrentAbilityStarRange", "CoachPotentialAbilityStarRange"
+# Right after the start the game answers "no rating" for stars it only then works out. How long to wait before asking again, in seconds.
+PAUSE = 1.0
 _POSITION_BITS = (1 << 15) - 1
 
 
@@ -39,6 +44,17 @@ def suitability(bridge: Bridge) -> dict[str, Any]:
                 "stars_out_of_possession": _stars(tables, without_ball, False, player),
             } for player in players]})
     return {"slots": slots}
+
+
+def with_stars(bridge: Bridge, source: list[tuple[str, Any]], rows: list[dict[str, Any]], wanted: set[Any] | None = None) -> list[dict[str, Any]]:
+    """The values of players read from source, with NOW and LATER asked once more where the game had no rating for them yet."""
+    open_ones = [raw for raw in rows if (wanted is None or raw.get("UniqueId") in wanted) and None in (stars_of(raw.get(NOW)), stars_of(raw.get(LATER)))]
+    if open_ones:
+        time.sleep(PAUSE)
+        again = {row["values"].get("UniqueId"): row["values"] for row in bridge.get("/get", [*source, ("props", f"UniqueId,{NOW},{LATER}")])["items"]}
+        for raw in open_ones:
+            raw.update({name: again.get(raw.get("UniqueId"), {}).get(name, raw.get(name)) for name in (NOW, LATER)})
+    return rows
 
 
 def position_of(slot: dict[str, Any]) -> int:

@@ -26,7 +26,7 @@ _RECENT = 600
 _ASKED = 3
 _RATING = "PlayerTraining.TrainingRating"
 _FORM = "LastFiveMatchesForm.LastFiveMatchesRating"
-_NOW, _LATER = "CoachCurrentAbilityStarRange", "CoachPotentialAbilityStarRange"
+_NOW, _LATER = lineup.NOW, lineup.LATER
 _NUMBERS = ("appearances", "minutes", "goals", "assists", "xg", "xa", "average_rating")
 # Our names -> the game's, which all end in Per90.
 _PER_90 = {
@@ -60,8 +60,8 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
     trained = {row["values"].get("UniqueId"): row["values"].get(_RATING) for row in bridge.get("/get", [
         ("root", "Human"), ("list", "Team.TeamTraining.TrainingSquad"), ("ref", "Judge:Team.Manager"), ("contexts", True),
         ("props", f"UniqueId,{_RATING}")])["items"]}
-    profiles = {row["values"].get("UniqueId"): row["values"] for row in bridge.get("/get", [
-        *_FIRST, ("props", f"UniqueId,{_NOW},{_LATER},{_FORM}")])["items"]}
+    profiles = {raw.get("UniqueId"): raw for raw in lineup.with_stars(bridge, _FIRST, [row["values"] for row in bridge.get("/get", [
+        *_FIRST, ("props", f"UniqueId,{_NOW},{_LATER},{_FORM}")])["items"]])}
     everyone = squad(bridge)["players"]
     attributes = squad_attributes(bridge)
     tactic = tactics.managed_tactic(bridge)
@@ -113,7 +113,8 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
 
 def ability_stars(bridge: Bridge, wanted: set[Any], unread: list[str]) -> dict[Any, tuple[float | None, float | None]]:
     """The coaches' stars for what players of the squad can do now and could one day, by player."""
-    rows = [row["values"] for row in bridge.get("/get", [*_FIRST, ("props", f"UniqueId,{_NOW},{_LATER}")])["items"]]
+    rows = lineup.with_stars(
+        bridge, _FIRST, [row["values"] for row in bridge.get("/get", [*_FIRST, ("props", f"UniqueId,{_NOW},{_LATER}")])["items"]], wanted)
     if others := wanted - {raw.get("UniqueId") for raw in rows}:
         rows += _newer(lambda: _from_other_teams(bridge, others), [], unread, "youth")
     return {raw.get("UniqueId"): (lineup.middle(raw.get(_NOW)), lineup.middle(raw.get(_LATER))) for raw in rows}
@@ -136,8 +137,8 @@ def _from_other_teams(bridge: Bridge, wanted: set[Any]) -> list[dict[str, Any]]:
     for _, source in _other_teams(bridge):
         if found.keys() >= wanted:
             break
-        rows = bridge.get("/get", [*source, ("props", f"UniqueId,{_NOW},{_LATER},{_RATING}")])["items"]
-        found |= {row["values"].get("UniqueId"): row["values"] for row in rows if row["values"].get("UniqueId") in wanted}
+        rows = [row["values"] for row in bridge.get("/get", [*source, ("props", f"UniqueId,{_NOW},{_LATER},{_RATING}")])["items"]]
+        found |= {raw.get("UniqueId"): raw for raw in lineup.with_stars(bridge, source, rows, wanted) if raw.get("UniqueId") in wanted}
     return list(found.values())
 
 
@@ -198,17 +199,18 @@ def _details(raw: dict[str, Any]) -> dict[str, Any]:
         **{field: state[field] for field in ("condition", "condition_text", "sharpness_text", "morale", "injury")}}
 
 
-def _team_rows(bridge: Bridge, source: list[tuple[str, Any]]) -> list[dict[str, Any]]:
-    return [row["values"] for row in bridge.get("/get", [*source, *condition.ATTRIBUTE_CONTEXTS, ("props", ",".join([
+def _team_rows(bridge: Bridge, source: list[tuple[str, Any]], player_id: int | None = None) -> list[dict[str, Any]]:
+    rows = [row["values"] for row in bridge.get("/get", [*source, *condition.ATTRIBUTE_CONTEXTS, ("props", ",".join([
         "UniqueId", "Name", "Age", "PositionCombinedString", "AverageRating", _NOW, _LATER, _RATING, condition.IS_KEEPER,
         *condition.ATTRIBUTE_PATHS]))])["items"]]
+    return lineup.with_stars(bridge, source, [raw for raw in rows if player_id in (None, raw.get("UniqueId"))])
 
 
 def _rate_team(
     bridge: Bridge, rows: list[dict[str, Any]], marks: dict[str, Any], source: list[tuple[str, Any]],
 ) -> tuple[list[dict[str, Any]], dict[Any, dict[str, Any]]]:
     """Players of one of the club's other teams, and the roles they were rated for."""
-    roles, stars = _role_stars(bridge, _positions([raw.get("PositionCombinedString") for raw in rows]), marks, source)
+    roles, stars = _role_stars(bridge, _positions([raw.get("PositionCombinedString") for raw in rows]), marks, source, {raw.get("UniqueId") for raw in rows})
     players = []
     for raw in rows:
         shown = _attributes(raw)
@@ -226,7 +228,7 @@ def other_team(bridge: Bridge, team: str, player_id: int | None = None) -> dict[
     """The club's second or youth team, each player with their best roles. With player_id one of them with everything known."""
     index, name = club.team_index(bridge, team)
     source = [("root", "Human"), ("list", f"Club.Teams[{index}].Players"), ("contexts", True)]
-    rows = [raw for raw in _team_rows(bridge, source) if player_id in (None, raw.get("UniqueId"))]
+    rows = _team_rows(bridge, source, player_id)
     if player_id is not None and not rows:
         raise BridgeError(f"No player {player_id} in {name}; without player_id this lists the ids.")
     players, roles = _rate_team(bridge, rows, profile.role_marks(), source)
@@ -259,7 +261,8 @@ def rate_scouted(bridge: Bridge) -> dict[str, Any]:
     own, marks = recent(bridge), profile.role_marks()
     source = [("root", "Human"), ("list", scouting.PLAYERS), ("contexts", True)]
     players = scouting.known_players(bridge)
-    roles, stars = _role_stars(bridge, _positions([one["positions"] for one in players]), marks, source)
+    # Many of them are too little known for stars, so asking again would be for nothing.
+    roles, stars = _role_stars(bridge, _positions([one["positions"] for one in players]), marks, source, again=False)
     unread: list[str] = []
     numbers = _newer(lambda: _per_90(bridge, source, ["Minutes", "Appearances", "AverageRating"]), {}, unread, "per_90")
     prices = _budget(bridge, players)
@@ -388,30 +391,41 @@ def _training(rating: float | None) -> float | None:
     return None if not rating else max(0, min(100, _SOLID + (rating - 7) * 20))
 
 
-def _role_stars(bridge: Bridge, places: set[str], marks: dict[str, Any], source: list[tuple[str, Any]]) -> tuple[dict[Any, dict[str, Any]], dict[Any, dict[Any, Any]]]:
-    """The roles of these positions with what the game marks for them, and the stars of everyone who can play them."""
+def _role_stars(
+    bridge: Bridge, places: set[str], marks: dict[str, Any], source: list[tuple[str, Any]], wanted: set[Any] | None = None, again: bool = True,
+) -> tuple[dict[Any, dict[str, Any]], dict[Any, dict[Any, Any]]]:
+    """The roles of these positions with what the game marks for them, and the stars of everyone who can play them. The game lists
+    only roles a player can play, so one without stars isn't worked out yet: with again it's asked once more, for the wanted players."""
+    def read(position: str, with_ball: bool) -> list[dict[str, Any]]:
+        contexts = [("ctx", f"PositionMask:u:{1 << POSITIONS[position]}"), ("ctx", f"InPossession:{str(with_ball).lower()}")]
+        props = ["UniqueId", lineup.ROLES]
+        return [row["values"] for row in bridge.get("/get", [*source, *contexts, ("props", ",".join(props))])["items"]] if source \
+            else [raw for _, raw in squad_rows(bridge, props, contexts)[0]]
+
+    tables = {(phase, position): read(position, with_ball) for position in POSITIONS if position in places for phase, with_ball in PHASES.items()}
+    unrated = [key for key, rows in tables.items() if again and any(
+        lineup.stars_of(shown.get("CurrentAbilityStars")) is None
+        for raw in rows if wanted is None or raw.get("UniqueId") in wanted for shown in raw.get(lineup.ROLES) or [])]
+    if unrated:
+        time.sleep(lineup.PAUSE)
+        tables |= {(phase, position): read(position, PHASES[phase]) for phase, position in unrated}
+
     roles: dict[Any, dict[str, Any]] = {}
     stars: dict[Any, dict[Any, Any]] = {}
-    for position, bit in POSITIONS.items():
-        for phase, with_ball in PHASES.items() if position in places else ():
-            contexts = [("ctx", f"PositionMask:u:{1 << bit}"), ("ctx", f"InPossession:{str(with_ball).lower()}")]
-            props = ["UniqueId", lineup.ROLES]
-            rows = [row["values"] for row in bridge.get("/get", [*source, *contexts, ("props", ",".join(props))])["items"]] if source \
-                else [raw for _, raw in squad_rows(bridge, props, contexts)[0]]
-            for raw in rows:
-                for shown in raw.get(lineup.ROLES) or []:
-                    role = values.role(bridge, shown.get("TacticsRoleID"), with_ball)
-                    if role is None:
-                        continue
-                    key = phase, position, role
-                    marked = marks[phase].get(role, {"key": [], "useful": []})
-                    roles.setdefault(key, {
-                        "phase": phase, "position": position, "role": role, "name": shown.get("TacticsRoleName") or role,
-                        "short": shown.get("ShortName") or role, "key": marked["key"], "useful": marked["useful"]})
-                    if (found := lineup.stars_of(shown.get("CurrentAbilityStars"))) is not None:
-                        stars.setdefault(key, {})[raw.get("UniqueId")] = found
-                    else:
-                        stars.setdefault(key, {})
+    for (phase, position), rows in tables.items():
+        for raw in rows:
+            for shown in raw.get(lineup.ROLES) or []:
+                role = values.role(bridge, shown.get("TacticsRoleID"), PHASES[phase])
+                if role is None:
+                    continue
+                key = phase, position, role
+                marked = marks[phase].get(role, {"key": [], "useful": []})
+                roles.setdefault(key, {
+                    "phase": phase, "position": position, "role": role, "name": shown.get("TacticsRoleName") or role,
+                    "short": shown.get("ShortName") or role, "key": marked["key"], "useful": marked["useful"]})
+                rated = stars.setdefault(key, {})
+                if (found := lineup.stars_of(shown.get("CurrentAbilityStars"))) is not None:
+                    rated[raw.get("UniqueId")] = found
     return roles, stars
 
 

@@ -5,7 +5,7 @@ from typing import Any
 from . import training, values
 from .bridge import Bridge
 from .game import open_properties, squad_player, squad_rows
-from .lineup import stars_of
+from .lineup import stars_of, with_stars
 
 _CONDITION = {
     "id": "UniqueId",
@@ -144,11 +144,12 @@ def player_development(bridge: Bridge, player_id: int) -> dict[str, Any]:
 
 def _overview(bridge: Bridge, player_id: int, ids: dict[str | None, int | None]) -> dict[str, Any]:
     """What else the profile shows at a glance. Only for the first team: the game was checked with that list."""
-    rows = bridge.get("/get", [("root", "Human"), ("list", "Team.Players"), ("contexts", True), *ATTRIBUTE_CONTEXTS, ("props", ",".join([
+    first = [("root", "Human"), ("list", "Team.Players"), ("contexts", True)]
+    rows = bridge.get("/get", [*first, *ATTRIBUTE_CONTEXTS, ("props", ",".join([
         "UniqueId", *(f"Footedness.{side}Footedness{suffix}" for side in ("Left", "Right") for suffix in ("", "String")),
         "CanViewPlayerTraits", "PlayerTraits", "CoachCurrentAbilityStarRange", "CoachPotentialAbilityStarRange", "GoalkeepingRating",
         "CanViewPositionalAbilities", "PositionalAbilities", *_FOCUS.values()]))])["items"]
-    raw = next((row["values"] for row in rows if row["values"].get("UniqueId") == player_id), {})
+    raw = next(iter(with_stars(bridge, first, [row["values"] for row in rows if row["values"].get("UniqueId") == player_id])), {})
 
     def trained(focus: dict[str, Any]) -> list[int]:
         # The game names the attributes and gives their values, but not their numbers.
