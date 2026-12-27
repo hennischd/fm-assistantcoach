@@ -7,7 +7,8 @@ using UnityEngine.UIElements;
 
 namespace CoTrainer.TestStart;
 
-// Waits for the start screen, asks the game to load the last save and confirms the game's question.
+// Waits for the start screen, asks the game to load the last save and confirms the game's question. Afterwards it waits for the
+// script's wish to quit: ended by a signal instead, the game crashes while cleaning up.
 // Injected into IL2CPP, so it stays public with the IntPtr constructor.
 public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
 {
@@ -18,6 +19,7 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
     private const float QuestionTimeout = 20f;
 
     internal static Report? Report;
+    internal static string QuitRequest = "";
 
     private Step _step = Step.Screen;
     private float _nextLook;
@@ -25,7 +27,7 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
     private string _lastButtons = "";
     private int _steady;
 
-    private enum Step { Screen, Question, Done }
+    private enum Step { Screen, Question, Quit, Done }
 
     public void Update()
     {
@@ -55,9 +57,13 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
 
     private void Look(float now)
     {
-        var buttons = VisibleButtons();
+        var buttons = _step == Step.Quit ? [] : VisibleButtons();
 
-        if (now > _deadline)
+        if (_step == Step.Quit)
+        {
+            QuitIfAsked();
+        }
+        else if (now > _deadline)
         {
             // The buttons tell what the screen showed instead.
             Finish("failed", $"Timed out waiting for the {(_step == Step.Screen ? "start screen" : "question")}. Buttons: {Describe(buttons)}");
@@ -71,7 +77,8 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
             // The question names the save.
             Report!.Say("confirming", TextAround(confirm));
             confirm.SimulateButtonClick(true);
-            Finish("loading", "The game is loading its last save.");
+            Report.Say("loading", "The game is loading its last save.");
+            _step = Step.Quit;
         }
     }
 
@@ -98,6 +105,19 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
         handler.ShowConfirmLoadLastSaveDialog();
         _step = Step.Question;
         _deadline = now + QuestionTimeout;
+    }
+
+    // The game's own way to quit without asking or saving.
+    private void QuitIfAsked()
+    {
+        if (!File.Exists(QuitRequest))
+        {
+            return;
+        }
+
+        File.Delete(QuitRequest);
+        Finish("quitting", "The game quits without saving.");
+        GlobalGameModule.ForceQuitGame(0);
     }
 
     private void Finish(string state, string detail)
