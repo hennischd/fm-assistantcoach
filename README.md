@@ -394,6 +394,17 @@ cd server && uv run pytest                                   # Server gegen eine
 Die Platzhalter in `plugin/GameStubs` beweisen nur, dass der Code in sich stimmt. Ob das Spiel die Funktionen wirklich so
 anbietet, zeigt erst ein Bau gegen die echten Dateien, die BepInEx beim ersten Spielstart erzeugt. Diese stammen aus dem Spiel und gehören nicht ins Repo.
 
+### FM27 für Tests selbst starten (Mac)
+
+```
+python3 scripts/mac/teststart.py install             # einmal bei beendetem Spiel, nach jedem Spielupdate wieder
+python3 scripts/mac/teststart.py run -- <Testbefehl>  # starten, letzten Spielstand laden, testen, prüfen, beenden
+```
+
+Ein eigenes kleines Plugin (`plugin/CoTrainer.TestStart`) ruft dafür die Funktion des Spiels auf, die den letzten Spielstand lädt. Es
+wird nicht mitinstalliert und tut bei normalen Starts nichts. Das Skript speichert nie. Es rührt ein Spiel, das jemand anders gestartet
+hat, nicht an und beendet sein eigenes nur, wenn sich Karriere, Datum und Spielstände seit dem Laden nicht geändert haben.
+
 ### Versionen
 
 Die Version hat drei Zahlen, zum Beispiel 1.2.3: Neue Funktionen erhöhen die mittlere, reine Fehlerbehebungen die letzte. Die
