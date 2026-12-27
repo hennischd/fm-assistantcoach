@@ -40,7 +40,10 @@ def inside() -> None:
         import webview
         until("window", lambda: webview.windows and webview.windows[0].events.loaded.is_set())
         window = webview.windows[0]
-        run = window.evaluate_js
+
+        def run(code):  # not window.evaluate_js: that uses eval(), which the page forbids
+            return window.gui.evaluate_js(f"pywebview.stringify({code})", window.uid, True)
+
         until("texts", lambda: run("document.getElementById('chat').textContent") not in ("", None))
         # A question that needs no game to be answered.
         assert run("document.querySelector('#settings [name=open_in]:checked').value") == "window"
@@ -59,9 +62,15 @@ def inside() -> None:
         # Another start of the co-trainer finds this one and shows its window.
         subprocess.run([sys.executable, "-m", "cotrainer.web"], check=True, timeout=60)
         assert ADDRESS not in opened, "The second start opened a browser."
+        if sys.platform == "darwin":
+            from AppKit import NSApp, NSSavePanel
+            from PyObjCTools import AppHelper
+            run("(() => { const a = el('a', { href: URL.createObjectURL(new Blob(['x'])), download: 'x.png' }); document.body.append(a); a.click(); })()")
+            until("save panel", lambda: isinstance(NSApp.modalWindow(), NSSavePanel))
+            AppHelper.callAfter(NSApp.modalWindow().cancel_, None)
+            until("save panel to go", lambda: NSApp.modalWindow() is None)
         print("Closing.", flush=True)
         if sys.platform == "darwin":
-            from PyObjCTools import AppHelper
             AppHelper.callAfter(window.native.performClose_, None)
         else:
             window.destroy()

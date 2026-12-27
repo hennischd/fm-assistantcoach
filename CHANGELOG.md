@@ -3,6 +3,17 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.24.0 (27.12.2026)
+
+Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
+
+- Der Co-Trainer läuft jetzt in einem eigenen Fenster statt im Browser, auf dem Mac und unter Windows. Schließt du das Fenster, ist er
+  ganz beendet, FM27 läuft weiter.
+- Lieber wie bisher im Browser? Das stellst du hinter dem Zahnrad unter „Co-Trainer öffnen in“ um, es gilt ab dem nächsten Start.
+  Gespeichert wird es in der Datei `settings.json` im Ordner `.fm-cotrainer`.
+- Aussehen, Sprache und KI wählst du im Fenster einmal neu, denn der Browser merkt sich seine Auswahl für sich.
+- Mac: Doppelklicke nach dem Update einmal auf `Co-Trainer.command`, damit die App „FM CoTrainer“ mit dem Fenster zusammenarbeitet.
+
 ## 1.22.0 (27.12.2026)
 
 Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.

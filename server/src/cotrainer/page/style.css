@@ -90,7 +90,7 @@ header button.strong { min-height: 36px; white-space: nowrap; }
 .gear { display: grid; flex: none; place-items: center; width: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 50%; color: inherit; }
 .gear svg { width: 21px; fill: currentColor; }
 /* An open popover is laid out against the page, so it lines up with the head's right edge by hand. */
-#settings { position: fixed; inset: 50px max(20px, 50% - 800px) auto auto; min-width: 190px; margin: 0; padding: 12px 8px 8px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 40px #0006; }
+#settings { position: fixed; inset: 50px max(20px, 50% - 800px) auto auto; min-width: 190px; max-height: calc(100vh - 62px); overflow-y: auto; margin: 0; padding: 12px 8px 8px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 40px #0006; }
 #settings fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 #settings fieldset + fieldset { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--edge); }
 #settings legend { float: left; width: 100%; padding: 0 10px 6px; color: var(--soft); }

@@ -42,6 +42,7 @@ Danke an alle, auf deren Arbeit und Ideen der Co-Trainer aufbaut:
 | [FMCP 27](https://github.com/jamespheffernan/fmcp27) von jamespheffernan | Vorbild dafür, welche Tools es gibt, kein Code ([Vergleich](docs/tools.md)) |
 | [fm-mentor-optimizer](https://github.com/ziwtir/fm-mentor-optimizer) von ziwtir | die Idee, Mentoring-Gruppen vorzuschlagen, kein Code |
 | [FootballGPT](https://footballgpt.co/fm) | Ideen für Belastungs-Check, Suchprofile und Patch-Check, keine Texte oder Daten |
+| [pywebview](https://pywebview.flowrl.com) von Roman Sirokov | zeigt den Co-Trainer in einem eigenen Fenster, wird beim ersten Start mitgeladen (BSD-Lizenz) |
 | [Handbuch der Zweierkette](https://fm.zweierkette.de/handbuch/persoenlichkeit) | Grundlage dafür, welche Persönlichkeiten sich als Mentoren eignen |
 
 Lizenzen und Einzelheiten zu übernommenem Code stehen in der [NOTICE.md](NOTICE.md).
@@ -52,7 +53,7 @@ Lizenzen und Einzelheiten zu übernommenem Code stehen in der [NOTICE.md](NOTICE
   Für die weltweite Spielersuche stellt es den Filter der Spielersuche im Spiel ein. Dein eigener Filter dort geht dabei verloren,
   die Seite warnt davor.
 - `server/`: MCP-Server für Claude und Codex. Er kennt weder Betriebssystem noch Spielinterna außer den Namen der Eigenschaften.
-  Dazu gehört die lokale Seite (`web.py`, `page/`), die dieselben Daten ohne KI im Browser zeigt und daraus Aufstellungsvorschläge und dünn besetzte Positionen berechnet (`planning.py`).
+  Dazu gehört die lokale Seite (`web.py`, `page/`), die dieselben Daten ohne KI im eigenen Fenster (`window.py`) oder im Browser zeigt und daraus Aufstellungsvorschläge und dünn besetzte Positionen berechnet (`planning.py`).
   Die Texte der Seite stehen je Sprache in einer JSON-Datei in `page/lang/`. Für eine weitere Sprache `en.json` kopieren,
   übersetzen und in `page/index.html` bei `name="language"` eine Auswahl ergänzen. Die Texte zu Spielupdates stehen in `patches.json`.
 - `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
@@ -249,11 +250,11 @@ Am Ende steht dort `Installed … Restart the game to load it.`
 ### Co-Trainer starten
 
 **Mac, beim ersten Mal:** Öffne den Ordner `fm-assistantcoach` in deinem Benutzerordner und doppelklicke auf `Co-Trainer.command`. Das
-öffnet die Seite, lädt dafür noch einige Pakete und legt die App „FM CoTrainer“ im Ordner „Programme“ deines Benutzerordners an. Der
+öffnet den Co-Trainer, lädt dafür noch einige Pakete und legt die App „FM CoTrainer“ im Ordner „Programme“ deines Benutzerordners an. Der
 Finder zeigt sie dir, am besten ziehst du sie gleich ins Dock.
 
 **Mac, danach:** Klicke auf „FM CoTrainer“ und lade im Spiel deine Karriere. Die App startet FM27 über Steam, wenn es noch nicht läuft, und
-öffnet die Seite. Ein weiterer Klick im Dock holt die Seite zurück. Beendest du die App, endet auch die Seite, das Spiel läuft weiter.
+öffnet den Co-Trainer in einem eigenen Fenster. Schließt du das Fenster, ist er ganz beendet, das Spiel läuft weiter.
 Liegt der Co-Trainer auf einer externen Festplatte, fragt macOS beim ersten Start, ob die App darauf zugreifen darf.
 
 **Mac, Spiel oder Co-Trainer an einem anderen Ort:**
@@ -268,9 +269,21 @@ Liegt der Co-Trainer auf einer externen Festplatte, fragt macOS beim ersten Star
 `--game` an, siehe [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt).
 
 **Windows:** Starte FM27, lade deine Karriere und doppelklicke auf dem Desktop auf „FM CoTrainer“. Von Hand eingerichtet, doppelklickst du
-stattdessen im Ordner `fm-assistantcoach` auf `Co-Trainer.bat`. Lass das Fenster dahinter offen, solange du die Seite nutzt.
+stattdessen im Ordner `fm-assistantcoach` auf `Co-Trainer.bat`. Lass das schwarze Fenster dahinter offen, solange du den Co-Trainer nutzt.
+Schließt du den Co-Trainer, geht es von selbst mit zu, das Spiel läuft weiter.
 
-Die Seite steht unter <http://localhost:5128> und ist nur auf deinem Rechner erreichbar.
+**Eigenes Fenster oder Browser:** Das wählst du hinter dem Zahnrad unter „Co-Trainer öffnen in“, es gilt ab dem nächsten Start.
+Gespeichert wird die Auswahl in der Datei `settings.json` im Ordner `.fm-cotrainer` in deinem Benutzerordner. Du kannst sie auch
+von Hand anlegen oder ändern, möglich sind `window` und `browser`:
+
+```json
+{"open_in": "browser"}
+```
+
+Im Browser beendest du den Co-Trainer auf dem Mac über die App „FM CoTrainer“ im Dock, unter Windows über das schwarze Fenster. Nur den
+Browser zu schließen beendet ihn nicht.
+
+Die Seite steht in beiden Fällen auch unter <http://localhost:5128> und ist nur auf deinem Rechner erreichbar.
 
 ### Fragen an die KI auf der Seite
 
@@ -287,7 +300,7 @@ Dieser Teil ist freiwillig, alles andere auf der Seite geht ohne KI. Eine der be
    - Codex auf dem Mac, im Terminal: `curl -fsSL https://chatgpt.com/codex/install.sh | sh`
    - Codex unter Windows: nach der [Anleitung von OpenAI](https://learn.chatgpt.com/docs/codex/cli), Reiter „Windows“. Den Chat mit
      Codex haben wir bisher nur auf dem Mac geprüft.
-2. Beende den Co-Trainer (auf dem Mac die App „FM CoTrainer“, sonst sein Fenster) und starte ihn neu.
+2. Beende den Co-Trainer und starte ihn neu.
 3. Wähle auf der Seite hinter dem Zahnrad unter „KI für den Chat“ deine KI. Bei der ersten Frage meldest du dich an, die Seite
    selbst sieht die Anmeldung nicht.
 
@@ -306,6 +319,9 @@ Spieldaten, die sie dafür liest, gehen an Anthropic oder OpenAI.
 | `Es fehlt noch das Programm uv` | Mac: uv installieren. Windows: auf `Installieren.bat` doppelklicken. |
 | Windows: `Installieren.bat` bricht ab | Noch einmal öffnen, Fertiges wird übersprungen. Hilft das nicht, melde es als [Issue](https://github.com/hennischd/fm-assistantcoach/issues) mit einem Bild des Fensters. |
 | Die Seite öffnet sich, zeigt aber keine Daten | Läuft das Spiel mit geladener Karriere? <http://localhost:5127/squad> muss den Kader als Text zeigen. Wenn nicht, steht der Grund oft am Ende von `LogOutput.log` im Ordner `BepInEx`. |
+| Windows: Der Co-Trainer öffnet sich trotz „Eigenes Fenster“ im Browser | Der Grund steht im schwarzen Fenster. Meist fehlt die [WebView2-Laufzeit](https://developer.microsoft.com/microsoft-edge/webview2/) von Microsoft, die Windows 11 und die meisten Windows 10 schon mitbringen. |
+| Das eigene Fenster macht Ärger | In `settings.json` auf `browser` stellen, siehe [Co-Trainer starten](#co-trainer-starten). |
+| Mac: Beim Schließen des Fensters erscheint noch eine Meldung | Die App stammt von einer älteren Fassung. Einmal auf `Co-Trainer.command` doppelklicken. |
 | Mac: „FM CoTrainer“ meldet einen Fehler oder öffnet keine Seite | Der Grund steht in `~/Library/Logs/FM CoTrainer.log`. Ein Doppelklick auf `Co-Trainer.command` startet die Seite auch ohne die App. |
 | Mac: Steam meldet `OS Error 0` | Rosetta installieren, dann Steam neu starten: `softwareupdate --install-rosetta --agree-to-license` |
 | Mac: eine Datei „kann nicht geöffnet werden“ | Systemeinstellungen > Datenschutz & Sicherheit, dort „Dennoch öffnen“ wählen. |
@@ -346,6 +362,9 @@ codex mcp add fm-cotrainer -- uv run --directory "<Ordner dieses Repos>/server" 
 uv darf auch neben diesem Repo unter `tools/uv/` liegen, dann bleiben seine Dateien dort.
 
 ### Was gespeichert wird
+
+Deine Auswahl „eigenes Fenster oder Browser“ steht in `settings.json` im Ordner `.fm-cotrainer`. Unter Windows legt dort auch das eigene
+Fenster seine Daten ab, im Unterordner `window`.
 
 Für den Verlauf der Attribute merkt sich der Co-Trainer die Werte deines Kaders je Spieldatum im Ordner `.fm-cotrainer` in
 deinem Benutzerordner (anderer Ort: Umgebungsvariable `COTRAINER_DATA`). Dort liegt auch dein Gespräch mit jeder KI, bis
