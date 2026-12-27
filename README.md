@@ -13,7 +13,7 @@ Projekte, auf denen der Co-Trainer aufbaut, stehen unter [Vorbilder und Quellen]
 | Plugin | geprüft im Spiel mit FM 27.2.1 | im Spiel ungetestet, kein Testgerät vorhanden |
 | Server | automatische Tests | automatische Tests |
 
-**[Zur Installation für Mac und Windows](#installation)**
+**[Was der Co-Trainer kann](#was-der-co-trainer-kann)** · **[Zur Installation für Mac und Windows](#installation)**
 
 ## So sieht es aus
 
@@ -30,6 +30,103 @@ Das Aussehen lässt sich umschalten, hier „FM hell“:
 ![Startseite im hellen Aussehen](docs/screenshots/fm-hell.webp)
 
 Die Bilder zeigen die lokale Seite mit gespeicherten Daten aus einer FM27-Karriere. Der Name des Cheftrainers ist ersetzt.
+
+## Was der Co-Trainer kann
+
+Die Seite ist aufgebaut wie die Menüs im Spiel. Jeder Punkt unten ist ein eigener Menüpunkt, und alles hier geht ohne KI.
+
+Vorschläge und Einschätzungen sind Faustregeln des Co-Trainers, keine Wertung des Spiels. Umsetzen musst du sie selbst: Er ändert
+nichts an deiner Karriere. Nur die weltweite Spielersuche [verstellt einen Filter](#gut-zu-wissen).
+
+### Portal
+
+- **Übersicht:** „Heute wichtig“ nennt bis zu fünf Themen, das dringendste zuerst, zum Beispiel Ausfälle in der Startelf, Angebote,
+  müde Spieler, schlechte Moral oder auslaufende Verträge. Darunter stehen deine Startelf und wen du besser aufstellen könntest.
+- **Termine:** die nächsten Spiele, die Regeln dafür und wer mit einer Berufung ins Nationalteam rechnet.
+- **Posteingang:** ungelesene Nachrichten und der Text der Nachrichten, die du im Spiel schon geöffnet hast.
+
+### Mannschaft
+
+- **Übersicht:** dein Kader mit Kondition, Spielpraxis, Moral und Note. Ein Klick auf einen Namen öffnet die Seite des Spielers mit
+  Attributen und ihrem Verlauf, passendem Trainingsschwerpunkt, Vertrag, Form und Karriere.
+- **Rollen:** ein Index von 0 bis 100, wie gut jeder Spieler zu jeder Rolle passt, auf Wunsch mit zweiter Mannschaft und U19. Zwei Spieler
+  kannst du direkt vergleichen.
+- **Talente:** wer bis 23 Jahre sich gut entwickelt, wer stagniert und wer Spielzeit oder eine Leihe braucht.
+- **Verträge und Leihen:** Laufzeit, Gehalt, Marktwert, Klauseln, Interessenten und wie es Verliehenen geht.
+
+### Taktiken
+
+- **Übersicht:** Formation und Rollen mit und ohne Ball, Anweisungen für einzelne Spieler und Elfmeterschützen.
+- **Beste Elf:** die stärkste Elf für deine Taktik samt Bank. Die Rolle kannst du je Platz ändern.
+- **Spielstile:** welche Stile zu deiner Startelf passen, wo deine Taktik schwächelt und was hilft.
+- **Spiele:** alle Ergebnisse der Saison, dazu Schlüsselerkenntnisse zu den letzten.
+- **Nächster Gegner:** Stärken und Schwächen aus dem Scoutbericht, eine passende Aufstellung mit Begründung und ein Wechselplan für die
+  60. und 75. Minute.
+- **Rotation:** wer in den nächsten drei bis vier Spielen spielt, pausiert oder früh ausgewechselt werden sollte.
+- **Patches:** welche Änderungen aus FM-Updates deine Taktik betreffen.
+
+### Live
+
+- **Laufendes Spiel:** Spielstand, Werte beider Teams, Kondition und Noten, auf Wunsch automatisch aktualisiert. Dazu kommen Vorschläge für
+  Wechsel und Anweisungen und was dein Trainerteam rät.
+- **Nach dem Abpfiff:** was funktioniert hat, was nicht und ob das Ergebnis verdient war. War „Laufendes Spiel“ dabei offen und auf
+  automatisch gestellt, prüft die Seite auch, wie es nach jedem Rat weiterging.
+
+### Kaderplanung
+
+- **Übersicht:** dünn besetzte Positionen heute, in einem und in zwei Jahren, und wer aus dem Verein nachrücken kann.
+- **Scouting:** Ergebnisse und Aufträge deiner Scouts und welche Spieler dir helfen würden.
+- **Rollenvergleich:** gescoutete Spieler und Spieler deiner Liga gegen deinen Besten in derselben Rolle, auf Wunsch nur im Transferbudget.
+- **Spielersuche:** bessere Spieler für einen Platz in deiner Elf, auf Wunsch weltweit. Dazu die Werte, nach denen du selbst im Spiel suchen
+  kannst.
+- **Verkauf:** wer Geld bringen könnte, ohne dass deine beste Elf schwächer wird, und wen du behalten solltest.
+- **Anstellung von Mitarbeitern:** Trainer nach Bereich und Zielsternen suchen und sehen, was ein neuer Trainer brächte.
+
+### Training
+
+- **Übersicht:** wer eine Pause oder Spielpraxis braucht und ob dein Trainingsplan genug Erholung lässt.
+- **Trainingsplan:** ein Vorschlag für die nächsten vier Wochen, passend zu Spielen, Taktik und Startelf.
+- **Individuell:** Trainingsnote, Belastung und Schwerpunkt jedes Spielers.
+- **Mentoring:** welche jungen Spieler von wem lernen können.
+- **Trainer:** die beste Verteilung deiner Trainer auf die neun Bereiche.
+
+### Verein
+
+- **Übersicht:** was Vorstand und Fans denken, Saisonziele, Zusagen und Anlagen.
+- **Finanzen:** Kontostand, Budgets, Prognose, Schulden und offene Klauseln aus früheren Transfers.
+- **Tabelle:** ein Klick auf einen Verein zeigt seinen Kader.
+- **Liga-Statistiken:** 14 Ranglisten und wo deine Spieler stehen.
+- **Saisonrückblick:** deine Saison als Bild zum Speichern und Teilen.
+- **Mitarbeiter:** wie gut deine Leute in den wichtigsten Attributen ihres Jobs sind.
+
+### Chat mit Claude oder Codex
+
+Im Chat stellst du Fragen in eigenen Worten, zum Beispiel „Wen soll ich im nächsten Spiel im Sturm bringen?“. Die KI liest dafür in deiner
+laufenden Karriere nach und sucht nicht im Web. Sie nennt Teamanweisungen so, wie sie im Taktikmenü stehen. Einiges gibt es nur hier:
+
+- **Transfer- und Leihangebote** mit Gebühr, Gehaltsanteil, Laufzeit, Klauseln und Kaufoption. Im Spiel geprüft haben wir das bisher nur an
+  Leihangeboten.
+- **Plan gegen den nächsten Gegner**, verglichen mit den Ratschlägen deines Co-Trainers im Spiel, auch zu Gegneranweisungen.
+- **Zweite Mannschaft und U19** mit Verträgen, Marktwerten, Einsatzminuten und Fitness.
+- **Taktik im Vergleich:** Werte vor und nach einer Umstellung, wie deine Tore und Gegentore entstehen und wie gut die Mannschaft die
+  Taktik beherrscht.
+- **Zufriedenheit** einzelner Spieler: was sie stört und wie sie ihre Spielzeit sehen.
+- **Liga und Pokal:** Spiele und Spieler der Konkurrenz, Werte aller Vereine und die laufende Pokalrunde.
+
+Der Chat ist freiwillig und braucht ein Abo, siehe [Fragen an die KI auf der Seite](#fragen-an-die-ki-auf-der-seite). Du kannst auch
+[außerhalb der Seite fragen](#außerhalb-der-seite-fragen).
+
+### Bedienung
+
+- Läuft im eigenen Fenster oder im Browser. Auf dem Mac startet die App „FM CoTrainer“ das Spiel gleich mit.
+- Deutsch und Englisch, dazu dreimal anderes Aussehen: Flutlicht, FM hell und FM dunkel.
+- Spieler findest du von jeder Seite aus über die Suche oben.
+
+### Gut zu wissen
+
+- Die **weltweite Spielersuche** ersetzt den Filter, den du in der Spielersuche von FM eingestellt hast. Die Seite warnt dich vorher.
+- Attribute, die deine Scouts nicht kennen, kennt auch der Co-Trainer nicht. Versteckte Fähigkeitswerte von Spielern zeigt er nicht.
+- Der Verlauf der Attribute beginnt mit dem ersten Tag, an dem du den Co-Trainer nutzt. Davor nennt das Spiel nichts.
 
 ## Vorbilder und Quellen
 
@@ -58,16 +155,22 @@ Lizenzen und Einzelheiten zu übernommenem Code stehen in der [NOTICE.md](NOTICE
   übersetzen und in `page/index.html` bei `name="language"` eine Auswahl ergänzen. Die Texte zu Spielupdates stehen in `patches.json`.
 - `docs/tools.md`: welche Tools von FMCP 27 auf diesem Weg nachgebaut werden, mit Reihenfolge.
 
-Tools bisher: `fm_status`, `fm_get_managed_squad`, `fm_get_managed_tactics`, `fm_get_matches`, `fm_get_match`, `fm_analyse_match`,
-`fm_compare_matches`, `fm_get_squad_planning`, `fm_get_penalty_takers`, `fm_get_squad_contracts`, `fm_get_players_out_on_loan`,
-`fm_get_player_record`, `fm_get_club_finances`, `fm_get_transfer_clauses`, `fm_get_transfer_offers`, `fm_get_board_view`, `fm_get_club_facilities`,
-`fm_get_league_table`, `fm_get_rival_squad`, `fm_get_upcoming`, `fm_get_unread_messages`,
-`fm_get_scouting_results`, `fm_recommend_players`, `fm_get_recruitment_focuses`, `fm_get_opponent_report`, `fm_get_staff_tactical_advice`, `fm_suggest_lineup_for_next_match`, `fm_get_player_instructions`, `fm_get_goal_analysis`,
-`fm_get_tactic_effectiveness`, `fm_get_team_sheet`, `fm_get_season_statistics`, `fm_get_rival_player`, `fm_get_rival_matches`,
-`fm_get_league_performance`, `fm_get_cups`, `fm_get_competitions`, `fm_get_other_team`, `fm_get_inbox`, `fm_suggest_mentoring_groups`, `fm_rate_squad_roles`, `fm_compare_scouted_roles`,
-`fm_get_managed_training`, `fm_suggest_training_plan`, `fm_suggest_styles`, `fm_get_squad_condition`, `fm_get_player_development`, `fm_get_player_happiness`, `fm_get_player_changes`,
-`fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_estimate_new_coach`, `fm_suggest_coach_assignments`, `fm_find_coaches`,
-`fm_check_today`, `fm_check_workload`, `fm_check_patches`, `fm_get_search_profiles`.
+<details>
+<summary><b>Alle 66 Tools für Claude und Codex</b></summary>
+
+| Bereich | Tools |
+|---|---|
+| Überblick | `fm_status`, `fm_check_today`, `fm_get_inbox`, `fm_get_unread_messages`, `fm_get_upcoming` |
+| Kader und Spieler | `fm_get_managed_squad`, `fm_get_squad_condition`, `fm_get_season_statistics`, `fm_rate_squad_roles`, `fm_check_talents`, `fm_get_player_development`, `fm_get_player_changes`, `fm_get_player_happiness`, `fm_get_player_record`, `fm_get_squad_contracts`, `fm_get_players_out_on_loan`, `fm_get_other_team` |
+| Taktik und nächster Gegner | `fm_get_managed_tactics`, `fm_get_player_instructions`, `fm_get_team_sheet`, `fm_get_penalty_takers`, `fm_get_tactic_effectiveness`, `fm_suggest_styles`, `fm_check_patches`, `fm_get_opponent_report`, `fm_get_staff_tactical_advice`, `fm_suggest_lineup_for_next_match`, `fm_plan_rotation` |
+| Spiele | `fm_get_current_match`, `fm_get_matches`, `fm_get_match`, `fm_analyse_match`, `fm_compare_matches`, `fm_get_goal_analysis` |
+| Kaderplanung und Transfers | `fm_get_squad_planning`, `fm_get_squad_outlook`, `fm_get_search_profiles`, `fm_get_scouting_results`, `fm_get_recruitment_focuses`, `fm_recommend_players`, `fm_compare_scouted_roles`, `fm_find_sale_candidates`, `fm_get_transfer_offers`, `fm_get_transfer_clauses` |
+| Training | `fm_get_managed_training`, `fm_check_workload`, `fm_suggest_training_plan`, `fm_suggest_mentoring_groups` |
+| Mitarbeiter | `fm_get_club_staff`, `fm_get_staff_key_attributes`, `fm_get_training_stars`, `fm_suggest_coach_assignments`, `fm_find_coaches`, `fm_estimate_new_coach` |
+| Verein | `fm_get_club_finances`, `fm_get_board_view`, `fm_get_club_facilities`, `fm_review_season` |
+| Liga und Pokal | `fm_get_league_table`, `fm_get_league_leaders`, `fm_get_league_performance`, `fm_get_rival_squad`, `fm_get_rival_player`, `fm_get_rival_matches`, `fm_get_cups`, `fm_get_competitions` |
+
+</details>
 
 ## Installation
 
