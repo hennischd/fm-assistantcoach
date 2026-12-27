@@ -149,7 +149,7 @@ def _overview(bridge: Bridge, player_id: int, ids: dict[str | None, int | None])
         "UniqueId", *(f"Footedness.{side}Footedness{suffix}" for side in ("Left", "Right") for suffix in ("", "String")),
         "CanViewPlayerTraits", "PlayerTraits", "CoachCurrentAbilityStarRange", "CoachPotentialAbilityStarRange", "GoalkeepingRating",
         "CanViewPositionalAbilities", "PositionalAbilities", *_FOCUS.values()]))])["items"]
-    raw = next(iter(with_stars(bridge, first, [row["values"] for row in rows if row["values"].get("UniqueId") == player_id])), {})
+    raw = next(iter(with_stars(bridge, [*first, *ATTRIBUTE_CONTEXTS], [row["values"] for row in rows if row["values"].get("UniqueId") == player_id])), {})
 
     def trained(focus: dict[str, Any]) -> list[int]:
         # The game names the attributes and gives their values, but not their numbers.

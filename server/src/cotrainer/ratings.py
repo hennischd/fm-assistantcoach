@@ -68,6 +68,7 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
     places = _positions([one["positions"] for one in everyone]) | {
         name.split(" ")[0] for slot in tactic["lineup"] for phase in PHASES if (name := slot[f"position_{phase}"])}
     roles, stars = _role_stars(bridge, places, marks, [])
+    lineup.with_stars(bridge, _FIRST, list(profiles.values()))  # as in _rate_team
 
     per_90 = _newer(lambda: _per_90(bridge, _FIRST), {}, unread, "per_90")
     earlier = _newer(lambda: _last_season(bridge, list(seasons)), {}, unread, "last_season")
@@ -203,7 +204,7 @@ def _team_rows(bridge: Bridge, source: list[tuple[str, Any]], player_id: int | N
     rows = [row["values"] for row in bridge.get("/get", [*source, *condition.ATTRIBUTE_CONTEXTS, ("props", ",".join([
         "UniqueId", "Name", "Age", "PositionCombinedString", "AverageRating", _NOW, _LATER, _RATING, condition.IS_KEEPER,
         *condition.ATTRIBUTE_PATHS]))])["items"]]
-    return lineup.with_stars(bridge, source, [raw for raw in rows if player_id in (None, raw.get("UniqueId"))])
+    return lineup.with_stars(bridge, [*source, *condition.ATTRIBUTE_CONTEXTS], [raw for raw in rows if player_id in (None, raw.get("UniqueId"))])
 
 
 def _rate_team(
@@ -211,6 +212,8 @@ def _rate_team(
 ) -> tuple[list[dict[str, Any]], dict[Any, dict[str, Any]]]:
     """Players of one of the club's other teams, and the roles they were rated for."""
     roles, stars = _role_stars(bridge, _positions([raw.get("PositionCombinedString") for raw in rows]), marks, source, {raw.get("UniqueId") for raw in rows})
+    # For those out on loan the game takes longer than one pause. By now it had the time the roles took.
+    lineup.with_stars(bridge, [*source, *condition.ATTRIBUTE_CONTEXTS], rows)
     players = []
     for raw in rows:
         shown = _attributes(raw)
