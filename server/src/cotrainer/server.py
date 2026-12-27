@@ -5,8 +5,8 @@ from typing import Any
 from mcp.server import MCPServer
 
 from . import (
-    aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, opponent, outlook, patches, planning, player,
-    profile, ratings, recap, rotation, sales, schedule, scouting, staff, staff_advice, styles, tactics, talents, today, training, workload)
+    aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, menus, offers, opponent, outlook, patches, planning,
+    player, profile, ratings, recap, rotation, sales, schedule, scouting, staff, staff_advice, styles, tactics, talents, today, training, workload)
 from .bridge import Bridge
 
 # An AI with many tools at hand may see no more than the first line before it searches them (seen with Codex 0.177.3).
@@ -205,6 +205,17 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return club.finances(bridge)
 
     @server.tool()
+    def fm_get_transfer_offers() -> dict[str, Any]:
+        """The open transfer and loan offers with fee, wage share, duration, clauses, options and purchase terms, for players of all the
+        club's teams (direction for_own_player, club is the one asking) and those the user has made (by_user, club is the one asked).
+        Texts and amounts are as the game writes them, in its display language. money holds the fee and what goes with it. The figure
+        in brackets there is unexplained, perhaps for a player who isn't playing: never explain it as a fact. counted is the game's own number: if
+        it is higher than the offers listed, say that some are missing. What the player thinks of the offer is in the text of the
+        inbox message (fm_get_inbox). For whether to accept, compare with contract, wage and value, and for a loan with the playing
+        time the player gets here."""
+        return offers.offers(bridge)
+
+    @server.tool()
     def fm_get_transfer_clauses() -> dict[str, Any]:
         """Clauses and instalments from past transfers and loans: options to buy, sell-on shares, bonuses, payments still due.
         user_is_buyer says which side the user's club is on. details, in the game's display language, tell who pays."""
@@ -285,8 +296,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """The newest messages of the inbox with date, title, sender, whether the user has read them and, of those read, the text.
         The place to look for transfer and loan offers for the user's players: which clubs asked and what the player thinks of it.
         Offers can be older than the newest 20 messages, so ask with limit 60 for them. A message without text is unread: the user has
-        to open it in the game first. Fees, wage shares and clauses are often not in the text: say so instead of guessing.
-        An old message doesn't tell whether an offer still stands; offers in fm_get_squad_contracts and fm_get_other_team counts the open ones.
+        to open it in the game first. Fees, wage shares and clauses are often not in the text, and an old
+        message doesn't tell whether an offer still stands: fm_get_transfer_offers has both.
         Agents also offer players here: they want to sell, so check their praise. with_text false gives titles only, faster."""
         return league.inbox(bridge, limit, with_text)
 

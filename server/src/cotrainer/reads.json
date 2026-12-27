@@ -247,6 +247,52 @@
       "TransferValueRange",
       "UniqueId"
     ],
+    "Human/Club.TransferActivity": [
+      "TransferOffersPlayerCountAll",
+      "TransferOffersRequireResponseCountAll"
+    ],
+    "Human/Club.TransferActivity.TransferActivityPlayerListIn": [
+      "Person.Name",
+      "Person.UniqueId"
+    ],
+    "Human/Club.TransferActivity.TransferActivityPlayerListIn[].TransferOffers": [
+      "BuyingClub.Name",
+      "LoanClausesTooltipList",
+      "LoanFutureClausesTooltipList",
+      "LoanFutureFeesTooltipList",
+      "LoanOptionsTooltipList",
+      "LoanToBuyFeesTooltipList",
+      "OfferRequiresResponse",
+      "SellingClub.Name",
+      "TransferActivityTableDurationString",
+      "TransferActivityTableFeeString1",
+      "TransferActivityTableFeeString2",
+      "TransferClausesTooltipList",
+      "TransferFeesTooltipList",
+      "TransferOfferStatusString",
+      "TransferOfferTypeString"
+    ],
+    "Human/Club.TransferActivity.TransferActivityPlayerListOut": [
+      "Person.Name",
+      "Person.UniqueId"
+    ],
+    "Human/Club.TransferActivity.TransferActivityPlayerListOut[].TransferOffers": [
+      "BuyingClub.Name",
+      "LoanClausesTooltipList",
+      "LoanFutureClausesTooltipList",
+      "LoanFutureFeesTooltipList",
+      "LoanOptionsTooltipList",
+      "LoanToBuyFeesTooltipList",
+      "OfferRequiresResponse",
+      "SellingClub.Name",
+      "TransferActivityTableDurationString",
+      "TransferActivityTableFeeString1",
+      "TransferActivityTableFeeString2",
+      "TransferClausesTooltipList",
+      "TransferFeesTooltipList",
+      "TransferOfferStatusString",
+      "TransferOfferTypeString"
+    ],
     "Human/Club.TransferClauses.TransferClausesAll": [
       "Person.Name",
       "Person.UniqueId",

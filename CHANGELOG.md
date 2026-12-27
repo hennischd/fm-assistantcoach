@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.25.0 (27.12.2026)
+
+Diese Version braucht ein neues Plugin.
+
+- Chat: Der Co-Trainer liest jetzt offene Transfer- und Leihangebote mit allen Bedingungen: Gebühr, Gehaltsanteil, Laufzeit, Einsatzzeit,
+  Kaufoption und Klauseln. Das gilt für die erste Mannschaft, die Zweite und die U19. Annehmen oder ablehnen kannst nur du im Spiel.
+- Im Spiel geprüft ist das an Leihangeboten. Angebote mit Ablöse und deine eigenen Angebote an andere Vereine liest er auf dieselbe Weise,
+  die hatten wir aber noch nicht zum Testen.
+
 ## 1.24.3 (27.12.2026)
 
 Kommst du von 1.23.0 oder neuer, brauchst du kein neues Plugin.
