@@ -50,7 +50,12 @@
     "dark": "FM dunkel",
     "language": "Sprache",
     "ai": "KI für den Chat",
-    "setup": "Was stelle ich wo ein?"
+    "setup": "Was stelle ich wo ein?",
+    "open_in": "Co-Trainer öffnen in",
+    "window": "Eigenes Fenster",
+    "browser": "Browser",
+    "next_start": "Gilt ab dem nächsten Start.",
+    "not_saved": "Ließ sich nicht speichern."
   },
   "ask": {
     "title": "Frag deinen Co-Trainer",

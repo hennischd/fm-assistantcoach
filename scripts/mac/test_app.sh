@@ -30,6 +30,13 @@ open "$app"
 wait_for 180 answers
 echo "The page answers."
 grep "bitte selbst starten" "$log"
+in_window() { [ "$(/bin/bash "$copy/scripts/mac/app.sh" place)" = window ]; }
+wait_for 60 in_window
+# The window has an icon of its own in the Dock, so the app gives up its one.
+app_hidden() { lsappinfo info -only ApplicationType com.github.hennischd.fm-cotrainer | grep -q UIElement; }
+wait_for 30 app_hidden
+lsappinfo list | grep -i -B1 -A6 "python\|cotrainer" || true
+screencapture -x "${RUNNER_TEMP:-/tmp}/app.png" || true
 # Without a language in its environment, like the app: does osascript still read umlauts from its input?
 [ "$(printf 'return length of "schließ"' | env -i /usr/bin/osascript -)" = 7 ] || { echo "Umlauts in the window are garbled."; exit 1; }
 pgrep -x osascript >/dev/null || { echo "No window says that the game is missing."; exit 1; }
@@ -38,3 +45,10 @@ wait_for 30 gone
 wait_for 30 ended
 codesign --verify --strict "$app"
 echo "Quitting the app ended the page."
+
+open "$app"
+wait_for 60 in_window
+osascript -e 'tell application "System Events" to click (first button of window 1 of (first process whose unix id is '"$(lsof -ti tcp:5128 -sTCP:LISTEN)"') whose subrole is "AXCloseButton")'
+wait_for 30 gone
+wait_for 30 ended
+echo "Closing the window ended the app."

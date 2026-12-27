@@ -157,7 +157,7 @@ async function openChat(first) {
       el("p", {}, code === "signed_out" ? el("button", { type: "button", class: "strong", onclick: signIn }, t("chat.sign_in")) : null, " ",
         el("button", { type: "button", onclick: retry }, t("chat.retry")), " ",
         code === "missing" ? el("button", { type: "button", onclick: openSetup }, t("settings.setup")) : null, " ",
-        code === "missing" && ai === "claude" ? el("button", { type: "button", onclick: () => { window.location.href = `claude://claude.ai/new?q=${encodeURIComponent(t("ask.opening", { question: text }))}`; } }, t("chat.app")) : null));
+        code === "missing" && ai === "claude" ? el("button", { type: "button", onclick: () => openApp(`claude://claude.ai/new?q=${encodeURIComponent(t("ask.opening", { question: text }))}`) }, t("chat.app")) : null));
     said.append(note);
     note.scrollIntoView({ block: "nearest" });
   };
@@ -215,6 +215,13 @@ async function openChat(first) {
   waiting(false);
   input.focus();
   if (first) ask(first);
+}
+
+// A window of its own passes only links for a new window on to the system, a browser also this one.
+let windowed = false;
+function openApp(address) {
+  if (windowed) el("a", { href: address, target: "_blank" }).click();
+  else window.location.href = address;
 }
 
 // What has to be set where, for each AI, with this computer's own paths to copy.
@@ -2241,4 +2248,22 @@ choice("ai", ["claude"], (chosen) => {
   label();
   draw();
 });
+// Where the page opens isn't kept here but in the co-trainer's own file, because it counts before there is a page.
+(async () => {
+  const options = [...document.querySelectorAll("#settings [name=open_in]")];
+  const mark = (settings) => { for (const option of options) option.checked = option.value === settings.open_in; };
+  const load = async () => {
+    const settings = await (await fetch("/api/settings")).json();
+    windowed = settings.window;
+    mark(settings);
+  };
+  for (const option of options) {
+    option.addEventListener("change", async () => {
+      const saved = await send("/api/settings", { open_in: option.value }).catch(() => ({ ok: false }));
+      document.getElementById("next-start").textContent = t(saved.ok ? "settings.next_start" : "settings.not_saved");
+      if (!saved.ok) await load();
+    });
+  }
+  await load();
+})().catch(() => {});
 choice("language", [...navigator.languages.map((language) => language.slice(0, 2)), "en"], speak);

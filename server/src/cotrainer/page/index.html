@@ -39,6 +39,12 @@
         <label><input type="radio" name="ai" value="codex">Codex (ChatGPT)</label>
         <button id="setup" type="button" data-t="settings.setup"></button>
       </fieldset>
+      <fieldset>
+        <legend data-t="settings.open_in"></legend>
+        <label><input type="radio" name="open_in" value="window"><span data-t="settings.window"></span></label>
+        <label><input type="radio" name="open_in" value="browser"><span data-t="settings.browser"></span></label>
+        <p id="next-start" class="soft" role="status" data-t="settings.next_start"></p>
+      </fieldset>
     </div>
     <span id="connection" role="status"></span>
     <button id="chat" class="strong" type="button" data-t="ask.button"></button>

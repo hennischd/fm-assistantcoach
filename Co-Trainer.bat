@@ -1,5 +1,5 @@
 @echo off
-rem Doppelklick unter Windows: oeffnet die Seite des Co-Trainers. Das Fenster offen lassen, solange du sie nutzt.
+rem Doppelklick unter Windows: oeffnet den Co-Trainer. Dieses Fenster offen lassen, solange du ihn nutzt, es schliesst sich danach von selbst.
 cd /d "%~dp0server"
 set "TOOLS=%~dp0..\tools"
 set "UV=uv"

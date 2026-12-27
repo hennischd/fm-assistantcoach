@@ -5,6 +5,7 @@
 """Draws the icon of the Mac app: a tactics board, no club.
 
 uv run scripts/mac/draw_icon.py scripts/mac/icon.icns
+uv run scripts/mac/draw_icon.py server/src/cotrainer/icon.ico
 """
 import sys
 from PIL import Image, ImageDraw

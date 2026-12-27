@@ -1,5 +1,5 @@
 #!/bin/bash
-# Doppelklick auf dem Mac: öffnet die Seite des Co-Trainers. Das Fenster offen lassen, solange du sie nutzt.
+# Doppelklick auf dem Mac: öffnet den Co-Trainer. Das Terminalfenster offen lassen, solange du ihn nutzt.
 # Legt beim ersten Mal auch die App „FM CoTrainer“ an, die danach ohne dieses Fenster startet (scripts/mac/app.sh).
 repo="$(cd "$(dirname "$0")" && pwd)" || exit 1
 /bin/bash "$repo/scripts/mac/app.sh" create

@@ -97,6 +97,7 @@ header button.strong { min-height: 36px; white-space: nowrap; }
 #settings label { clear: both; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 6px; font-weight: 600; cursor: pointer; }
 #settings label:hover { background: var(--row); }
 #settings button { margin: 6px 10px 4px; }
+#settings p { max-width: 210px; margin: 4px 10px; font-size: 14px; }
 #settings input { width: 19px; height: 19px; margin: 0; accent-color: var(--accent); }
 
 button { min-height: 34px; padding: 0 14px; border: 1px solid currentColor; border-radius: 7px; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }

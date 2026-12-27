@@ -1,6 +1,7 @@
--- The app "FM CoTrainer". app.sh puts the line that sets "repo" on top and compiles it.
+-- The app "FM CoTrainer". app.sh puts the lines that load AppKit and set "repo" on top and compiles it.
 -- ASCII only: osacompile may read anything else in the wrong encoding. Texts with umlauts come from app.sh.
 property pagePid : ""
+property placeKnown : false -- whether the page has said if it is in a window of its own
 
 on run
 	startPage("start")
@@ -9,19 +10,34 @@ end run
 -- A click on the icon in the Dock while the app is running.
 on reopen
 	if pageRuns() then
-		do shell script "open http://localhost:5128/"
+		do shell script (appScript("show"))
 	else
 		startPage("page")
 	end if
 end reopen
 
 on idle
-	if pagePid is not "" and not pageRuns() then
+	if pagePid is "" then return 3
+	if pageRuns() then
+		if placeKnown then return 3
+		try
+			set shownIn to do shell script (appScript("place"))
+			-- The window brings its own icon into the Dock, so this one goes.
+			if shownIn is "window" then showInDock(false)
+			set placeKnown to true
+		end try
+		return 1
+	else
 		set pagePid to ""
 		-- Exits at once if the page already runs in a Terminal window; then all is well.
 		try
 			do shell script "curl -fs --noproxy '*' -m 5 -o /dev/null http://localhost:5128/"
 		on error
+			try
+				do shell script (appScript("closed"))
+				quit -- the user closed the window
+				return 3
+			end try
 			try
 				set message to do shell script (appScript("problem"))
 			on error
@@ -40,7 +56,15 @@ on quit
 	continue quit
 end quit
 
+on showInDock(shown)
+	set policy to 1
+	if shown then set policy to 0
+	current application's NSApplication's sharedApplication()'s setActivationPolicy:policy
+end showInDock
+
 on startPage(how)
+	set placeKnown to false
+	showInDock(true)
 	try
 		do shell script "test -f " & quoted form of (repo & "/scripts/mac/app.sh")
 	on error

@@ -21,9 +21,16 @@ class Chat:
 
     def __init__(self) -> None:
         self._busy = threading.Lock()
+        self._process: subprocess.Popen[str] | None = None
 
     def messages(self, ai: str) -> list[dict[str, str]]:
         return self._load(ai)["messages"]
+
+    def stop(self) -> None:
+        """Ends an answer under way, because the co-trainer ends."""
+        process = self._process
+        if process and process.poll() is None:
+            process.kill()
 
     def reset(self, ai: str) -> None:
         if not self._busy.acquire(blocking=False):
@@ -68,6 +75,7 @@ class Chat:
                 process = subprocess.Popen(
                     command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=complaints, cwd=place, env=assistant.environment(),
                     text=True, encoding="utf-8", errors="replace")
+                self._process = process
                 clock = threading.Timer(_LONGEST, process.kill)
                 clock.start()
                 try:
