@@ -1,5 +1,6 @@
 using FM.UI;
 using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.Attributes;
 using SI.Bindable;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -67,12 +68,14 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
         }
         else if (QuestionButton(buttons) is { } confirm)
         {
-            Report!.Say("confirming", Describe(buttons));
+            // The question names the save.
+            Report!.Say("confirming", TextAround(confirm));
             confirm.SimulateButtonClick(true);
             Finish("loading", "The game is loading its last save.");
         }
     }
 
+    [HideFromIl2Cpp]
     private void WaitForScreen(List<SIButton> buttons, float now)
     {
         var described = Describe(buttons);
@@ -112,6 +115,40 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
     private static SIButton? QuestionButton(List<SIButton> buttons)
     {
         return buttons.Find(button => button.name == FMDialogHandler.PrimaryButton);
+    }
+
+    // The texts of the smallest part of the screen that holds the button and more than buttons say: the question itself.
+    private static string TextAround(SIButton button)
+    {
+        var texts = new List<string>();
+
+        for (var part = button.hierarchy.parent; part is not null && texts.Sum(text => text.Length) < 60; part = part.hierarchy.parent)
+        {
+            texts.Clear();
+            CollectTexts(part, texts);
+        }
+
+        return string.Join(" | ", texts);
+    }
+
+    private static void CollectTexts(VisualElement element, List<string> texts)
+    {
+        if (!element.visible || element.resolvedStyle.display == DisplayStyle.None)
+        {
+            return;
+        }
+
+        if (element.TryCast<TextElement>() is { } label && !string.IsNullOrWhiteSpace(label.text))
+        {
+            texts.Add(label.text);
+        }
+
+        var children = element.hierarchy;
+
+        for (var i = 0; i < children.childCount; i++)
+        {
+            CollectTexts(children[i], texts);
+        }
     }
 
     private static List<SIButton> VisibleButtons()
