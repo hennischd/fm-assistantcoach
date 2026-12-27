@@ -58,6 +58,32 @@ def test_names_the_loaded_save(game, tmp_path):
     assert teststart.loaded_save({"Köln.fm": [], "Köln (v02).fm": [], "Test.fm": []}) == "Köln (v02).fm"
 
 
+def test_names_the_selected_save(game, tmp_path):
+    (tmp_path / "state/report").write_text("screen\tA\nselected\tKöln (v02)\nloading\t\n", encoding="utf-8")
+    assert teststart.loaded_save({"Köln.fm": [], "Köln (v02).fm": []}) == "Köln (v02).fm"
+
+
+def test_remembers_the_save_to_load(game, tmp_path, monkeypatch):
+    monkeypatch.setattr(teststart.sys, "argv", ["teststart.py", "status", "--save", "a"])
+    assert teststart.wanted_save() == ""
+    assert teststart.main() == 0
+    assert teststart.wanted_save() == "a"
+
+
+def test_takes_options_before_the_command(game, monkeypatch):
+    ran = []
+    monkeypatch.setattr(teststart, "run", lambda command, unchecked: ran.append((command, unchecked)) or 0)
+    monkeypatch.setattr(teststart.sys, "argv", ["teststart.py", "run", "--save", "a", "--", "pytest", "--save", "--", "x"])
+    assert teststart.main() == 0
+    assert ran == [(["pytest", "--save", "--", "x"], False)] and teststart.wanted_save() == "a"
+
+
+def test_does_not_remember_an_unknown_save(game, tmp_path, monkeypatch):
+    monkeypatch.setattr(teststart.sys, "argv", ["teststart.py", "status", "--save", "b"])
+    assert teststart.main() == 2
+    assert teststart.wanted_save() == ""
+
+
 @pytest.mark.parametrize("change", [
     {"career": CAREER | {"CurrentGameDate": "2.1.2027"}},
     {"career": None},
