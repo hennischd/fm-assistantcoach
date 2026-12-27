@@ -281,9 +281,13 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         return league.competitions(bridge)
 
     @server.tool()
-    def fm_get_inbox(limit: int = 20, with_text: bool = False) -> dict[str, Any]:
-        """The newest messages of the inbox with date, title, sender and whether the user has read them. with_text adds the text
-        of those already read, such as players offered by agents: agents want to sell, so check their praise."""
+    def fm_get_inbox(limit: int = 20, with_text: bool = True) -> dict[str, Any]:
+        """The newest messages of the inbox with date, title, sender, whether the user has read them and, of those read, the text.
+        The place to look for transfer and loan offers for the user's players: which clubs asked and what the player thinks of it.
+        Offers can be older than the newest 20 messages, so ask with limit 60 for them. A message without text is unread: the user has
+        to open it in the game first. Fees, wage shares and clauses are often not in the text: say so instead of guessing.
+        An old message doesn't tell whether an offer still stands; offers in fm_get_squad_contracts and fm_get_other_team counts the open ones.
+        Agents also offer players here: they want to sell, so check their praise. with_text false gives titles only, faster."""
         return league.inbox(bridge, limit, with_text)
 
     @server.tool()

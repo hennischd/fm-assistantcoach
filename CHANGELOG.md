@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.24.3 (27.12.2026)
+
+Kommst du von 1.23.0 oder neuer, brauchst du kein neues Plugin.
+
+- Chat: Fragst du nach Transfer- oder Leihangeboten, liest der Co-Trainer jetzt von selbst die Nachrichten im Posteingang: welche Vereine
+  anfragen und was der Spieler davon hält. Die Nachricht musst du im Spiel schon geöffnet haben. Summen und Klauseln stehen meist nicht im Text.
+
 ## 1.24.2 (27.12.2026)
 
 Kommst du von 1.23.0 oder neuer, brauchst du kein neues Plugin.
