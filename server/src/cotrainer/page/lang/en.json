@@ -1081,6 +1081,7 @@
     "level": "Almost level",
     "rotate": "Good options alongside {player}, for example to rotate.",
     "no_stars_at_all": "The game shows no stars for your starting eleven right now, so there is no suggestion.",
+    "no_eleven": "No starting eleven is picked in the game yet. Once it is, the co-trainer compares it with your squad.",
     "fine": "Your starting eleven is fine. Nobody in your squad would be clearly better.",
     "stuck": "No replacement found for: {players}.",
     "unrated": "No stars in the game, so not compared: {players}.",

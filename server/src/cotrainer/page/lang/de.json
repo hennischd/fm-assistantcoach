@@ -1081,6 +1081,7 @@
     "level": "Fast gleichauf",
     "rotate": "Gute Kandidaten neben {player}, etwa zum Rotieren.",
     "no_stars_at_all": "Das Spiel zeigt für deine Startelf gerade keine Sterne, deshalb gibt es keinen Vorschlag.",
+    "no_eleven": "Im Spiel ist noch keine Startelf aufgestellt. Sobald sie steht, vergleicht der Co-Trainer sie mit deinem Kader.",
     "fine": "Deine Startelf passt. Niemand aus deinem Kader wäre klar besser.",
     "stuck": "Kein Ersatz gefunden für: {players}.",
     "unrated": "Ohne Sterne im Spiel und deshalb nicht verglichen: {players}.",

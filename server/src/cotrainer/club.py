@@ -1,11 +1,13 @@
 """The club around the team: money, transfer clauses, board and facilities."""
 
+import math
 import re
+from statistics import median
 from typing import Any
 
 from .bridge import Bridge, BridgeError
 from .game import open_properties
-from .values import date, rating, text
+from .values import amounts, date, rating, text
 
 _CLUB = [("root", "Human"), ("base", "Club"), ("contexts", True)]
 _AMOUNTS = {
@@ -20,6 +22,10 @@ _BOARD = {
     "squad": "BoardSquadConfidenceString", "tactics": "BoardTacticsString",
     "transfers": "BoardTransferConfidenceOverallSummaryText", "supporters": "SupporterConfidenceOverallString",
 }
+# How many weeks' wages the game shows, depending on the user's setting
+_WEEKS = {"week": 1, "month": 52 / 12, "year": 52}
+# How far the rate from the wages may be from the one from the rounded values, as a logarithm: a good fifth
+_ROUNDING = 0.2
 _GOALS = {"this_season": "VisionObjectiveThisYearObjective", "last_year_of_the_plan": "VisionObjectiveFinalYearObjective"}
 
 
@@ -30,12 +36,12 @@ def finances(bridge: Bridge) -> dict[str, Any]:
         *allowed, *_AMOUNTS.values(), "WagesData", *(f"Total{kind}ThisSeason" for kind in _LINES.values()),
         *(f"{kind}BreakdownThisSeason" for kind in _LINES.values()), "ProjectionBalance", "ProjectionTransferBudget", "DebtsAndLoansData"])
     wages = raw.get("WagesData") or {}
-    currency, rate = _currency(raw, wages)
+    currency, rate, period = _currency(bridge, raw, wages)
 
     def money(pounds: Any) -> int | None:
         return None if pounds is None else round(pounds * rate)
 
-    result: dict[str, Any] = {"currency": currency} | {field: money(raw.get(path)) for field, path in _AMOUNTS.items()}
+    result: dict[str, Any] = {"currency": currency, "wage_texts_are_per": period} | {field: money(raw.get(path)) for field, path in _AMOUNTS.items()}
     for field, kind in _LINES.items():
         lines = [line for line in raw.get(f"{kind}BreakdownThisSeason") or [] if line.get("PropertyValue")]
         result[field] = {"total": money(raw.get(f"Total{kind}ThisSeason")), "lines": {
@@ -60,7 +66,7 @@ def finances(bridge: Bridge) -> dict[str, Any]:
 def transfer_budget(bridge: Bridge) -> tuple[int | None, str, float]:
     """The budget in the user's currency, that currency, and what a pound is worth in it."""
     raw, _ = _read(bridge, _CLUB, ["TransferBudget", "WageBudget", "CommittedWageSpending", "WagesData"])
-    currency, rate = _currency(raw, raw.get("WagesData") or {})
+    currency, rate, _ = _currency(bridge, raw, raw.get("WagesData") or {})
     pounds = raw.get("TransferBudget")
     return None if pounds is None else round(pounds * rate), currency, rate
 
@@ -151,13 +157,38 @@ def _read(bridge: Bridge, record: list[tuple[str, Any]], paths: list[str]) -> tu
     return answer["values"], {"unanswered": missing} if missing else {}
 
 
-def _currency(raw: dict[str, Any], wages: dict[str, Any]) -> tuple[str, float]:
-    """The game counts in pounds but shows the user's currency. The wages screen has an amount in both, in full."""
+def _currency(bridge: Bridge, raw: dict[str, Any], wages: dict[str, Any]) -> tuple[str, float, str | None]:
+    """The user's currency, what a pound is worth in it, and the period the game shows wages for.
+
+    The game counts in pounds, and wages per week. The wages screen has an amount in the user's currency, in full, but per week,
+    month or year as set in the game. Which one it is shows next to the squad's values, which have no period but are rounded."""
     for path, shown in (("WageBudget", "CurrentWageBudgetValue"), ("CommittedWageSpending", "CommittedWageTotalValue")):
-        amount = wages.get(shown) or ""
-        digits = re.sub(r"\D", "", amount)
+        # Without a period after the amount, as in "/W." or "p/w"
+        amount = re.sub(r"\s*(\bp)?/.*", "", wages.get(shown) or "")
         whole = re.fullmatch(r"\D*\d{1,3}([.,'\s]?\d{3})*\D*", amount)
-        # No currency is worth ten pounds: a rate like that comes from an amount cut short, "866K €".
-        if raw.get(path) and whole and int(digits) > raw[path] / 10:
-            return re.sub(r"[\d.,'\s]", "", amount), int(digits) / raw[path]
-    return "£", 1.0
+        if not raw.get(path) or not whole:
+            continue
+        rate, rough = int(re.sub(r"\D", "", amount)) / raw[path], _rate_of_values(bridge)
+        if not rate or not rough:
+            break
+        period, weeks = min(_WEEKS.items(), key=lambda item: abs(math.log(rate / item[1] / rough)))
+        # Anything else is an amount cut short or a text read wrong. Pounds are right then, a guessed rate isn't.
+        if abs(math.log(rate / weeks / rough)) < _ROUNDING:
+            return re.sub(r"[\d.,'\s]", "", amount), rate / weeks, period
+    return "£", 1.0, None
+
+
+def _rate_of_values(bridge: Bridge) -> float | None:
+    """Roughly what a pound is worth in the user's currency, from the players' values: the game gives them in both."""
+    query = [("root", "Human"), ("list", "Team.Players"), ("contexts", True), ("props", "TransferValueRange")]
+    rows = bridge.get("/get", query)["items"]
+    # As in _read, the first answer can still be empty.
+    if any(open_properties(row) for row in rows):
+        rows = bridge.get("/get", query)["items"]
+    rates = []
+    for row in rows:
+        value = row["values"].get("TransferValueRange") or {}
+        pounds, shown = value.get("TransferValueRangeMaxValue"), amounts(value.get("TransferValueRangeString"))
+        if pounds and pounds > 0 and shown and shown[-1]:
+            rates.append(shown[-1] / pounds)
+    return median(rates) if rates else None

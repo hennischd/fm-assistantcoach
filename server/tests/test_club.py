@@ -41,7 +41,7 @@ LISTS = {
          "FullContract.RelegationWageDecrease": {"DisplayValue": "35%"}, "FullContract.YearlyWageIncrease": {"DisplayValue": "-"},
          "FullContract.ContractBonuses.List": [ADD_ON, ADD_ON | {"IsDisabled": True}], "LoanContract.IsValid": False,
          "LoanContract.LoanOptions.List": [ADD_ON], "CallUpExpectations": {"DisplayValue": {"Text": "–", "Hint": "Nein"}},
-         "TransferValueRange": {"TransferValueRangeString": "5,8Mio. € - 7Mio. €"}},
+         "TransferValueRange": {"TransferValueRangeString": "5,8Mio. € - 7Mio. €", "TransferValueRangeMaxValue": 6013000}},
         {"UniqueId": 2, "Name": "Dallinga", "LoanContract.IsValid": True, "LoanContract.LoanOptions.List": [ADD_ON]}],
     "Club.PlayersOutOnLoan": [{"Name": "Mausehund", "LoanReport.LoanAverageRating": 7.25}],
     "Team.Players[UniqueId=1].Form.PlayerFormFixturesList": [{"MatchRating": 7.3, "Position": 1, "MinuteSubOn": 0}],
@@ -87,12 +87,31 @@ def test_finances_in_the_users_currency(career):
     assert result["not_shown_to_the_manager"] == ["CanViewRecruitmentBudgets"]
 
 
-@pytest.mark.parametrize(("shown_amount", "currency", "rate"), [
-    ("£743,818", "£", 1), ("1 487 636 kr", "kr", 2), ("1.487.636 €", "€", 2),
-    # Shortened amounts would give a wrong rate.
-    ("875K €", "£", 1), ("1,49Mio. €", "£", 1), ("", "£", 1)])
-def test_currency_from_the_wages_screen(shown_amount, currency, rate):
-    assert club._currency({"WageBudget": 743818}, {"CurrentWageBudgetValue": shown_amount}) == (currency, rate)
+@pytest.mark.parametrize(("shown_amount", "value", "expected"), [
+    ("£743,818", "£1M", ("£", 1, "week")), ("1 487 636 kr", "2M", ("kr", 2, "week")), ("1.487.636 €", "1,5M € - 2,1Mio. €", ("€", 2, "week")),
+    # Wages shown per month or year don't make the pound worth more.
+    ("6.446.423 €", "2Mio. €", ("€", 2, "month")), ("77.357.072 €", "2Mio. €", ("€", 2, "year")), ("£38,678,536 p/a", "£1M", ("£", 1, "year")),
+    # A currency worth far less than the pound isn't taken for a longer period.
+    ("148.763.600 ¥", "200M", ("¥", 200, "week")),
+    # Shortened amounts would give a wrong rate, and without a value the period isn't known.
+    ("875K €", "1,2Mio. €", ("£", 1, None)), ("1,49Mio. €", "2Mio. €", ("£", 1, None)), ("", "2Mio. €", ("£", 1, None)),
+    ("1.487.636 €", "-", ("£", 1, None))])
+def test_currency_from_the_wages_screen(fake, shown_amount, value, expected):
+    bridge, answers, _ = fake
+    answers["/get"] = lambda q: (200, {"items": [{"values": {"TransferValueRange": {
+        "TransferValueRangeString": value, "TransferValueRangeMaxValue": 1_000_000}}}, {"values": {}}]})
+    currency, rate, period = club._currency(bridge, {"WageBudget": 743818}, {"CurrentWageBudgetValue": shown_amount})
+    assert (currency, pytest.approx(rate), period) == expected
+
+
+def test_wages_per_year_leave_the_budgets_alone(career, monkeypatch):
+    wages = FEATURES["Club"]["WagesData"] | {"CurrentWageBudgetValue": "45.025.708 €"}
+    monkeypatch.setitem(FEATURES, "Club", FEATURES["Club"] | {"WagesData": wages, "TransferBudget": 48_000_000, "RemainingWageBudget": 132_000})
+    rate = 865879 / 743818
+    result = club.finances(career[0])
+    assert (result["transfer_budget"], result["wage_budget_per_week"], result["wage_texts_are_per"]) == (round(48_000_000 * rate), 865_879, "year")
+    assert result["wage_budget_left_per_week"] == round(132_000 * rate)
+    assert club.transfer_budget(career[0])[:2] == (round(48_000_000 * rate), "€")
 
 
 def test_club(career):
