@@ -38,7 +38,7 @@ BRIDGE = "http://localhost:5127"
 PROCESS = r"fm\.app/Contents/MacOS/Football Manager 27"
 
 START_TIMEOUT = 8 * 60
-QUIT_TIMEOUT = 90
+QUIT_TIMEOUT = 45
 
 
 class Refused(Exception):
@@ -133,7 +133,7 @@ def start(allow_unchecked: bool = False) -> None:
     if not before:
         raise Refused(f"No saves in {SAVES}.")
     STATE.mkdir(parents=True, exist_ok=True)
-    for old in ("report", "session.json"):
+    for old in ("report", "session.json", "quit"):
         (STATE / old).unlink(missing_ok=True)
     (STATE / "request").touch()
     subprocess.run(["open", f"steam://rungameid/{app}"], check=True)
@@ -149,8 +149,15 @@ def start(allow_unchecked: bool = False) -> None:
     time.sleep(5)
     loaded = career()
     keep(pid, before, loaded)
-    print(json.dumps({"career": loaded, "newest_save": max(before, key=lambda name: before[name][1])}, ensure_ascii=False))
+    print(json.dumps({"career": loaded, "save": loaded_save(before)}, ensure_ascii=False))
     check()
+
+
+def loaded_save(files: dict) -> str | None:
+    """The save the game named in its question. What it calls the last one isn't always the newest file."""
+    question = next((line for line in (STATE / "report").read_text(encoding="utf-8").splitlines() if line.startswith("confirming")), "")
+    named = [name for name in files if Path(name).stem in question]
+    return max(named, key=len, default=None)
 
 
 def keep(pid: int, before: dict, loaded: dict | None) -> None:
@@ -174,7 +181,7 @@ def wait_for_career() -> None:
     while time.monotonic() < deadline:
         time.sleep(2)
         report = STATE / "report"
-        lines = report.read_text().splitlines() if report.is_file() else []
+        lines = report.read_text(encoding="utf-8").splitlines() if report.is_file() else []
         for line in lines[shown:]:
             print(line, flush=True)
         shown = len(lines)
@@ -218,17 +225,28 @@ def stop() -> None:
         raise Refused(f"{error}. FM27 stays open, somebody may have played.") from error
     if kept["career"] and somebody_at_the_game(kept["pid"]):
         raise Refused("Somebody is using FM27 right now. It stays open.")
-    # Like quitting without saving. Never a forced kill.
-    os.kill(kept["pid"], signal.SIGTERM)
-    deadline = time.monotonic() + QUIT_TIMEOUT
-    while kept["pid"] in game_pids():
-        if time.monotonic() > deadline:
+    # The game's own way to quit without saving. The signal is for a game whose start got stuck; never a forced kill.
+    if kept["career"]:
+        (STATE / "quit").touch()
+    if not kept["career"] or not has_ended(kept["pid"]):
+        (STATE / "quit").unlink(missing_ok=True)
+        print("Ending FM27 with a signal, macOS may report a crash.")
+        os.kill(kept["pid"], signal.SIGTERM)
+        if not has_ended(kept["pid"]):
             raise RuntimeError("FM27 doesn't quit. It stays open.")
-        time.sleep(1)
     (STATE / "session.json").unlink()
     if saves() != kept["saves"]:
         raise RuntimeError("FM27 has quit, but the saves differ from before.")
     print("FM27 has quit, all saves are unchanged.")
+
+
+def has_ended(pid: int) -> bool:
+    deadline = time.monotonic() + QUIT_TIMEOUT
+    while pid in game_pids():
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(1)
+    return True
 
 
 def run(command: list[str], allow_unchecked: bool) -> int:

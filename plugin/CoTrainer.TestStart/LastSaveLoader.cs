@@ -1,12 +1,14 @@
 using FM.UI;
 using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.Attributes;
 using SI.Bindable;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace CoTrainer.TestStart;
 
-// Waits for the start screen, asks the game to load the last save and confirms the game's question.
+// Waits for the start screen, asks the game to load the last save and confirms the game's question. Afterwards it waits for the
+// script's wish to quit: ended by a signal instead, the game crashes while cleaning up.
 // Injected into IL2CPP, so it stays public with the IntPtr constructor.
 public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
 {
@@ -17,6 +19,7 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
     private const float QuestionTimeout = 20f;
 
     internal static Report? Report;
+    internal static string QuitRequest = "";
 
     private Step _step = Step.Screen;
     private float _nextLook;
@@ -24,7 +27,7 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
     private string _lastButtons = "";
     private int _steady;
 
-    private enum Step { Screen, Question, Done }
+    private enum Step { Screen, Question, Quit, Done }
 
     public void Update()
     {
@@ -54,9 +57,13 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
 
     private void Look(float now)
     {
-        var buttons = VisibleButtons();
+        var buttons = _step == Step.Quit ? [] : VisibleButtons();
 
-        if (now > _deadline)
+        if (_step == Step.Quit)
+        {
+            QuitIfAsked();
+        }
+        else if (now > _deadline)
         {
             // The buttons tell what the screen showed instead.
             Finish("failed", $"Timed out waiting for the {(_step == Step.Screen ? "start screen" : "question")}. Buttons: {Describe(buttons)}");
@@ -67,12 +74,15 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
         }
         else if (QuestionButton(buttons) is { } confirm)
         {
-            Report!.Say("confirming", Describe(buttons));
+            // The question names the save.
+            Report!.Say("confirming", TextAround(confirm));
             confirm.SimulateButtonClick(true);
-            Finish("loading", "The game is loading its last save.");
+            Report.Say("loading", "The game is loading its last save.");
+            _step = Step.Quit;
         }
     }
 
+    [HideFromIl2Cpp]
     private void WaitForScreen(List<SIButton> buttons, float now)
     {
         var described = Describe(buttons);
@@ -97,6 +107,19 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
         _deadline = now + QuestionTimeout;
     }
 
+    // The game's own way to quit without asking or saving.
+    private void QuitIfAsked()
+    {
+        if (!File.Exists(QuitRequest))
+        {
+            return;
+        }
+
+        File.Delete(QuitRequest);
+        Finish("quitting", "The game quits without saving.");
+        GlobalGameModule.ForceQuitGame(0);
+    }
+
     private void Finish(string state, string detail)
     {
         _step = Step.Done;
@@ -112,6 +135,40 @@ public sealed class LastSaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
     private static SIButton? QuestionButton(List<SIButton> buttons)
     {
         return buttons.Find(button => button.name == FMDialogHandler.PrimaryButton);
+    }
+
+    // The texts of the smallest part of the screen that holds the button and more than buttons say: the question itself.
+    private static string TextAround(SIButton button)
+    {
+        var texts = new List<string>();
+
+        for (var part = button.hierarchy.parent; part is not null && texts.Sum(text => text.Length) < 60; part = part.hierarchy.parent)
+        {
+            texts.Clear();
+            CollectTexts(part, texts);
+        }
+
+        return string.Join(" | ", texts);
+    }
+
+    private static void CollectTexts(VisualElement element, List<string> texts)
+    {
+        if (!element.visible || element.resolvedStyle.display == DisplayStyle.None)
+        {
+            return;
+        }
+
+        if (element.TryCast<TextElement>() is { } label && !string.IsNullOrWhiteSpace(label.text))
+        {
+            texts.Add(label.text);
+        }
+
+        var children = element.hierarchy;
+
+        for (var i = 0; i < children.childCount; i++)
+        {
+            CollectTexts(children[i], texts);
+        }
     }
 
     private static List<SIButton> VisibleButtons()

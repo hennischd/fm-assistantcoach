@@ -15,7 +15,7 @@ CAREER = {"Name": "M", "Club.Name": "FC", "Team.Name": "FC", "CurrentGameDate": 
 @pytest.fixture
 def game(tmp_path, monkeypatch):
     """A running game from a test start, as far as the script can see. SIGTERM ends it."""
-    world = {"pids": [7], "career": dict(CAREER), "started": "Mon", "busy": False, "signals": []}
+    world = {"pids": [7], "career": dict(CAREER), "started": "Mon", "busy": False, "signals": [], "listens": True}
     monkeypatch.setattr(teststart, "STATE", tmp_path / "state")
     monkeypatch.setattr(teststart, "SAVES", tmp_path)
     monkeypatch.setattr(teststart, "game_pids", lambda: world["pids"])
@@ -27,7 +27,14 @@ def game(tmp_path, monkeypatch):
         world["signals"].append((pid, sent))
         world["pids"] = []
 
+    def wait(seconds):
+        # The plugin in the game looks for the request to quit.
+        if world["listens"] and (tmp_path / "state/quit").is_file():
+            (tmp_path / "state/quit").unlink()
+            world["pids"] = []
+
     monkeypatch.setattr(teststart.os, "kill", kill)
+    monkeypatch.setattr(teststart.time, "sleep", wait)
     (tmp_path / "a.fm").write_text("save")
     (tmp_path / "state").mkdir()
     teststart.keep(7, teststart.saves(), dict(CAREER))
@@ -36,7 +43,19 @@ def game(tmp_path, monkeypatch):
 
 def test_quits_its_own_unchanged_game(game):
     teststart.stop()
+    assert game["pids"] == [] and game["signals"] == []
+
+
+def test_ends_its_own_game_with_a_signal_if_it_does_not_listen(game, monkeypatch):
+    game["listens"] = False
+    monkeypatch.setattr(teststart, "QUIT_TIMEOUT", 0)
+    teststart.stop()
     assert game["signals"] == [(7, signal.SIGTERM)]
+
+
+def test_names_the_loaded_save(game, tmp_path):
+    (tmp_path / "state/report").write_text("screen\tA\nconfirming\tWollen Sie das Spiel „Köln (v02)“ laden? | Ja\n", encoding="utf-8")
+    assert teststart.loaded_save({"Köln.fm": [], "Köln (v02).fm": [], "Test.fm": []}) == "Köln (v02).fm"
 
 
 @pytest.mark.parametrize("change", [
