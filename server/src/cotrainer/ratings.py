@@ -44,6 +44,7 @@ _DETAILS = [
     "TransferValueRange", "TransferStatusDetails", "ActiveInterestedClubsCount", "ActiveTransferOffersCount", "HomeGrownStatusText",
     "LoanContract.EndDate", "LoanContract.LoanClubWageContribution", "LoanContract.LoanPlayingMonthlyFee", "LoanContract.LoanOptions.List",
     "Appearances", "Minutes", "Goals", "Assists", "Condition", "ConditionString", "Sharpness", "SharpnessStatusDescription", "MoraleString"]
+_SMALL_PRINT = {"contract_from", "future_agreed_playing_time", "home_grown", "condition", "sharpness_text", "goals", "assists"}
 _FIRST = [("root", "Human"), ("list", "Team.Players"), ("contexts", True)]
 _recent: dict[str, Any] = {}
 _seasons: dict[Any, dict[str, Any] | None] = {}
@@ -237,15 +238,15 @@ def other_team(bridge: Bridge, team: str, player_id: int | None = None) -> dict[
         one["roles"] = [
             {"name": roles[entry["phase"], entry["position"], entry["role"]]["name"]} | entry
             for entry in sorted(one["roles"], key=lambda entry: -entry["index"])]
-        if player_id is None:
-            one["roles"] = [
-                {key: entry[key] for key in ("name", "phase", "position", "role", "index", "stars")}
-                for phase in PHASES for entry in [each for each in one["roles"] if each["phase"] == phase][:2]]
-        else:
+        if player_id is not None:
             one["attributes"] = {names[number]: value for number, value in attributes.items()}
         if one["id"] in details:
             one |= _details(details[one["id"]])
-        # A whole team is much to read for an assistant, so what isn't there isn't spelled out.
+        if player_id is None:
+            # An assistant can only take in so much at once: a whole team gets one line per phase and no small print.
+            best = {phase: next((entry for entry in one["roles"] if entry["phase"] == phase), None) for phase in PHASES}
+            one["roles"] = {phase: f"{entry['position']} {entry['name']}: {entry['index']}" for phase, entry in best.items() if entry}
+            one = {key: value for key, value in one.items() if key not in _SMALL_PRINT and value != 0 or key in ("stars", "potential_stars")}
         result.append({key: value for key, value in one.items() if value not in (None, [], {})})
     return {"team": name, "weights": WEIGHTS, "players": result} | ({"unread": unread} if unread else {})
 

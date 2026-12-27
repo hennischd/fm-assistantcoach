@@ -237,11 +237,12 @@ def test_another_team_with_stars_roles_and_attributes(fake, monkeypatch):
     assert (first["contract_until"], first["wage"]) == ("2027-06-30", "650 €/W.")
     # No match rating, and youth matches the game doesn't count, are left out instead of shown as nothing.
     assert not {"average_rating", "appearances", "minutes", "loan", "injury"} & first.keys()
-    # Two roles for each phase, and the attributes only when asked for one player.
-    assert [entry["phase"] for entry in first["roles"]] == ["in_possession"] * 2 + ["out_of_possession"] * 2
-    assert (first["roles"][0]["role"], first["roles"][0]["name"]) == ("R1", "Rolle 1") and "attributes" not in first and "names" not in first
+    # Only the best role for each phase, and the attributes only when asked for one player.
+    assert first["roles"].keys() == ratings.PHASES.keys() and first["roles"]["in_possession"].startswith("DC Rolle 1: ")
+    assert "attributes" not in first and "names" not in first
     one, = ratings.other_team(bridge, "u19", 6)["players"]
     assert (one["name"], one["attributes"], len(one["roles"])) == ("P6", {"Mut": 8}, 6)
+    assert (one["roles"][0]["role"], one["roles"][0]["name"]) == ("R1", "Rolle 1")
     assert (one["loan"]["club"], one["injury"]["expected_absence"]) == ("Osnabrück", "6 Wochen")
     with pytest.raises(BridgeError, match="No player 7 in C U19"):
         ratings.other_team(bridge, "u19", 7)

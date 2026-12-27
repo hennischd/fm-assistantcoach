@@ -289,11 +289,11 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     @server.tool()
     def fm_get_other_team(team: str, player_id: int | None = None) -> dict[str, Any]:
         """The club's second or youth team, by name or a clear part of it such as "U19": each player's stars now and potential
-        (0 to 5, as the coaches see them), match and training rating, best two roles per phase, contract, wage, value, transfer
-        status, loan, minutes, injury and fitness. With player_id one of these players with every attribute and role. Good for who is ready
+        (0 to 5, as the coaches see them), match and training rating, best role per phase with its index, contract, wage, value, transfer
+        status, loan, minutes, injury and fitness. With player_id one of these players in full, with every attribute and role. Good for who is ready
         for the first team or better off on loan. A whole team takes about 15 seconds.
 
-        A field left out has no value. 0 stars mean below first-team level. No minutes: the game doesn't seem to count youth matches,
+        A field left out has no value or is 0. 0 stars mean below first-team level. No minutes: the game doesn't seem to count youth matches,
         so never say that such a player doesn't play. name is the role as the game shows it. index, base and weights as in
         fm_rate_squad_roles: our own guide values, say so. rising and falling count the arrows on the attributes. loan names the club
         the player is at now (club) and the one the player belongs to (from). unread names what the plugin in the game is still too old for."""
