@@ -226,13 +226,15 @@ def test_another_team_with_stars_roles_and_attributes(fake, monkeypatch):
             return single(q)
         if q["list"] == ["Club.Teams"]:
             return 200, {"items": [{"source": {}, "values": {"Name": name}} for name in ("C", "C U19")]}
-        assert q["list"] == ["Club.Teams[1].Players"]
+        if q["list"] != ["Club.Teams[1].Players"]:
+            return 200, {"items": [player(5, 12)] if q["list"] == ["Team.FilteredPlayers"] else []}
         return 200, {"items": [player(5, 12), player(6, 8)]}
 
     answers["/get"] = get
     whole = ratings.other_team(bridge, "u19")
     first = whole["players"][0]
     assert (whole["team"], len(whole["players"])) == ("C U19", 2)
+    assert [one.get("in_first_team_squad_screen") for one in whole["players"]] == [True, None]
     assert (first["stars"], first["potential_stars"], first["training_rating"], first["rising"]) == (1, 3.5, 7.0, 1)
     assert (first["contract_until"], first["wage"]) == ("2027-06-30", "650 €/W.")
     # No match rating, and youth matches the game doesn't count, are left out instead of shown as nothing.

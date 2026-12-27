@@ -232,8 +232,11 @@ def other_team(bridge: Bridge, team: str, player_id: int | None = None) -> dict[
     players, roles = _rate_team(bridge, rows, profile.role_marks(), source)
     unread: list[str] = []
     details = _newer(lambda: _by_id(bridge, source, [*_FITNESS, *_DETAILS]), {}, unread, "contracts_values_loans_minutes_fitness")
+    squad_ids = {raw.get("UniqueId") for _, raw in squad_rows(bridge, ["UniqueId"])[0]}
     result = []
     for one in players:
+        if one["id"] in squad_ids:
+            one["in_first_team_squad_screen"] = True
         names, attributes = one.pop("names"), one.pop("attributes")
         one["roles"] = [
             {"name": roles[entry["phase"], entry["position"], entry["role"]]["name"]} | entry

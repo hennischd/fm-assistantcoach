@@ -296,7 +296,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         A field left out has no value or is 0. 0 stars mean below first-team level. No minutes: the game doesn't seem to count youth matches,
         so never say that such a player doesn't play. name is the role as the game shows it. index, base and weights as in
         fm_rate_squad_roles: our own guide values, say so. rising and falling count the arrows on the attributes. loan names the club
-        the player is at now (club) and the one the player belongs to (from). unread names what the plugin in the game is still too old for."""
+        the player is at now (club) and the one the player belongs to (from). in_first_team_squad_screen:
+        the user already has the player on the first team's squad screen, and may play them there. unread names what the plugin in the game is still too old for."""
         return ratings.other_team(bridge, team, player_id)
 
     @server.tool()
