@@ -5,6 +5,7 @@ import json
 import pytest
 
 from cotrainer import club, condition, league, opponent, player, profile, scouting, tactics
+from cotrainer.bridge import BridgeError
 from cotrainer.values import positions
 
 STARS = {"MinValue": 16, "MaxValue": 16, "IsScoutsOpinion": False}
@@ -219,7 +220,9 @@ def test_league(career):
     assert (found["competition"], found["round"], found["ties"][0]["home_score"]) == ("DFB-Pokal", "1. Runde", None)
     assert league.competitions(bridge)["playable_leagues"] == {"Deutschland": ["Bundesliga"]}
     assert league.inbox(bridge)["messages"][0]["read"] is True
-    assert club.other_team(bridge, "u19")["players"][0]["average_rating"] is None
+    assert club.team_index(bridge, "u19") == (1, "1. FC Köln U19")
+    with pytest.raises(BridgeError, match="There are: 1. FC Köln, 1. FC Köln U19"):
+        club.team_index(bridge, "köln ")
     assert player.season(bridge)["players"][0]["minutes"] == 180
 
 
