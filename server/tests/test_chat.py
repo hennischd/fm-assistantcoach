@@ -330,3 +330,21 @@ def test_the_ais_know_of_the_live_match():
     """Codex shows its AI only the first line about the tools before it searches them, and it didn't find this one by itself."""
     assert "fm_get_current_match" in assistants.PROMPT
     assert "match being played" in server.INSTRUCTIONS.splitlines()[0]
+
+
+def test_stops_an_answer_under_way_when_the_co_trainer_ends(claude):
+    (claude.folder / "claude.py").write_text("import time; print('{}', flush=True); time.sleep(60)", encoding="utf-8")
+    talk = chat.Chat()
+    talk.stop()  # nothing to stop yet
+
+    def ask():
+        with pytest.raises(chat.ChatError):
+            next(talk.ask("claude", "?"))
+
+    asking = threading.Thread(target=ask, daemon=True)
+    asking.start()
+    while talk._process is None:
+        asking.join(0.01)
+    talk.stop()
+    assert talk._process.wait(10) != 0
+    asking.join(10)

@@ -3,6 +3,9 @@
 #   app.sh create   builds the app into ~/Applications, unless the right one is already there (Co-Trainer.command does this)
 #   app.sh start    what the app runs: the game through Steam if it isn't running, then the page
 #   app.sh page     only the page
+#   app.sh show     brings the running page to the front
+#   app.sh place    where the running page is: window or browser
+#   app.sh closed   succeeds if the page ended because the user closed its window
 #   app.sh problem  why the page ended, for the app to show
 # Has to run on the bash 3.2 that macOS brings.
 here="$(cd "$(dirname "$0")" && pwd)" || exit 1
@@ -15,7 +18,7 @@ create() {
   local built_from="$data/mac-app.applescript"  # tells whether the app fits this folder and this version
   work="$(mktemp -d)" || return 1
   escaped="$(printf '%s' "$repo" | sed 's/[\\"]/\\&/g')"
-  { printf 'property repo : "%s"\n' "$escaped"; cat "$here/app.applescript"; } > "$work/app.applescript"
+  { printf 'use scripting additions\nuse framework "AppKit"\nproperty repo : "%s"\n' "$escaped"; cat "$here/app.applescript"; } > "$work/app.applescript"
   if [ -d "$app" ] && cmp -s "$work/app.applescript" "$built_from"; then
     rm -rf "$work"
     return 0
@@ -76,7 +79,25 @@ page() {
   exec "$uv" run fm-cotrainer-page  # exec: the app ends the page through this process
 }
 
+ask() { curl -fs --noproxy '*' -m 5 "$@"; }
+
+show() {
+  ask -o /dev/null -X POST -H 'Origin: http://localhost:5128' http://localhost:5128/api/show || open http://localhost:5128/
+}
+
+place() {
+  local settings
+  settings="$(ask http://localhost:5128/api/settings)" || return 1
+  case "$settings" in *'"window": true'*) echo window ;; *) echo browser ;; esac
+}
+
+closed() { grep -q '^Das Fenster ist zu' "$log"; }  # GOODBYE in web.py
+
 problem() {
+  if closed; then  # only an app from before there was a window asks this
+    echo "Der Co-Trainer ist beendet. Doppelklicke einmal auf Co-Trainer.command, dann schließt sich die App künftig ohne diese Meldung."
+    return
+  fi
   echo "Die Seite des Co-Trainers wurde beendet. Das steht im Protokoll:"
   echo
   tail -n 5 "$log"
@@ -86,6 +107,9 @@ case "$1" in
   create) create ;;
   start) start_game; page ;;
   page) page ;;
+  show) show ;;
+  place) place ;;
+  closed) closed ;;
   problem) problem ;;
-  *) echo "app.sh create|start|page|problem"; exit 2 ;;
+  *) echo "app.sh create|start|page|show|place|closed|problem"; exit 2 ;;
 esac

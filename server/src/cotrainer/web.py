@@ -1,4 +1,4 @@
-"""The local page: shows the career in the browser, computed here without any AI. Questions go to the AI the user chose."""
+"""The local page: shows the career in a window of its own or the browser, computed here without any AI. Questions go to the AI the user chose."""
 
 import json
 import os
@@ -16,13 +16,16 @@ from typing import Any
 
 from . import (
     TESTED_GAME, __version__, aftermatch, club, coaching, condition, game, history, league, live, matches, matchup, mentoring, opponent, outlook, patches,
-    planning, player, profile, ratings, recap, rotation, sales, schedule, scouting, staff, styles, tactics, talents, today, training, workload,
+    planning, player, profile, ratings, recap, rotation, sales, schedule, scouting, settings, staff, styles, tactics, talents, today, training, workload,
 )
 from .assistants import ASSISTANTS, ChatError
 from .bridge import Bridge, BridgeError, MatchOn
 from .chat import Chat
+from .window import NoWindow, Window
 
 PORT = 5128
+# app.sh looks for this line, to tell a closed window from a failure.
+GOODBYE = "Das Fenster ist zu, der Co-Trainer ist beendet."
 _PAGE = resources.files(__package__) / "page"
 _FILES = {
     "/": ("index.html", "text/html"),
@@ -125,6 +128,14 @@ class PageServer(ThreadingHTTPServer):
         # The game answers on its main thread: ask one thing at a time.
         self.game_lock = threading.Lock()
         self.chat = Chat()
+        self.window: Window | None = None
+
+    def show(self) -> None:
+        """Brings the page to the front, wherever it is."""
+        if self.window:
+            self.window.show()
+        else:
+            webbrowser.open(_address(self.server_port))
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -160,6 +171,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(200, {"version": __version__, "tested_game": TESTED_GAME})
         if url.path == "/api/setup":
             return self._json(200, _setup())
+        if url.path == "/api/settings":
+            return self._json(200, settings.load() | {"window": self.server.window is not None})
         if url.path in _READS:
             return self._read(_READS[url.path])
         return self._json(404, {"error": "Not found"})
@@ -173,6 +186,11 @@ class _Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size)) if 0 < size <= 20_000 else {}
         except ValueError:
             body = {}
+        if self.path == "/api/show":
+            self.server.show()
+            return self._json(200, {})
+        if self.path == "/api/settings":
+            return self._set(body)
         if self.path == "/api/search-players":
             position = body.get("position") if isinstance(body, dict) else None
             if position not in ratings.POSITIONS:
@@ -199,6 +217,17 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _own_host(self) -> bool:
         return self.headers.get("Host") in {f"{name}:{self.server.server_port}" for name in ("localhost", "127.0.0.1")}
+
+    def _set(self, chosen: Any) -> None:
+        if not isinstance(chosen, dict) or not chosen or not all(
+                isinstance(value, str) and value in settings.CHOICES.get(name, ()) for name, value in chosen.items()):
+            return self._json(400, {"error": "Unknown setting"})
+        try:
+            for name, value in chosen.items():
+                settings.save(name, value)
+        except OSError as error:
+            return self._json(500, {"error": str(error)})
+        return self._json(200, settings.load())
 
     def _answer(self, ai: str, question: str) -> None:
         """One JSON object per line, as the answer grows."""
@@ -272,25 +301,44 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
 
+def _address(port: int = PORT) -> str:
+    return f"http://localhost:{port}/"
+
+
 def _already_running(address: str) -> bool:
     try:
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(address, timeout=3) as answer:
+        with _opener().open(address, timeout=3) as answer:
             return b"<title>Co-Trainer</title>" in answer.read()
     except OSError:
         return False
 
 
+def _show_running(address: str) -> None:
+    request = urllib.request.Request(f"{address}api/show", data=b"", headers={"Origin": address.rstrip("/")})
+    try:
+        _opener().open(request, timeout=5).close()
+    except OSError:  # an older version, which only knows the browser
+        webbrowser.open(address)
+
+
+def _opener() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def main() -> None:
-    address = f"http://localhost:{PORT}/"
+    address = _address()
     try:
         server = PageServer(Bridge())
     except OSError as error:
         if not _already_running(address):
             sys.exit(f"Port {PORT} ist belegt: {error}")
-        webbrowser.open(address)
-        return
-    print(f"Der Co-Trainer läuft auf {address}. Zum Beenden Strg+C drücken oder dieses Fenster schließen.")
+        return _show_running(address)
+    if settings.load()["open_in"] == "window":
+        try:
+            _in_window(server, address)
+        except NoWindow as reason:
+            print(f"Ein eigenes Fenster geht hier nicht ({reason}). Die Seite kommt deshalb in den Browser.")
+    print(f"Der Co-Trainer läuft auf {address}. Zum Beenden Strg+C drücken oder dieses Fenster schließen.", flush=True)
     webbrowser.open(address)
     try:
         server.serve_forever()
@@ -298,6 +346,36 @@ def main() -> None:
         pass
     finally:
         server.server_close()
+
+
+def _in_window(server: PageServer, address: str) -> None:
+    """Ends the whole program with the window. Returns only by NoWindow."""
+
+    ended = threading.Event()
+
+    def end() -> None:
+        # Quitting from the menu bar ends the program right after this, without coming back to Python.
+        if not ended.is_set():
+            ended.set()
+            server.chat.stop()
+            print(GOODBYE, flush=True)
+
+    server.window = Window(address, end)
+    print(f"Der Co-Trainer läuft in einem eigenen Fenster. Schließt du es, ist er beendet. Adresse: {address}", flush=True)
+    serving = threading.Thread(target=server.serve_forever, daemon=True)
+    serving.start()
+    try:
+        server.window.run()
+    except KeyboardInterrupt:
+        pass
+    except Exception as error:
+        print(f"Das Fenster ist ausgefallen ({error!r}). Die Seite kommt deshalb in den Browser.", flush=True)
+        server.window = None
+        webbrowser.open(address)
+        serving.join()
+    end()
+    # Not by returning: threads still waiting for the closed window would keep the program alive.
+    os._exit(0)
 
 
 if __name__ == "__main__":

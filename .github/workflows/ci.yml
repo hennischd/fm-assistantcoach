@@ -31,6 +31,9 @@ jobs:
       # The build script has to run on the Python macOS ships.
       - name: Run the build script on Python 3.9
         run: uv run --no-project -p 3.9 python scripts/build_plugin.py --help
+      - name: Open the window and close it
+        working-directory: server
+        run: uv run python ../scripts/test_window.py "${{ runner.temp }}/window.png"
       - name: Create, start and quit the Mac app
         if: runner.os == 'macOS'
         run: ./scripts/mac/test_app.sh
@@ -39,3 +42,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: powershell
         run: ./scripts/test_install_windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: ${{ runner.temp }}/*.png

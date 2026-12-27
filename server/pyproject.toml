@@ -4,7 +4,11 @@ dynamic = ["version"]
 description = "MCP server that answers questions about a running Football Manager 27 career"
 license = "MIT"
 requires-python = ">=3.12"
-dependencies = ["mcp>=2.4,<3"]
+dependencies = [
+    "mcp>=2.4,<3",
+    # The window of its own. Elsewhere the page opens in the browser.
+    "pywebview>=6.2,<7; sys_platform == 'darwin' or sys_platform == 'win32'",
+]
 
 [project.scripts]
 fm-cotrainer = "cotrainer.server:main"

@@ -50,7 +50,12 @@
     "dark": "FM dark",
     "language": "Language",
     "ai": "AI for the chat",
-    "setup": "What do I set where?"
+    "setup": "What do I set where?",
+    "open_in": "Open the co-trainer in",
+    "window": "Its own window",
+    "browser": "Browser",
+    "next_start": "Takes effect at the next start.",
+    "not_saved": "Couldn't be saved."
   },
   "ask": {
     "title": "Ask your assistant",
