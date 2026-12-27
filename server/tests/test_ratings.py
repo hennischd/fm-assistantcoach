@@ -200,6 +200,45 @@ def test_ability_and_potential_of_the_whole_squad(fake):
     assert ratings.ability_stars(bridge, {1, 5}, []) == {1: (2.5, 4), 5: (2.5, 4)}
 
 
+def test_another_team_with_stars_roles_and_attributes(fake, monkeypatch):
+    bridge = career(fake)
+    _, answers, _ = fake
+    single = answers["/get"]
+    monkeypatch.setattr(ratings.values, "role", lambda bridge, number, with_ball: f"R{number}")
+    monkeypatch.setattr(ratings.profile, "role_marks", lambda: {phase: {"R1": {"key": [1], "useful": []}} for phase in ratings.PHASES})
+
+    def player(number, value):
+        stars = {"MinValue": 12, "MaxValue": 12}
+        return {"source": {}, "values": {
+            "UniqueId": number, "Name": f"P{number}", "Age": 18, "PositionCombinedString": "D (C)", "AverageRating": 0,
+            "CoachCurrentAbilityStarRange": stars, "CoachPotentialAbilityStarRange": {"MinValue": 16, "MaxValue": 18},
+            "PlayerTraining.TrainingRating": 7.04, "AttributesMental": [{
+                "AttributeTypeInfo": {"ID": 1, "Name": "Mut"},
+                "AttributeValues": {"AttributeMinValue": value, "AttributeMaxValue": value, "AttributeImprovementLevel": 1}}],
+            "PositionalAbilitiesRoleTable": [{"TacticsRoleID": role, "CurrentAbilityStars": stars} for role in (1, 2, 3)]}}
+
+    def get(q):
+        if "list" not in q:
+            return single(q)
+        if q["list"] == ["Club.Teams"]:
+            return 200, {"items": [{"source": {}, "values": {"Name": name}} for name in ("C", "C U19")]}
+        assert q["list"] == ["Club.Teams[1].Players"]
+        return 200, {"items": [player(5, 12), player(6, 8)]}
+
+    answers["/get"] = get
+    whole = ratings.other_team(bridge, "u19")
+    first = whole["players"][0]
+    assert (whole["team"], len(whole["players"])) == ("C U19", 2)
+    assert (first["stars"], first["potential_stars"], first["average_rating"], first["training_rating"], first["rising"]) == (1, 3.5, None, 7.0, 1)
+    # Two roles for each phase, and the attributes only when asked for one player.
+    assert [entry["phase"] for entry in first["roles"]] == ["in_possession"] * 2 + ["out_of_possession"] * 2
+    assert first["roles"][0]["role"] == "R1" and "attributes" not in first and "names" not in first
+    one, = ratings.other_team(bridge, "u19", 6)["players"]
+    assert (one["name"], one["attributes"], len(one["roles"])) == ("P6", {"Mut": 8}, 6)
+    with pytest.raises(BridgeError, match="No player 7 in C U19"):
+        ratings.other_team(bridge, "u19", 7)
+
+
 def test_every_read_is_on_the_list():
     from cotrainer.reads import unchecked
     figures = ",".join(f"{name}Per90" for name in ratings._PER_90.values())

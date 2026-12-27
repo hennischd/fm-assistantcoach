@@ -7,7 +7,7 @@ from typing import Any
 
 from .bridge import Bridge, BridgeError
 from .game import open_properties
-from .values import amounts, date, rating, text
+from .values import amounts, date, text
 
 _CLUB = [("root", "Human"), ("base", "Club"), ("contexts", True)]
 _AMOUNTS = {
@@ -131,8 +131,8 @@ def facilities(bridge: Bridge) -> dict[str, Any]:
     } | ({"unanswered": unanswered} if unanswered else {})
 
 
-def other_team(bridge: Bridge, team: str) -> dict[str, Any]:
-    """The squad of the club's second or youth team."""
+def team_index(bridge: Bridge, team: str) -> tuple[int, str]:
+    """Where one of the club's teams stands in Club.Teams, and its full name."""
     teams = [row["values"].get("Name") or "" for row in bridge.get("/get", [
         ("root", "Human"), ("list", "Club.Teams"), ("contexts", True), ("props", "Name,UniqueId")])["items"]]
     wanted = team.strip().casefold()
@@ -140,11 +140,7 @@ def other_team(bridge: Bridge, team: str) -> dict[str, Any]:
         index for index, name in enumerate(teams) if wanted and wanted in name.casefold()]
     if len(found) != 1:
         raise BridgeError(f"No single team of the club is called {team!r}. There are: {', '.join(teams)}.")
-    rows = bridge.get("/get", [("root", "Human"), ("list", f"Club.Teams[{found[0]}].Players"), ("contexts", True), (
-        "props", "UniqueId,Name,Age,PositionCombinedString,AverageRating")])["items"]
-    return {"team": teams[found[0]], "players": [
-        {"id": raw.get("UniqueId"), "name": raw.get("Name"), "age": raw.get("Age"), "positions": raw.get("PositionCombinedString"),
-         "average_rating": rating(raw.get("AverageRating"))} for raw in (row["values"] for row in rows)]}
+    return found[0], teams[found[0]]
 
 
 def _read(bridge: Bridge, record: list[tuple[str, Any]], paths: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:

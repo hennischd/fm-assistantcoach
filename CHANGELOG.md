@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.22.0 (27.12.2026)
+
+Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
+
+- Chat: Für die zweite Mannschaft und die U19 kennt der Co-Trainer jetzt auch Sterne, Potenzial, Trainingsnote und die besten
+  Rollen, auf Nachfrage dazu alle Attribute eines Spielers. Verträge, Gehälter und Marktwerte dieser Mannschaften liest er noch nicht.
+
 ## 1.21.2 (26.12.2026)
 
 Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
