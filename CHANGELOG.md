@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.24.2 (27.12.2026)
+
+Kommst du von 1.23.0 oder neuer, brauchst du kein neues Plugin.
+
+- Direkt nach dem Start von FM27 fehlten bei verliehenen Spielern trotz der letzten Korrektur noch die Sterne. Der Co-Trainer fragt
+  sie jetzt am Ende noch einmal ab.
+
 ## 1.24.1 (27.12.2026)
 
 Kommst du von 1.23.0 oder neuer, brauchst du kein neues Plugin.

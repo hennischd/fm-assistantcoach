@@ -234,6 +234,35 @@ def test_asks_again_for_stars_the_game_has_not_worked_out_yet(fake, monkeypatch)
     assert (raw["Name"], ratings.lineup.middle(raw[ratings._NOW]), ratings.lineup.middle(raw[ratings._LATER])) == ("P", 2, 2)
 
 
+def test_asks_for_stars_once_more_after_the_roles(fake, monkeypatch):
+    bridge = career(fake)
+    _, answers, _ = fake
+    single, asked = answers["/get"], []
+    monkeypatch.setattr(ratings.profile, "role_marks", lambda: {phase: {} for phase in ratings.PHASES})
+
+    def get(q):
+        if "list" not in q:
+            return single(q)
+        if q["list"] == ["Club.Teams"]:
+            return 200, {"items": [{"source": {}, "values": {"Name": name}} for name in ("C", "C U19")]}
+        if "Team.Players" in q["list"] or "Team.FilteredPlayers" in q["list"]:
+            return 200, {"items": []}
+        roles = "PositionalAbilitiesRoleTable" in q["props"][0]
+        asked.append("roles" if roles else "stars" if ratings._NOW in q["props"][0] else "details")
+        if asked[-1] == "stars":
+            # Asked again in the same words as the first time, as the coach's view may hang on them.
+            assert "Judge:Team.Manager" in q["ref"]
+        value = 14 if "roles" in asked else -1
+        return 200, {"items": [{"source": {}, "values": {
+            "UniqueId": 5, "Name": "P", "PositionCombinedString": "TW", "PositionalAbilitiesRoleTable": [],
+            **dict.fromkeys((ratings._NOW, ratings._LATER), {"MinValue": value, "MaxValue": value})}}]}
+
+    answers["/get"] = get
+    one, = ratings.other_team(bridge, "u19")["players"]
+    assert (one["stars"], one["potential_stars"]) == (2, 2)
+    assert asked == ["stars", "stars", "roles", "roles", "stars", "details"]
+
+
 def test_another_team_with_stars_roles_and_attributes(fake, monkeypatch):
     bridge = career(fake)
     _, answers, _ = fake
