@@ -37,6 +37,13 @@ _PER_90 = {
     "possession_won": "PossessionWon", "pressures_completed": "PressuresCompleted", "saves": "TotalSaves", "conceded": "Conceded",
     "clean_sheets": "CleanSheets", "goals_prevented": "ExpectedGoalsPrevented",
 }
+# What other teams' players can be asked besides ability. Injuries and loans decide who can play, the rest is for advice.
+_FITNESS = ["IsInjured", "CurrentInjury", "LoanContract.IsValid", "Club.Name", "ContractClub.Name"]
+_DETAILS = [
+    "FullContract.StartDate", "FullContract.EndDate", "FullContract.Wage", "FullContract.AgreedPlayingTime", "FullContract.FutureAgreedPlayingTime",
+    "TransferValueRange", "TransferStatusDetails", "ActiveInterestedClubsCount", "ActiveTransferOffersCount", "HomeGrownStatusText",
+    "LoanContract.EndDate", "LoanContract.LoanClubWageContribution", "LoanContract.LoanPlayingMonthlyFee", "LoanContract.LoanOptions.List",
+    "Appearances", "Minutes", "Goals", "Assists", "Condition", "ConditionString", "Sharpness", "SharpnessStatusDescription", "MoraleString"]
 _FIRST = [("root", "Human"), ("list", "Team.Players"), ("contexts", True)]
 _recent: dict[str, Any] = {}
 _seasons: dict[Any, dict[str, Any] | None] = {}
@@ -143,12 +150,12 @@ def _other_teams(bridge: Bridge) -> list[tuple[str, list[tuple[str, Any]]]]:
 
 
 def rate_youth(bridge: Bridge) -> dict[str, Any]:
-    """The club's other teams, without those the squad already has. Whether they are fit isn't read."""
+    """The club's other teams, without those the squad already has. Bans aren't read."""
     unread: list[str] = []
-    return _newer(lambda: _youth(bridge), {"players": [], "roles": []}, unread, "youth") | {"unread": unread}
+    return _newer(lambda: _youth(bridge, unread), {"players": [], "roles": []}, unread, "youth") | {"unread": unread}
 
 
-def _youth(bridge: Bridge) -> dict[str, Any]:
+def _youth(bridge: Bridge, unread: list[str]) -> dict[str, Any]:
     marks = profile.role_marks()
     known = {raw.get("UniqueId") for _, raw in squad_rows(bridge, ["UniqueId"])[0]}
     everyone: dict[Any, dict[str, Any]] = {}
@@ -159,9 +166,35 @@ def _youth(bridge: Bridge) -> dict[str, Any]:
             continue
         players, found = _rate_team(bridge, rows, marks, source)
         roles |= found
-        everyone |= {one["id"]: {key: value for key, value in one.items() if key != "names"} | {"team": team, "first_team_squad": False}
-                     for one in players}
+        fitness = _newer(lambda: _by_id(bridge, source, _FITNESS), {}, unread, "youth_fitness")
+        for one in players:
+            state = fitness.get(one["id"], {})
+            injured, away = bool(state.get("IsInjured")), _lent(state)
+            everyone[one["id"]] = {key: value for key, value in one.items() if key != "names"} | {
+                "team": team, "first_team_squad": False, "injured": injured, "loaned_out": away, "available": not (injured or away)}
     return {"players": list(everyone.values()), "roles": list(roles.values())}
+
+
+def _by_id(bridge: Bridge, source: list[tuple[str, Any]], paths: list[str]) -> dict[Any, dict[str, Any]]:
+    rows = bridge.get("/get", [*source, ("props", ",".join(["UniqueId", *paths]))])["items"]
+    return {row["values"].get("UniqueId"): row["values"] for row in rows}
+
+
+def _lent(raw: dict[str, Any]) -> bool:
+    """Out on loan, not borrowed from another club."""
+    return bool(raw.get("LoanContract.IsValid")) and raw.get("Club.Name") != raw.get("ContractClub.Name")
+
+
+def _details(raw: dict[str, Any]) -> dict[str, Any]:
+    """Contract, value, loan, playing time and fitness. The game doesn't seem to count youth matches: without minutes nothing is
+    known, which isn't the same as never having played."""
+    minutes = _amount(raw.get("Minutes")) or None
+    state = condition.fitness(raw)
+    return {
+        **player.terms(raw),
+        "loan": raw.get("LoanContract.IsValid") and {"club": raw.get("Club.Name"), "from": raw.get("ContractClub.Name")} | (player.loan(raw) or {}) or None,
+        "minutes": minutes, **{field: _amount(raw.get(field.title())) if minutes else None for field in ("appearances", "goals", "assists")},
+        **{field: state[field] for field in ("condition", "condition_text", "sharpness_text", "morale", "injury")}}
 
 
 def _team_rows(bridge: Bridge, source: list[tuple[str, Any]]) -> list[dict[str, Any]]:
@@ -196,16 +229,25 @@ def other_team(bridge: Bridge, team: str, player_id: int | None = None) -> dict[
     if player_id is not None and not rows:
         raise BridgeError(f"No player {player_id} in {name}; without player_id this lists the ids.")
     players, roles = _rate_team(bridge, rows, profile.role_marks(), source)
+    unread: list[str] = []
+    details = _newer(lambda: _by_id(bridge, source, [*_FITNESS, *_DETAILS]), {}, unread, "contracts_values_loans_minutes_fitness")
+    result = []
     for one in players:
         names, attributes = one.pop("names"), one.pop("attributes")
         one["roles"] = [
             {"name": roles[entry["phase"], entry["position"], entry["role"]]["name"]} | entry
             for entry in sorted(one["roles"], key=lambda entry: -entry["index"])]
         if player_id is None:
-            one["roles"] = [entry for phase in PHASES for entry in [each for each in one["roles"] if each["phase"] == phase][:2]]
+            one["roles"] = [
+                {key: entry[key] for key in ("name", "phase", "position", "role", "index", "stars")}
+                for phase in PHASES for entry in [each for each in one["roles"] if each["phase"] == phase][:2]]
         else:
             one["attributes"] = {names[number]: value for number, value in attributes.items()}
-    return {"team": name, "weights": WEIGHTS, "players": players}
+        if one["id"] in details:
+            one |= _details(details[one["id"]])
+        # A whole team is much to read for an assistant, so what isn't there isn't spelled out.
+        result.append({key: value for key, value in one.items() if value not in (None, [], {})})
+    return {"team": name, "weights": WEIGHTS, "players": result} | ({"unread": unread} if unread else {})
 
 
 def rate_scouted(bridge: Bridge) -> dict[str, Any]:

@@ -212,6 +212,9 @@ def test_another_team_with_stars_roles_and_attributes(fake, monkeypatch):
         return {"source": {}, "values": {
             "UniqueId": number, "Name": f"P{number}", "Age": 18, "PositionCombinedString": "D (C)", "AverageRating": 0,
             "CoachCurrentAbilityStarRange": stars, "CoachPotentialAbilityStarRange": {"MinValue": 16, "MaxValue": 18},
+            "FullContract.EndDate": "2027-06-30", "FullContract.Wage": {"DisplayValue": "650 €/W.", "SortValue": 555}, "Minutes": {"PropertyValue": 0},
+            "Appearances": 0, "Condition": -1, "IsInjured": number == 6, "CurrentInjury": {"InjuryDurationShort": "6 Wochen"},
+            "LoanContract.IsValid": number == 6, "Club.Name": "Osnabrück" if number == 6 else "C", "ContractClub.Name": "C",
             "PlayerTraining.TrainingRating": 7.04, "AttributesMental": [{
                 "AttributeTypeInfo": {"ID": 1, "Name": "Mut"},
                 "AttributeValues": {"AttributeMinValue": value, "AttributeMaxValue": value, "AttributeImprovementLevel": 1}}],
@@ -230,14 +233,27 @@ def test_another_team_with_stars_roles_and_attributes(fake, monkeypatch):
     whole = ratings.other_team(bridge, "u19")
     first = whole["players"][0]
     assert (whole["team"], len(whole["players"])) == ("C U19", 2)
-    assert (first["stars"], first["potential_stars"], first["average_rating"], first["training_rating"], first["rising"]) == (1, 3.5, None, 7.0, 1)
+    assert (first["stars"], first["potential_stars"], first["training_rating"], first["rising"]) == (1, 3.5, 7.0, 1)
+    assert (first["contract_until"], first["wage"]) == ("2027-06-30", "650 €/W.")
+    # No match rating, and youth matches the game doesn't count, are left out instead of shown as nothing.
+    assert not {"average_rating", "appearances", "minutes", "loan", "injury"} & first.keys()
     # Two roles for each phase, and the attributes only when asked for one player.
     assert [entry["phase"] for entry in first["roles"]] == ["in_possession"] * 2 + ["out_of_possession"] * 2
     assert (first["roles"][0]["role"], first["roles"][0]["name"]) == ("R1", "Rolle 1") and "attributes" not in first and "names" not in first
     one, = ratings.other_team(bridge, "u19", 6)["players"]
     assert (one["name"], one["attributes"], len(one["roles"])) == ("P6", {"Mut": 8}, 6)
+    assert (one["loan"]["club"], one["injury"]["expected_absence"]) == ("Osnabrück", "6 Wochen")
     with pytest.raises(BridgeError, match="No player 7 in C U19"):
         ratings.other_team(bridge, "u19", 7)
+
+    answers["/get"] = lambda q: (200, {"items": []}) if q.get("list") == ["Team.Players"] or q.get("list") == ["Team.FilteredPlayers"] else get(q)
+    assert [(raw["id"], raw["available"], raw["loaned_out"]) for raw in ratings.rate_youth(bridge)["players"]] == [(5, True, False), (6, False, True)]
+    # An older plugin refuses the new part only.
+    older = answers["/get"]
+    answers["/get"] = lambda q: (400, "Not on the list of checked reads: IsInjured") if "IsInjured" in q["props"][0] else older(q)
+    known = ratings.other_team(bridge, "u19")
+    assert known["unread"] and known["players"][0]["stars"] == 1 and "wage" not in known["players"][0]
+    assert ratings.rate_youth(bridge)["unread"] == ["youth_fitness"]
 
 
 def test_every_read_is_on_the_list():
