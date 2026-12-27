@@ -1854,7 +1854,7 @@
     "mean": "It averages {then}, your present one {now}.",
     "reset": "Reset roles",
     "basis": "Injured, banned and loaned-out players are left out. Condition and morale don't count here. Whoever holds a place keeps it if the difference is below {noise} points. Nothing is changed in the game.",
-    "youth_basis": "The co-trainer doesn't read whether players of the second team and the U19s are fit."
+    "youth_basis": "Injured and loaned-out players of the second team and the U19s are left out. The co-trainer doesn't read their bans."
   },
   "analysis": {
     "none": "You haven't played a match this season yet.",

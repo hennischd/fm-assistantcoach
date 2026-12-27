@@ -5,7 +5,7 @@ steht in der [README](README.md#aktualisieren).
 
 ## 1.24.0 (27.12.2026)
 
-Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
+Kommst du von 1.23.0, brauchst du kein neues Plugin.
 
 - Der Co-Trainer läuft jetzt in einem eigenen Fenster statt im Browser, auf dem Mac und unter Windows. Schließt du das Fenster, ist er
   ganz beendet, FM27 läuft weiter.
@@ -13,6 +13,15 @@ Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.
   Gespeichert wird es in der Datei `settings.json` im Ordner `.fm-cotrainer`.
 - Aussehen, Sprache und KI wählst du im Fenster einmal neu, denn der Browser merkt sich seine Auswahl für sich.
 - Mac: Doppelklicke nach dem Update einmal auf `Co-Trainer.command`, damit die App „FM CoTrainer“ mit dem Fenster zusammenarbeitet.
+
+## 1.23.0 (27.12.2026)
+
+Diese Version braucht ein neues Plugin.
+
+- Chat: Für die zweite Mannschaft und die U19 kennt der Co-Trainer jetzt auch Vertrag, Gehalt, Marktwert, Transferstatus, Leihe,
+  Einsatzminuten, Verletzungen und Fitness. Jugendspiele zählt das Spiel dabei offenbar nicht mit.
+- Taktiken > Beste Elf: Nimmst du die zweite Mannschaft und die U19 dazu, stellt die Seite dort keine Verletzten und Verliehenen
+  mehr auf.
 
 ## 1.22.0 (27.12.2026)
 

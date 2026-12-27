@@ -143,7 +143,7 @@ Eigener Wunsch, kein Tool von FMCP 27. Frage: Gibt es bessere Kandidaten für me
 | `fm_get_league_player_statistics` | gebaut | in `fm_get_league_leaders`, je Rangliste höchstens 100 Spieler |
 | `fm_get_team_squad` | gebaut | `fm_get_rival_squad` für die eigene Liga, mit Marktwert |
 | `fm_query_team_players` | gebaut | wie oben |
-| `fm_get_club_squads` | gebaut | `fm_get_other_team`: zweite Mannschaft und U19 mit Sternen, Rollen und Attributen, ohne Verträge und Marktwerte |
+| `fm_get_club_squads` | gebaut | `fm_get_other_team`: zweite Mannschaft und U19 mit Sternen, Rollen, Attributen, Verträgen, Marktwerten, Leihen und Fitness |
 | `fm_get_fixture_rules` | gebaut | nächstes Spiel, in `fm_get_upcoming` |
 | `fm_get_fixture_player_checks` | teilweise | Regeln ja; ob der Kader sie erfüllt, lässt das Spiel offen |
 | `fm_get_player_ucl_registration` | bewusst nicht | wie die Meldeliste |

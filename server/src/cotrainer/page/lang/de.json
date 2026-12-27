@@ -1854,7 +1854,7 @@
     "mean": "Im Schnitt kommt sie auf {then}, deine jetzige auf {now}.",
     "reset": "Rollen zurücksetzen",
     "basis": "Verletzte, gesperrte und verliehene Spieler sind ausgenommen. Kondition und Moral zählen hier nicht. Wer den Platz schon hat, behält ihn bei weniger als {noise} Punkten Unterschied. Im Spiel wird nichts geändert.",
-    "youth_basis": "Ob Spieler der zweiten Mannschaft und der U19 fit sind, liest der Co-Trainer nicht."
+    "youth_basis": "Verletzte und Verliehene der zweiten Mannschaft und der U19 bleiben außen vor. Ihre Sperren liest der Co-Trainer nicht."
   },
   "analysis": {
     "none": "In dieser Saison hast du noch kein Spiel gespielt.",
