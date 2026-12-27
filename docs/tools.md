@@ -78,7 +78,7 @@ blieben unverändert.
 | `fm_query_save_players` | teilweise | weltweite Suche nach einer Position, nur auf der Seite; sie ersetzt den Filter der Spielersuche im Spiel |
 | `fm_find_save_players` | teilweise | eigener Kader, Vereine der eigenen Liga und die gescouteten Spieler |
 | `fm_find_players` | teilweise | wie oben; Empfehlungen je Platz der Taktik in `fm_recommend_players` |
-| `fm_query_transfer_offers` | teilweise | interessierte Vereine und Zahl der Angebote; Aufbau eines Angebots noch nicht gesehen |
+| `fm_query_transfer_offers` | teilweise | `fm_get_transfer_offers`: offene Angebote mit Gebühr, Gehaltsanteil, Laufzeit, Klauseln und Optionen; geprüft an zwei Leihangeboten, Ablöseangebote und eigene noch nicht gesehen |
 | `fm_report_simultaneous_bench_cover` | gebaut | `fm_get_squad_planning`: Ersatz für alle Positionen gleichzeitig |
 
 ## Scouts und Empfehlungen
