@@ -195,10 +195,12 @@ def other_team(bridge: Bridge, team: str, player_id: int | None = None) -> dict[
     rows = [raw for raw in _team_rows(bridge, source) if player_id in (None, raw.get("UniqueId"))]
     if player_id is not None and not rows:
         raise BridgeError(f"No player {player_id} in {name}; without player_id this lists the ids.")
-    players, _ = _rate_team(bridge, rows, profile.role_marks(), source)
+    players, roles = _rate_team(bridge, rows, profile.role_marks(), source)
     for one in players:
         names, attributes = one.pop("names"), one.pop("attributes")
-        one["roles"] = sorted(one["roles"], key=lambda entry: -entry["index"])
+        one["roles"] = [
+            {"name": roles[entry["phase"], entry["position"], entry["role"]]["name"]} | entry
+            for entry in sorted(one["roles"], key=lambda entry: -entry["index"])]
         if player_id is None:
             one["roles"] = [entry for phase in PHASES for entry in [each for each in one["roles"] if each["phase"] == phase][:2]]
         else:

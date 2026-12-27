@@ -215,7 +215,8 @@ def test_another_team_with_stars_roles_and_attributes(fake, monkeypatch):
             "PlayerTraining.TrainingRating": 7.04, "AttributesMental": [{
                 "AttributeTypeInfo": {"ID": 1, "Name": "Mut"},
                 "AttributeValues": {"AttributeMinValue": value, "AttributeMaxValue": value, "AttributeImprovementLevel": 1}}],
-            "PositionalAbilitiesRoleTable": [{"TacticsRoleID": role, "CurrentAbilityStars": stars} for role in (1, 2, 3)]}}
+            "PositionalAbilitiesRoleTable": [
+                {"TacticsRoleID": role, "TacticsRoleName": f"Rolle {role}", "CurrentAbilityStars": stars} for role in (1, 2, 3)]}}
 
     def get(q):
         if "list" not in q:
@@ -232,7 +233,7 @@ def test_another_team_with_stars_roles_and_attributes(fake, monkeypatch):
     assert (first["stars"], first["potential_stars"], first["average_rating"], first["training_rating"], first["rising"]) == (1, 3.5, None, 7.0, 1)
     # Two roles for each phase, and the attributes only when asked for one player.
     assert [entry["phase"] for entry in first["roles"]] == ["in_possession"] * 2 + ["out_of_possession"] * 2
-    assert first["roles"][0]["role"] == "R1" and "attributes" not in first and "names" not in first
+    assert (first["roles"][0]["role"], first["roles"][0]["name"]) == ("R1", "Rolle 1") and "attributes" not in first and "names" not in first
     one, = ratings.other_team(bridge, "u19", 6)["players"]
     assert (one["name"], one["attributes"], len(one["roles"])) == ("P6", {"Mut": 8}, 6)
     with pytest.raises(BridgeError, match="No player 7 in C U19"):

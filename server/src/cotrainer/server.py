@@ -290,9 +290,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
     def fm_get_other_team(team: str, player_id: int | None = None) -> dict[str, Any]:
         """The club's second or youth team, by name or a clear part of it such as "U19": each player's stars now and potential
         (0 to 5, as the coaches see them), match and training rating, and best two roles per phase. With player_id one of these players
-        with every attribute and role. Good for who is ready for the first team or better off on loan. Takes a few seconds.
+        with every attribute and role. Good for who is ready for the first team or better off on loan. A whole team takes about 15 seconds.
 
-        0 stars mean below first-team level. index, base and weights as in fm_rate_squad_roles: our own guide values, say so. rising and
+        0 stars mean below first-team level, null that the game gives no rating. name is the role as the game shows it. index, base and weights as in fm_rate_squad_roles: our own guide values, say so. rising and
         falling count the arrows on the attributes. Contracts, wages, values, minutes and fitness of these teams aren't read yet: that
         is the co-trainer's limit, the user sees them in the game, so ask for them where advice hangs on them."""
         return ratings.other_team(bridge, team, player_id)
