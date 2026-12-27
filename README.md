@@ -397,7 +397,7 @@ anbietet, zeigt erst ein Bau gegen die echten Dateien, die BepInEx beim ersten S
 ### Versionen
 
 Die Version hat drei Zahlen, zum Beispiel 1.2.3: Neue Funktionen erhöhen die mittlere, reine Fehlerbehebungen die letzte. Die
-erste steigt, wenn Nutzer nach dem Update etwas umstellen müssen. Weil die Installation immer den neuesten Stand lädt, bringt
+erste steigt, wenn Nutzer nach dem Update etwas umstellen müssen oder wenn ein großer Schritt fertig ist, wie bei 2.0.0. Weil die Installation immer den neuesten Stand lädt, bringt
 jeder Pull Request, von dem Nutzer etwas merken, seine Version gleich mit:
 
 1. Neue Version in `server/src/cotrainer/__init__.py` bei `__version__` eintragen. Ist eine neue FM-Version im Spiel geprüft, dort
