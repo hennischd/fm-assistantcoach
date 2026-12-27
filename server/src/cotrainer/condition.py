@@ -56,13 +56,13 @@ def attribute_groups(raw: dict[str, Any]) -> dict[str, str]:
 def squad_condition(bridge: Bridge) -> dict[str, Any]:
     extra = ["IsInjured", "CurrentInjury", "CurrentInjuryIsRecurring", "BansOverview", "PlayerStatusFlagsForTeam"]
     rows, unanswered = squad_rows(bridge, [*_CONDITION.values(), *extra])
-    result: dict[str, Any] = {"players": [_condition(raw) for _, raw in rows]}
+    result: dict[str, Any] = {"players": [fitness(raw) for _, raw in rows]}
     if unanswered:
         result["unanswered"] = unanswered
     return result
 
 
-def _condition(raw: dict[str, Any]) -> dict[str, Any]:
+def fitness(raw: dict[str, Any]) -> dict[str, Any]:
     player = {field: _clean(raw.get(path)) for field, path in _CONDITION.items()}
     if player["condition"] == -1:
         player["condition"] = None

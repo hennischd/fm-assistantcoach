@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.23.0 (27.12.2026)
+
+Diese Version braucht ein neues Plugin.
+
+- Chat: Für die zweite Mannschaft und die U19 kennt der Co-Trainer jetzt auch Vertrag, Gehalt, Marktwert, Transferstatus, Leihe,
+  Einsatzminuten, Verletzungen und Fitness. Jugendspiele zählt das Spiel dabei offenbar nicht mit.
+- Taktiken > Beste Elf: Nimmst du die zweite Mannschaft und die U19 dazu, stellt die Seite dort keine Verletzten und Verliehenen
+  mehr auf.
+
 ## 1.22.0 (27.12.2026)
 
 Kommst du von 1.19.0 oder neuer, brauchst du kein neues Plugin.

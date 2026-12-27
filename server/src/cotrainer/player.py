@@ -30,23 +30,30 @@ def contracts(bridge: Bridge) -> dict[str, Any]:
         players.append({
             "id": raw.get("UniqueId"),
             "name": raw.get("Name"),
-            "contract_from": date(raw.get(_CONTRACT + "StartDate")),
-            "contract_until": date(raw.get(_CONTRACT + "EndDate")),
-            "wage": shown(raw.get(_CONTRACT + "Wage")),
+            **terms(raw),
             "wage_changes": {field: change for field, change in changes.items() if change},
             **{field: _add_ons(raw.get(_CONTRACT + path)) for field, path in _LISTS.items()},
-            "agreed_playing_time": shown(raw.get(_CONTRACT + "AgreedPlayingTime")),
-            "future_agreed_playing_time": shown(raw.get(_CONTRACT + "FutureAgreedPlayingTime")),
-            "value": text((raw.get("TransferValueRange") or {}).get("TransferValueRangeString")),
-            "transfer_status": text((((raw.get("TransferStatusDetails") or {}).get("TransferStatusDescription")) or {}).get("Text")),
-            "interested_clubs": raw.get("ActiveInterestedClubsCount"),
-            "offers": raw.get("ActiveTransferOffersCount"),
-            "home_grown": text(raw.get("HomeGrownStatusText")),
             "international_call_up": shown(raw.get("CallUpExpectations")),
-            "loan": _loan(raw),
+            "loan": loan(raw),
         })
     unanswered = sorted({name for item in answer["items"] for name in open_properties(item)})
     return {"count": len(players), "players": players} | ({"unanswered": unanswered} if unanswered else {})
+
+
+def terms(raw: dict[str, Any]) -> dict[str, Any]:
+    """Contract, value and what other clubs want, from one player's raw values."""
+    return {
+        "contract_from": date(raw.get(_CONTRACT + "StartDate")),
+        "contract_until": date(raw.get(_CONTRACT + "EndDate")),
+        "wage": shown(raw.get(_CONTRACT + "Wage")),
+        "agreed_playing_time": shown(raw.get(_CONTRACT + "AgreedPlayingTime")),
+        "future_agreed_playing_time": shown(raw.get(_CONTRACT + "FutureAgreedPlayingTime")),
+        "value": text((raw.get("TransferValueRange") or {}).get("TransferValueRangeString")),
+        "transfer_status": text((((raw.get("TransferStatusDetails") or {}).get("TransferStatusDescription")) or {}).get("Text")),
+        "interested_clubs": raw.get("ActiveInterestedClubsCount"),
+        "offers": raw.get("ActiveTransferOffersCount"),
+        "home_grown": text(raw.get("HomeGrownStatusText")),
+    }
 
 
 def out_on_loan(bridge: Bridge) -> dict[str, Any]:
@@ -120,7 +127,7 @@ def _add_ons(items: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return [{"name": text(item.get("AddOnNameString")), "value": text(item.get("AddOnValueString"))} for item in items or [] if not item.get("IsDisabled")]
 
 
-def _loan(raw: dict[str, Any]) -> dict[str, Any] | None:
+def loan(raw: dict[str, Any]) -> dict[str, Any] | None:
     # Without a loan the game still answers with empty options.
     if not raw.get("LoanContract.IsValid"):
         return None
