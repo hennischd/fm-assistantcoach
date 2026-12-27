@@ -45,7 +45,6 @@ _LATE_CHANGE, _LATE_INSTRUCTION = 85, 90
 _CHANGES = 5
 _SHOWN = 3
 _BOOKED_RISK = {"DR", "DL", "DC", "WBR", "WBL", "DM"}
-_STARS = "CoachCurrentAbilityStarRange"
 # The staff's advice is prose in the game's language. These words tell what it is about, and which way it goes.
 _ABOUT = {
     "tempo": r"\btempo", "width": r"\b(breite|breiter|enger|width|wider|narrower)", "pressing": r"\bpress(?!ing-?lini)", "passing": r"\b(pass|päss)",
@@ -98,8 +97,9 @@ def _people(bridge: Bridge, now: dict[str, Any]) -> dict[Any, dict[str, Any]]:
     if _squad.get("bridge") is not bridge or _squad.get("match") != match:
         rows, _ = squad_rows(bridge, ["UniqueId", "PositionCombinedString"])
         # The plugin allows the stars for the first team's own list only.
-        first = bridge.get("/get", [("root", "Human"), ("list", "Team.Players"), ("contexts", True), ("props", f"UniqueId,{_STARS}")])["items"]
-        stars = {row["values"].get("UniqueId"): lineup.middle(row["values"].get(_STARS)) for row in first}
+        first = [("root", "Human"), ("list", "Team.Players"), ("contexts", True)]
+        known = [row["values"] for row in bridge.get("/get", [*first, ("props", f"UniqueId,{lineup.NOW},{lineup.LATER}")])["items"]]
+        stars = {raw.get("UniqueId"): lineup.middle(raw.get(lineup.NOW)) for raw in lineup.with_stars(bridge, first, known)}
         _squad.update(bridge=bridge, match=match, people={
             raw.get("UniqueId"): {"positions": values.positions(raw.get("PositionCombinedString")), "stars": stars.get(raw.get("UniqueId"))}
             for _, raw in rows})

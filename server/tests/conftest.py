@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
+from cotrainer import lineup
 from cotrainer.bridge import Bridge
 
 
@@ -14,6 +15,11 @@ from cotrainer.bridge import Bridge
 def own_folder(tmp_path, monkeypatch):
     """What the co-trainer keeps must not land in the real folder of whoever runs the tests."""
     monkeypatch.setenv("COTRAINER_DATA", str(tmp_path / "kept"))
+
+
+@pytest.fixture(autouse=True)
+def no_pause(monkeypatch):
+    monkeypatch.setattr(lineup, "PAUSE", 0)
 
 
 @pytest.fixture

@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 1.24.1 (27.12.2026)
+
+Kommst du von 1.23.0 oder neuer, brauchst du kein neues Plugin.
+
+- Direkt nach dem Start von FM27 fehlten bei einzelnen Spielern Sterne oder Rollen, weil das Spiel sie erst beim ersten Nachfragen
+  ausrechnet. Der Co-Trainer fragt jetzt nach kurzer Pause noch einmal nach.
+
 ## 1.24.0 (27.12.2026)
 
 Kommst du von 1.23.0, brauchst du kein neues Plugin.

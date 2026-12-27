@@ -175,7 +175,8 @@ def test_finds_the_squads_players_in_other_teams(fake):
         asked.append(q["list"][0])
         if q["list"] == ["Club.Teams"]:
             return 200, {"items": [{"source": {}, "values": {"Name": name}} for name in ("C", "C U19", "C II")]}
-        return 200, {"items": [{"source": {}, "values": {"UniqueId": player_id}} for player_id in (5, 6)]}
+        return 200, {"items": [{"source": {}, "values": {
+            "UniqueId": player_id, **dict.fromkeys((ratings._NOW, ratings._LATER), {"MinValue": 12, "MaxValue": 12})}} for player_id in (5, 6)]}
 
     answers["/get"] = get
     assert [raw["UniqueId"] for raw in ratings._from_other_teams(bridge, {5})] == [5]
@@ -198,6 +199,39 @@ def test_ability_and_potential_of_the_whole_squad(fake):
 
     answers["/get"] = get
     assert ratings.ability_stars(bridge, {1, 5}, []) == {1: (2.5, 4), 5: (2.5, 4)}
+
+
+def test_asks_again_for_stars_the_game_has_not_worked_out_yet(fake, monkeypatch):
+    bridge = career(fake)
+    _, answers, _ = fake
+    single, asked = answers["/get"], []
+    monkeypatch.setattr(ratings.values, "role", lambda bridge, number, with_ball: f"R{number}")
+    marks = {phase: {} for phase in ratings.PHASES}
+    source = [("root", "Human"), ("list", "Club.Teams[1].Players"), ("contexts", True)]
+
+    def stars(value):
+        return {"MinValue": value, "MaxValue": value}
+
+    def get(q):
+        if "list" not in q:
+            return single(q)
+        asked.append((q["props"][0], tuple(q.get("ctx", ()))))
+        value = 14 if asked.count(asked[-1]) > 1 or "InPossession:false" in q.get("ctx", ()) else -1
+        return 200, {"items": [{"source": {}, "values": {
+            "UniqueId": 5, ratings._NOW: stars(14), ratings._LATER: stars(14),
+            "PositionalAbilitiesRoleTable": [{"TacticsRoleID": 1, "CurrentAbilityStars": stars(value)}]}}]}
+
+    answers["/get"] = get
+    _, found = ratings._role_stars(bridge, {"GK"}, marks, source, {5})
+    assert found["in_possession", "GK", "R1"] == {5: [2, 2]}
+    # Only what was open is asked again, and not for players nobody wants to know about.
+    assert len(asked) == 3
+    asked.clear()
+    ratings._role_stars(bridge, {"GK"}, marks, source, {6})
+    assert len(asked) == 2
+
+    raw, = ratings.lineup.with_stars(bridge, source, [{"UniqueId": 5, "Name": "P", ratings._NOW: stars(-1), ratings._LATER: stars(-1)}])
+    assert (raw["Name"], ratings.lineup.middle(raw[ratings._NOW]), ratings.lineup.middle(raw[ratings._LATER])) == ("P", 2, 2)
 
 
 def test_another_team_with_stars_roles_and_attributes(fake, monkeypatch):
