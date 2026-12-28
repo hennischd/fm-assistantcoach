@@ -4,7 +4,7 @@
 // Loaded before app.js, whose helpers are used here.
 
 const GROUPS = { keeper: ["GK"], centre: ["DC"], full: ["DR", "DL", "WBR", "WBL"], holding: ["DM"], midfield: ["MC"], wing: ["MR", "ML", "AMR", "AML"], attack: ["AMC"], striker: ["ST"] };
-const picked = { phase: "in_possession", group: "all", role: "", youth: false, extra: 0, oldest: null };
+const picked = { phase: "in_possession", group: "all", role: "", youth: false, extra: 0, oldest: null, nation: "" };
 const BENCH = 9;
 // Below this a difference between two players says little, so whoever holds a place keeps it.
 const NOISE = 2;
@@ -95,6 +95,15 @@ function ageFilter() {
   filter.node = options(el("select", { "aria-label": t("replace.oldest"), onchange: () => { picked.oldest = Number(filter.node.value) || null; filter.changed(); } }),
     [["", t("replace.any_age")], ...AGES.map((age) => [String(age), t("replace.up_to_age", { age })])], String(picked.oldest ?? ""));
   return filter;
+}
+
+// Only players from one of the nations found. The last choice stays as long as somebody comes from there.
+function nationFilter(players, changed) {
+  const nations = [...new Set(players.map((player) => player.nation).filter(Boolean))].sort((a, b) => a.localeCompare(b, texts.locale));
+  let nation = nations.includes(picked.nation) ? picked.nation : "";
+  const node = options(el("select", { "aria-label": t("replace.nation"), onchange: () => { nation = picked.nation = node.value; changed(); } }),
+    [["", t("replace.any_nation")], ...nations.map((name) => [name, name])], nation);
+  return { node: nations.length ? el("div", { class: "bar filter" }, node) : null, chosen: () => nation, fits: (player) => !nation || player.nation === nation };
 }
 
 const roleCell = (entry, roles) => by(`${entry.position} ${entry.role}`, el("span", { class: "role" }, el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)), ` ${roles.get(roleKey(entry)).name}`));
@@ -446,6 +455,7 @@ async function replacements(slot, world, age, tell) {
   const better = rated.filter((one) => one.better === null || one.better > 0);
   const [list, duel] = [el("div", {}), el("div", { class: "duel" })];
   const budget = budgetFilter(results[0][0], true, () => draw());
+  const nation = nationFilter(better.map((one) => one.player), () => draw());
   const open = ({ player, found }) => {
     const before = { ...picked };
     Object.assign(picked, { phase: "in_possession", role: slot.role_in_possession });
@@ -458,9 +468,11 @@ async function replacements(slot, world, age, tell) {
     const affordable = ({ player }) => !budget || budget.fits(player);
     const young = better.filter(({ player }) => age.fits(player));
     const tooOld = better.length - young.length;
-    const shown = young.filter(affordable);
-    const close = shown.length ? [] : rated.filter((one) => !better.includes(one) && age.fits(one.player) && affordable(one)).slice(0, 5);
-    const reason = young.length ? "replace.too_expensive" : tooOld ? "replace.too_old" : rated.length ? "replace.nobody" : "replace.unrated";
+    const theirs = young.filter(({ player }) => nation.fits(player));
+    const unknown = nation.chosen() ? young.filter(({ player }) => !player.nation).length : 0;
+    const shown = theirs.filter(affordable);
+    const close = shown.length ? [] : rated.filter((one) => !better.includes(one) && age.fits(one.player) && nation.fits(one.player) && affordable(one)).slice(0, 5);
+    const reason = theirs.length ? "replace.too_expensive" : young.length ? "replace.other_nations" : tooOld ? "replace.too_old" : rated.length ? "replace.nobody" : "replace.unrated";
     const rows = (players) => filled([
       [t("roles.compare"), (one) => (one.now === null ? EMPTY : by(null, el("button", { type: "button", class: "pick", "aria-label": t("roles.compare_with", { player: one.player.name }), onclick: () => open(one) }, "+")))],
       [t("common.player"), ({ player }) => by(player.name, candidate(player))],
@@ -472,8 +484,9 @@ async function replacements(slot, world, age, tell) {
       [t("contracts.value"), ({ player }) => by(player.value_up_to ?? null, show(player.value))],
     ], players);
     list.replaceChildren(...(shown.length ? [rows(shown.slice(0, SHOWN)), shown.length > SHOWN ? el("p", { class: "soft" }, t("replace.more", { shown: SHOWN, count: shown.length })) : null].filter(Boolean)
-      : [el("p", {}, t(reason, { count: young.length || tooOld, player: show(slot.name), age: picked.oldest })), ...(close.length ? [el("p", {}, t("replace.close")), rows(close)] : [])]),
-    ...(shown.length && young.length > shown.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: young.length - shown.length }))] : []),
+      : [el("p", {}, t(reason, { count: theirs.length || young.length || tooOld, player: show(slot.name), age: picked.oldest, nation: nation.chosen() })), ...(close.length ? [el("p", {}, t("replace.close")), rows(close)] : [])]),
+    ...(shown.length && theirs.length > shown.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: theirs.length - shown.length }))] : []),
+    ...(unknown ? [el("p", { class: "soft" }, t("replace.unknown_nation", { count: unknown }))] : []),
     ...(young.length && tooOld ? [el("p", { class: "soft" }, t("replace.older_too", { count: tooOld, age: picked.oldest }))] : []));
   };
   age.changed = draw;
@@ -481,7 +494,7 @@ async function replacements(slot, world, age, tell) {
   const notes = !searched ? [] : [
     el("p", { class: "soft" }, t("replace.searched", { count: searched.found }), searched.interest.length ? ` ${t("replace.interest", { setting: searched.interest.join(", ") })}` : ""),
     el("p", {}, t("replace.filter_gone"))];
-  return [budget?.node, duel, list, ...failed, ...notes, el("p", { class: "soft" }, t("replace.basis", { count: rated.length }))].filter(Boolean);
+  return [nation.node, budget?.node, duel, list, ...failed, ...notes, el("p", { class: "soft" }, t("replace.basis", { count: rated.length }))].filter(Boolean);
 }
 
 async function replacementCard() {

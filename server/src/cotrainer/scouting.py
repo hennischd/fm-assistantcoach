@@ -60,7 +60,6 @@ def _found(bridge: Bridge, raw: dict[str, Any]) -> dict[str, Any]:
     terms = raw.get(f"{_REPORT}.ScoutedTransferInfo") or {}
     return {
         **_identity(raw),
-        "nation": raw.get("Nation.Name"),
         "knowledge": values.text((raw.get("ScoutingKnowledgeLevel") or {}).get("Text")),
         "days_since_scouted": values.shown(raw.get("DaysSinceLastScouted")),
         "being_scouted": raw.get("IsBeingScouted"),
@@ -201,7 +200,7 @@ def _budget(bridge: Bridge) -> int | None:
 
 def _known(bridge: Bridge, budget: int | None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     rows = bridge.get("/get", [("root", "Human"), ("list", PLAYERS), ("contexts", True), *condition.ATTRIBUTE_CONTEXTS, (
-        "props", ",".join([*_IDENTITY, *_OPINION, *condition.ATTRIBUTE_PATHS]))])["items"]
+        "props", ",".join([*_IDENTITY, *_OPINION, "Nation.Name", *condition.ATTRIBUTE_PATHS]))])["items"]
     own = _own_club(bridge)
     players = [_candidate(row["values"], budget) for row in rows if row["values"].get("Club.Name") != own]
     for player in players:
@@ -244,7 +243,7 @@ def _league(bridge: Bridge, budget: int | None) -> list[dict[str, Any]]:
         if team["values"].get("UniqueId") == own:
             continue
         rows = bridge.get("/get", [("root", "Human"), ("list", f"{TEAMS}[{index}].Players"), ("contexts", True), *condition.ATTRIBUTE_CONTEXTS, (
-            "props", ",".join([path for path in [*_IDENTITY, *_OPINION] if path != "Club.Name"] + groups))])["items"]
+            "props", ",".join([path for path in [*_IDENTITY, *_OPINION, "Nation.Name"] if path != "Club.Name"] + groups))])["items"]
         players += [_candidate(row["values"], budget) | {"club": team["values"].get("Name")} for row in rows]
     return players
 
@@ -253,6 +252,8 @@ def _identity(raw: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": raw.get("UniqueId"), "name": raw.get("Name"), "age": raw.get("Age"), "club": raw.get("Club.Name"),
         "positions": raw.get("PositionCombinedString"),
+        # Left open for whom the player search finds: it isn't on the list of checked reads there.
+        "nation": raw.get("Nation.Name"),
         "recommendation": values.text(raw.get("ScoutRecommendation")),
         "stars": lineup.middle(raw.get("ScoutCurrentAbilityStarRange")),
         "potential_stars": lineup.middle(raw.get("ScoutPotentialAbilityStarRange")),

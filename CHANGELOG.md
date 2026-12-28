@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 2.2.0 (28.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: Bei „Einen besseren Spieler finden“ siehst du jetzt die Nation jedes Spielers und kannst die Liste danach filtern. Das gilt
+  für Spieler deiner Scouts und deiner Liga. Bei Spielern aus der weltweiten Suche kennt der Co-Trainer die Nation noch nicht.
+
 ## 2.1.0 (28.12.2026)
 
 Kommst du von 2.0.0, brauchst du kein neues Plugin.
