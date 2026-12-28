@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 2.1.0 (28.12.2026)
+
+Kommst du von 2.0.0, brauchst du kein neues Plugin.
+
+- Kaderplanung: Bei „Einen besseren Spieler finden“ kannst du jetzt ein Höchstalter auswählen. Änderst du es nach der Suche, passt sich
+  die Liste sofort an, ohne neu zu suchen. Gäbe es bessere Spieler, die älter sind, steht das dabei.
+
 ## 2.0.0 (27.12.2026)
 
 Diese Version braucht ein neues Plugin, sonst musst du nichts umstellen.
