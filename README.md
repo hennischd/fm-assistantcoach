@@ -496,15 +496,16 @@ cd server && uv run pytest                                   # Server gegen eine
 Die Platzhalter in `plugin/GameStubs` beweisen nur, dass der Code in sich stimmt. Ob das Spiel die Funktionen wirklich so
 anbietet, zeigt erst ein Bau gegen die echten Dateien, die BepInEx beim ersten Spielstart erzeugt. Diese stammen aus dem Spiel und gehören nicht ins Repo.
 
-### FM27 für Tests selbst starten (Mac)
+### FM27 für Tests selbst starten
 
 ```
-python3 scripts/mac/teststart.py install             # einmal bei beendetem Spiel, nach jedem Spielupdate wieder
-python3 scripts/mac/teststart.py run -- <Testbefehl>  # starten, Spielstand laden, testen, prüfen, beenden
+python3 scripts/teststart.py install             # einmal bei beendetem Spiel, nach jedem Spielupdate wieder
+python3 scripts/teststart.py run -- <Testbefehl>  # starten, Spielstand laden, testen, prüfen, beenden
 ```
 
 Geladen wird der Spielstand, den das Spiel den letzten nennt. Mit `--save "<Dateiname ohne .fm>"` nimmt das Skript einen bestimmten und
-merkt ihn sich für die nächsten Starts, `--save ""` stellt wieder auf den letzten um.
+merkt ihn sich für die nächsten Starts, `--save ""` stellt wieder auf den letzten um. Unter Windows heißt der Aufruf
+`uv run --no-project python scripts/teststart.py …`.
 
 Ein eigenes kleines Plugin (`plugin/CoTrainer.TestStart`) bedient dafür die Menüs des Spiels, wie man es selbst tun würde. Es wird
 nicht mitinstalliert und tut bei normalen Starts nichts. Das Skript speichert nie. Es rührt ein Spiel, das jemand anders gestartet
