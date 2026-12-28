@@ -3,6 +3,14 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 2.3.0 (28.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: Bei „Einen besseren Spieler finden“ kannst du nach der Suche einen Mindestwert für ein Attribut wählen, zum Beispiel
+  Schnelligkeit ab 14. Die wichtigen Attribute der Rolle stehen oben, der Wert erscheint in der Liste. Kennen deine Scouts nur eine Spanne,
+  zählt die Mitte. Das gilt auch für die weltweite Suche.
+
 ## 2.2.0 (28.12.2026)
 
 Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
