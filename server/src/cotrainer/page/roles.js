@@ -4,13 +4,14 @@
 // Loaded before app.js, whose helpers are used here.
 
 const GROUPS = { keeper: ["GK"], centre: ["DC"], full: ["DR", "DL", "WBR", "WBL"], holding: ["DM"], midfield: ["MC"], wing: ["MR", "ML", "AMR", "AML"], attack: ["AMC"], striker: ["ST"] };
-const picked = { phase: "in_possession", group: "all", role: "", youth: false, extra: 0, oldest: null, nation: "", skill: "", least: 12 };
+const picked = { phase: "in_possession", group: "all", role: "", youth: false, extra: 0, oldest: null, nation: "", skill: "", least: 12, potential: "", ends: "" };
 const BENCH = 9;
 // Below this a difference between two players says little, so whoever holds a place keeps it.
 const NOISE = 2;
 // What a sale could add to the transfer budget, in the user's currency.
 const EXTRAS = [0, 5e5, 1e6, 2e6, 5e6, 1e7];
 const STEP = 5e5;
+const POTENTIAL = [2, 2.5, 3, 3.5, 4, 4.5, 5];
 const LEAST = Array.from({ length: 13 }, (_, i) => 8 + i);
 const AGES = Array.from({ length: 19 }, (_, i) => 17 + i);
 const EVEN = 5; // from here on an arrow points straight up or down
@@ -58,7 +59,7 @@ function roleFilter(roles, changed) {
 
 const inShort = (value, currency) => `${value.toLocaleString(texts.locale, { notation: "compact", maximumFractionDigits: 2 })} ${currency}`;
 
-// Only players the transfer budget pays for, if need be with some money on top. null if the game gives no budget.
+// Only players the transfer budget pays for, if need be with some money on top, and those who soon cost no fee. null if the game gives no budget.
 function budgetFilter({ transfer_budget: budget, currency }, on, changed) {
   if (typeof budget !== "number") return null;
   const name = `extra-${Math.random()}`;
@@ -79,7 +80,7 @@ function budgetFilter({ transfer_budget: budget, currency }, on, changed) {
   const add = (value) => { extra = picked.extra = value; only.checked = true; refresh(); changed(); };
   refresh();
   return {
-    fits: (player) => !only.checked || (typeof player.value_up_to === "number" && player.value_up_to <= Math.max(0, budget + extra)),
+    fits: (player) => !only.checked || Boolean(player.free_from) || (typeof player.value_up_to === "number" && player.value_up_to <= Math.max(0, budget + extra)),
     node: el("div", { class: "budget" }, el("label", { class: "check" }, only, t("roles.budget_only", { amount: money(budget) })),
       el("div", { class: "bar filter" }, el("span", {}, t("roles.extra")),
         el("div", { class: "switch", role: "group", "aria-label": t("roles.extra") }, EXTRAS.map((value, i) => el("label", {}, presets[i], el("span", {}, value ? money(value) : t("roles.extra_none"))))),
@@ -129,6 +130,19 @@ function listFilter({ players, names, first }, changed) {
     refresh();
     nodes.push(least);
   }
+  if (players.some((player) => typeof player.potential_stars === "number")) {
+    add(t("player.potential"), "potential", [["", t("replace.any_potential")], ...POTENTIAL.map((value) => [value, t("replace.potential_from", { value: decimal(value) })])],
+      (player) => (typeof player.potential_stars === "number" ? player.potential_stars >= Number(picked.potential) : null));
+  }
+  const years = [...new Set(players.map((player) => player.contract_until?.slice(0, 4)).filter(Boolean))].sort();
+  if (years.length) {
+    // Whoever has no club has no contract left to wait for.
+    add(t("contracts.until"), "ends", [["", t("replace.any_end")], ...(players.some((player) => player.free_from) ? [["free", t("replace.free_soon")]] : []), ...years.map((year) => [year, t("replace.ends_by", { year })])], (player) => {
+      if (!player.club) return true;
+      if (!player.contract_until) return null;
+      return picked.ends === "free" ? Boolean(player.free_from) : player.contract_until.slice(0, 4) <= picked.ends;
+    });
+  }
   const answers = (player) => checks.map((check) => check(player));
   return {
     node: nodes.length ? el("div", { class: "bar filter" }, nodes) : null,
@@ -139,6 +153,7 @@ function listFilter({ players, names, first }, changed) {
   };
 }
 
+const freeFrom = (player) => (player.free_from ? el("small", { class: "good" }, t("roles.free_from", { date: day(player.free_from) })) : null);
 const roleCell = (entry, roles) => by(`${entry.position} ${entry.role}`, el("span", { class: "role" }, el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)), ` ${roles.get(roleKey(entry)).name}`));
 const alsoGood = (entries, roles) => {
   const seen = new Set([entries[0].role]);
@@ -426,7 +441,7 @@ function outsiders(found) {
       [t("roles.attributes"), (player) => by(best.get(player).attributes, show(best.get(player).attributes))],
       [t("roles.performance"), (player) => by(player.average_rating ?? null, decimal(player.average_rating)), true],
       [t("roles.minutes"), (player) => by(player.minutes || null, show(player.minutes)), true],
-      [t("contracts.value"), (player) => { const { value } = worth(player.value); return by(value, el("span", { class: "who" }, show(player.value), player.within_transfer_budget === false ? el("small", {}, t("scouting.over_budget")) : null)); }],
+      [t("contracts.value"), (player) => { const { value } = worth(player.value); return by(value, el("span", { class: "who" }, show(player.value), freeFrom(player) || (player.within_transfer_budget === false ? el("small", {}, t("scouting.over_budget")) : null))); }],
     ], players.slice(0, SHOWN)), players.length > SHOWN ? el("p", { class: "soft" }, t("roles.more", { shown: SHOWN, count: players.length })) : null].filter(Boolean) : [el("p", {}, t("roles.nobody"))]),
       ...(all.length > players.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: all.length - players.length }))] : []));
   };
@@ -512,13 +527,13 @@ async function replacements(slot, world, age, tell) {
     const rows = (players) => filled([
       [t("roles.compare"), (one) => (one.now === null ? EMPTY : by(null, el("button", { type: "button", class: "pick", "aria-label": t("roles.compare_with", { player: one.player.name }), onclick: () => open(one) }, "+")))],
       [t("common.player"), ({ player }) => by(player.name, candidate(player))],
-      [t("player.club"), ({ player }) => player.club || t("coaching.free")],
+      [t("player.club"), ({ player }) => by(player.club || t("coaching.free"), el("span", { class: "who" }, player.club || t("coaching.free"), player.contract_until ? el("small", {}, t("replace.until", { date: day(player.contract_until) })) : null))],
       [t("scouting.source"), ({ source }) => t(source)],
       [t("roles.index"), ({ index, half, player }) => by(index, el("span", { class: "who" }, points(index), half ? el("small", {}, t("replace.half")) : null, player.knowledge ? el("small", {}, player.knowledge) : null))],
       [t("roles.difference"), ({ better: value }) => difference(value), true],
       ...(picked.skill ? [[filter.skill(), ({ player }) => { const value = player.attributes[picked.skill]; return by(amount(value) ?? null, show(value)); }]] : []),
       [t("roles.stars"), ({ player }) => starPair(player), true],
-      [t("contracts.value"), ({ player }) => by(player.value_up_to ?? null, show(player.value))],
+      [t("contracts.value"), ({ player }) => by(player.value_up_to ?? null, el("span", { class: "who" }, show(player.value), freeFrom(player)))],
     ], players);
     list.replaceChildren(...(shown.length ? [rows(shown.slice(0, SHOWN)), shown.length > SHOWN ? el("p", { class: "soft" }, t("replace.more", { shown: SHOWN, count: shown.length })) : null].filter(Boolean)
       : [el("p", {}, t(reason, { count: theirs.length || young.length || tooOld, player: show(slot.name), age: picked.oldest })), ...(close.length ? [el("p", {}, t("replace.close")), rows(close)] : [])]),

@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 2.4.0 (28.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: Bei „Einen besseren Spieler finden“ kannst du nach der Suche auch nach Potenzial und Vertragsende filtern. Das
+  Vertragsende steht jetzt beim Verein.
+- Spieler mit höchstens sechs Monaten Restvertrag blendet der Budgetfilter nicht mehr aus, auch wenn ihr Marktwert zu hoch ist. Bei ihnen
+  steht „ablösefrei ab“ mit Datum, denn sie kommen erst nach Vertragsende. Das gilt auch im Rollenvergleich.
+
 ## 2.3.0 (28.12.2026)
 
 Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.

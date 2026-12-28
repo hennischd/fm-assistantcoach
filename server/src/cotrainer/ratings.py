@@ -4,6 +4,7 @@ What goes in is what the game shows the manager: the attributes it marks for the
 ratings and the training rating. How much each of them counts is our own guide value, not the game's."""
 
 import time
+from datetime import date, timedelta
 from typing import Any
 
 from . import club, condition, history, lineup, planning, player, profile, scouting, tactics, training, values
@@ -22,6 +23,8 @@ _FULL_MINUTES = 900
 _SOLID = 60
 # How long the squad's ratings serve as what others are compared with, in seconds.
 _RECENT = 600
+# From this many months before the end of a contract a player may agree terms with another club.
+_TERMS_AHEAD = 6
 # So many players without a match rating for the season before are enough to know that the game has none.
 _ASKED = 3
 _RATING = "PlayerTraining.TrainingRating"
@@ -269,6 +272,7 @@ def rate_scouted(bridge: Bridge) -> dict[str, Any]:
     unread: list[str] = []
     numbers = _newer(lambda: _per_90(bridge, source, ["Minutes", "Appearances", "AverageRating"]), {}, unread, "per_90")
     prices = _budget(bridge, players)
+    _free_soon(bridge, players)
     return _compared(own, [one | {"per_90": {}} | numbers.get(one["id"], {}) for one in players], roles, stars) | {"unread": unread} | prices
 
 
@@ -278,6 +282,7 @@ def rate_league(bridge: Bridge) -> dict[str, Any]:
     roles = {(role["phase"], role["position"], role["role"]): role for role in own["roles"]}
     players = scouting.league_players(bridge)
     prices = _budget(bridge, players)
+    _free_soon(bridge, players)
     return _compared(own, players, roles, None) | prices
 
 
@@ -289,6 +294,7 @@ def rate_search(bridge: Bridge, position: str) -> dict[str, Any]:
     roles = {(role["phase"], role["position"], role["role"]): role for role in own["roles"]}
     search = scouting.searched(bridge, position)
     prices = _budget(bridge, search["players"])
+    _free_soon(bridge, search["players"])
     return _compared(own, search["players"], roles, None) | prices | {"found": search["found"], "interest": search["interest"]}
 
 
@@ -314,6 +320,17 @@ def _budget(bridge: Bridge, players: list[dict[str, Any]]) -> dict[str, Any]:
         pounds = one.pop("pounds")
         one["value_up_to"] = None if pounds is None else round(pounds * rate)
     return {"transfer_budget": budget, "currency": currency}
+
+
+def _free_soon(bridge: Bridge, players: list[dict[str, Any]]) -> None:
+    """Sets free_from on each player: the day they cost no fee, if they may already agree terms with another club."""
+    now = status(bridge).get("game_date")
+    today = date.fromisoformat(now[:10]) if now else None
+    for one in players:
+        until = one.get("contract_until")
+        end = date.fromisoformat(until[:10]) if until and today else None
+        soon = end and today <= end and (end.year - today.year) * 12 + end.month - today.month - (end.day < today.day) < _TERMS_AHEAD
+        one["free_from"] = (end + timedelta(days=1)).isoformat() if soon else None
 
 
 def _compared(own: dict[str, Any], players: list[dict[str, Any]], roles: dict[Any, Any], stars: dict[Any, Any] | None) -> dict[str, Any]:
