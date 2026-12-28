@@ -500,11 +500,14 @@ anbietet, zeigt erst ein Bau gegen die echten Dateien, die BepInEx beim ersten S
 
 ```
 python3 scripts/mac/teststart.py install             # einmal bei beendetem Spiel, nach jedem Spielupdate wieder
-python3 scripts/mac/teststart.py run -- <Testbefehl>  # starten, letzten Spielstand laden, testen, prüfen, beenden
+python3 scripts/mac/teststart.py run -- <Testbefehl>  # starten, Spielstand laden, testen, prüfen, beenden
 ```
 
-Ein eigenes kleines Plugin (`plugin/CoTrainer.TestStart`) ruft dafür die Funktion des Spiels auf, die den letzten Spielstand lädt. Es
-wird nicht mitinstalliert und tut bei normalen Starts nichts. Das Skript speichert nie. Es rührt ein Spiel, das jemand anders gestartet
+Geladen wird der Spielstand, den das Spiel den letzten nennt. Mit `--save "<Dateiname ohne .fm>"` nimmt das Skript einen bestimmten und
+merkt ihn sich für die nächsten Starts, `--save ""` stellt wieder auf den letzten um.
+
+Ein eigenes kleines Plugin (`plugin/CoTrainer.TestStart`) bedient dafür die Menüs des Spiels, wie man es selbst tun würde. Es wird
+nicht mitinstalliert und tut bei normalen Starts nichts. Das Skript speichert nie. Es rührt ein Spiel, das jemand anders gestartet
 hat, nicht an und beendet sein eigenes nur, wenn sich Karriere, Datum und Spielstände seit dem Laden nicht geändert haben.
 
 ### Versionen

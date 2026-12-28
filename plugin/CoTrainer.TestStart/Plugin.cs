@@ -3,9 +3,8 @@ using BepInEx.Unity.IL2CPP;
 
 namespace CoTrainer.TestStart;
 
-// For development only. Loads the last save after a start that scripts/mac/teststart.py asked for, through the game's own
-// "load last save". On request it quits that game again,
-// without saving. It can do nothing else. Without a fresh request, on every normal start, it does nothing.
+// For development only. Loads a save after a start that scripts/mac/teststart.py asked for, through the game's own screens.
+// On request it quits that game again, without saving. It can do nothing else. Without a fresh request, on every normal start, it does nothing.
 [BepInPlugin("fm.cotrainer.teststart", "FM CoTrainer Test Start", "1.0.0")]
 public sealed class Plugin : BasePlugin
 {
@@ -25,6 +24,7 @@ public sealed class Plugin : BasePlugin
         }
 
         var age = DateTime.UtcNow - request.LastWriteTimeUtc;
+        SaveLoader.Save = File.ReadAllText(request.FullName).Trim();
         // Counts once: the next start is a normal one again.
         request.Delete();
 
@@ -34,9 +34,9 @@ public sealed class Plugin : BasePlugin
             return;
         }
 
-        LastSaveLoader.Report = new Report(Path.Combine(Folder, "report"), Log);
-        LastSaveLoader.Report.Say("asked", "The last save will be loaded once the start screen is up.");
-        LastSaveLoader.QuitRequest = Path.Combine(Folder, "quit");
-        AddComponent<LastSaveLoader>();
+        SaveLoader.Report = new Report(Path.Combine(Folder, "report"), Log);
+        SaveLoader.Report.Say("asked", $"Once the start screen is up, this gets loaded: {(SaveLoader.Save.Length > 0 ? SaveLoader.Save : "the last save")}");
+        SaveLoader.QuitRequest = Path.Combine(Folder, "quit");
+        AddComponent<SaveLoader>();
     }
 }

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Starts FM27 for tests on the Mac, loads the last save, runs tests against it and quits again. For development only.
+"""Starts FM27 for tests on the Mac, loads a save, runs tests against it and quits again. For development only.
 
     python3 scripts/mac/teststart.py install          builds the plugin that loads the save (game closed; needed once per game update)
     python3 scripts/mac/teststart.py run -- <command>  start, command, check that nothing changed, quit
     python3 scripts/mac/teststart.py start | check | stop | status   the same in single steps
+
+It loads the save named by --save, which is remembered, otherwise the one the game calls the last.
 
 It never saves and never takes over a game somebody else started. It quits only its own one, and only if nobody has played
 or saved since. If in doubt the game stays open.
@@ -132,10 +134,12 @@ def start(allow_unchecked: bool = False) -> None:
     before = saves()
     if not before:
         raise Refused(f"No saves in {SAVES}.")
+    wanted = wanted_save()
+    refuse_unknown(wanted)
     STATE.mkdir(parents=True, exist_ok=True)
     for old in ("report", "session.json", "quit"):
         (STATE / old).unlink(missing_ok=True)
-    (STATE / "request").touch()
+    (STATE / "request").write_text(wanted, encoding="utf-8")
     subprocess.run(["open", f"steam://rungameid/{app}"], check=True)
 
     try:
@@ -153,10 +157,22 @@ def start(allow_unchecked: bool = False) -> None:
     check()
 
 
+def wanted_save() -> str:
+    """The name of the save to load, without ".fm". Empty for the one the game calls the last."""
+    file = STATE / "save"
+    return file.read_text(encoding="utf-8").strip() if file.is_file() else ""
+
+
+def refuse_unknown(wanted: str) -> None:
+    if wanted and f"{wanted}.fm" not in (known := saves()):
+        raise Refused(f"There is no save called {wanted}, only: {', '.join(Path(name).stem for name in known)}")
+
+
 def loaded_save(files: dict) -> str | None:
-    """The save the game named in its question. What it calls the last one isn't always the newest file."""
-    question = next((line for line in (STATE / "report").read_text(encoding="utf-8").splitlines() if line.startswith("confirming")), "")
-    named = [name for name in files if Path(name).stem in question]
+    """The save the game showed before loading. What it calls the last one isn't always the newest file."""
+    lines = (STATE / "report").read_text(encoding="utf-8").splitlines()
+    shown = next((line for line in lines if line.startswith(("confirming", "selected"))), "")
+    named = [name for name in files if Path(name).stem in shown]
     return max(named, key=len, default=None)
 
 
@@ -225,10 +241,9 @@ def stop() -> None:
         raise Refused(f"{error}. FM27 stays open, somebody may have played.") from error
     if kept["career"] and somebody_at_the_game(kept["pid"]):
         raise Refused("Somebody is using FM27 right now. It stays open.")
-    # The game's own way to quit without saving. The signal is for a game whose start got stuck; never a forced kill.
-    if kept["career"]:
-        (STATE / "quit").touch()
-    if not kept["career"] or not has_ended(kept["pid"]):
+    # The game's own way to quit without saving. The signal is for a game that got stuck; never a forced kill.
+    (STATE / "quit").touch()
+    if not has_ended(kept["pid"]):
         (STATE / "quit").unlink(missing_ok=True)
         print("Ending FM27 with a signal, macOS may report a crash.")
         os.kill(kept["pid"], signal.SIGTERM)
@@ -270,13 +285,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("what", choices=["install", "run", "start", "check", "stop", "status"])
     parser.add_argument("--unchecked", action="store_true", help="start although the plugin's lock is off")
-    parser.add_argument("command", nargs="*", help="for run, after --")
-    args = parser.parse_args()
-    if (args.what == "run") != bool(args.command):
+    parser.add_argument("--save", help="the save to load, by its name without .fm, now and from now on; empty for the last one")
+    # Split by hand: Python 3.9 doesn't take options between "run" and "--".
+    given = sys.argv[1:]
+    end = given.index("--") if "--" in given else len(given)
+    command = given[end + 1:]
+    args = parser.parse_args(given[:end])
+    if (args.what == "run") != bool(command):
         parser.error("run needs a command after --, the others take none")
     try:
+        if args.save is not None:
+            refuse_unknown(args.save)
+            STATE.mkdir(parents=True, exist_ok=True)
+            (STATE / "save").write_text(args.save, encoding="utf-8")
         if args.what == "run":
-            return run(args.command, args.unchecked)
+            return run(command, args.unchecked)
         if args.what == "start":
             start(args.unchecked)
         else:
