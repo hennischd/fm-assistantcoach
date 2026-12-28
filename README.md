@@ -10,7 +10,7 @@ Projekte, auf denen der Co-Trainer aufbaut, stehen unter [Vorbilder und Quellen]
 
 | | macOS (Apple Silicon) | Windows |
 |---|---|---|
-| Plugin | geprüft im Spiel mit FM 27.2.1 | im Spiel ungetestet, kein Testgerät vorhanden |
+| Plugin | geprüft im Spiel mit FM 27.2.1 | geprüft im Spiel mit FM 27.2.1 |
 | Server | automatische Tests | automatische Tests |
 
 **[Was der Co-Trainer kann](#was-der-co-trainer-kann)** · **[Zur Installation für Mac und Windows](#installation)**
@@ -178,9 +178,8 @@ Du brauchst keine Programmierkenntnisse, nur etwa 30 Minuten. Unter Windows erle
 kannst du alle Befehle kopieren und einfügen.
 
 - **[Anleitung für den Mac](#installation-auf-dem-mac)**: mit FM 27.2.1 im Spiel geprüft.
-- **[Anleitung für Windows](#installation-unter-windows)**: noch nie mit dem echten Spiel getestet, weil uns ein Windows-PC mit
-  FM27 fehlt. Einrichtung, Übersetzen des Plugins und Server werden dort nur automatisch geprüft, mit einem nachgestellten
-  Spiel. Rückmeldungen gern als
+- **[Anleitung für Windows](#installation-unter-windows)**: mit FM 27.2.1 über Steam im Spiel geprüft, auch die Einrichtung per
+  Doppelklick. Rückmeldungen gern als
   [Issue](https://github.com/hennischd/fm-assistantcoach/issues).
 
 > **Vorher sichern:** Speichere deine Karriere im Spiel unter einem zweiten Namen und probiere den Co-Trainer zuerst damit aus.
