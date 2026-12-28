@@ -26,6 +26,19 @@ STEAM = [
 BEPINEX = ["FM27-BepInEx/BepInEx", "BepInEx"]
 
 
+def registered_steam() -> list[Path]:
+    """Where Steam says it is installed. On Windows people often put it on another drive."""
+    if sys.platform != "win32":
+        return []
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
+            return [Path(winreg.QueryValueEx(key, "SteamPath")[0])]
+    except OSError:  # no Steam
+        return []
+
+
 def steam_libraries(steam: Path) -> list[Path]:
     """Steam's own folder and every other library it lists, e.g. on an external disk."""
     index = steam / "steamapps" / "libraryfolders.vdf"
@@ -52,7 +65,7 @@ def main() -> int:
     parser.add_argument("--no-install", action="store_true", help="don't copy the plugin into BepInEx")
     args = parser.parse_args()
 
-    game = args.game or find_game(STEAM)
+    game = args.game or find_game([*registered_steam(), *STEAM])
     if game is None or not game.is_dir():
         return fail(f"{GAME} not found. Pass its folder with --game.")
     bepinex = find_bepinex(game)

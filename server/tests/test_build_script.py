@@ -1,4 +1,5 @@
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,22 @@ def test_finds_the_game_in_a_second_library(tmp_path):
     listed = str(external).replace("\\", "\\\\")
     (steam / "steamapps" / "libraryfolders.vdf").write_text(f'"libraryfolders" {{ "1" {{ "path"\t\t"{listed}" }} }}')
     assert build_plugin.find_game([tmp_path / "missing", steam]) == game
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the registry is Windows only")
+def test_asks_the_registry_for_steam(monkeypatch):
+    import winreg
+
+    name = r"Software\fm-cotrainer-test"
+    open_key = winreg.OpenKey
+    monkeypatch.setattr(winreg, "OpenKey", lambda root, path: open_key(root, name))
+    assert build_plugin.registered_steam() == []
+    try:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, name) as key:
+            winreg.SetValueEx(key, "SteamPath", 0, winreg.REG_SZ, "d:/steam")
+        assert build_plugin.registered_steam() == [Path("d:/steam")]
+    finally:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, name)
 
 
 def test_no_game(tmp_path):
