@@ -4,13 +4,14 @@
 // Loaded before app.js, whose helpers are used here.
 
 const GROUPS = { keeper: ["GK"], centre: ["DC"], full: ["DR", "DL", "WBR", "WBL"], holding: ["DM"], midfield: ["MC"], wing: ["MR", "ML", "AMR", "AML"], attack: ["AMC"], striker: ["ST"] };
-const picked = { phase: "in_possession", group: "all", role: "", youth: false, extra: 0 };
+const picked = { phase: "in_possession", group: "all", role: "", youth: false, extra: 0, oldest: null };
 const BENCH = 9;
 // Below this a difference between two players says little, so whoever holds a place keeps it.
 const NOISE = 2;
 // What a sale could add to the transfer budget, in the user's currency.
 const EXTRAS = [0, 5e5, 1e6, 2e6, 5e6, 1e7];
 const STEP = 5e5;
+const AGES = Array.from({ length: 19 }, (_, i) => 17 + i);
 const EVEN = 5; // from here on an arrow points straight up or down
 
 const roleKey = (entry) => `${entry.phase}|${entry.position}|${entry.role}`;
@@ -83,6 +84,17 @@ function budgetFilter({ transfer_budget: budget, currency }, on, changed) {
         el("div", { class: "switch", role: "group", "aria-label": t("roles.extra") }, EXTRAS.map((value, i) => el("label", {}, presets[i], el("span", {}, value ? money(value) : t("roles.extra_none"))))),
         el("span", { class: "steps" }, less, amount, more), total, el("a", { href: "#recruitment/sales" }, t("roles.to_sales")))),
   };
+}
+
+// Only players up to an age; one whose age isn't known stays. Whoever uses it sets changed, so a new choice shows without reading the game again.
+function ageFilter() {
+  const filter = {
+    changed: () => {},
+    fits: (player) => picked.oldest === null || !(player.age > picked.oldest),
+  };
+  filter.node = options(el("select", { "aria-label": t("replace.oldest"), onchange: () => { picked.oldest = Number(filter.node.value) || null; filter.changed(); } }),
+    [["", t("replace.any_age")], ...AGES.map((age) => [String(age), t("replace.up_to_age", { age })])], String(picked.oldest ?? ""));
+  return filter;
 }
 
 const roleCell = (entry, roles) => by(`${entry.position} ${entry.role}`, el("span", { class: "role" }, el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)), ` ${roles.get(roleKey(entry)).name}`));
@@ -410,7 +422,7 @@ async function everywhere(slot) {
   return body;
 }
 
-async function replacements(slot, world, tell) {
+async function replacements(slot, world, age, tell) {
   const results = [];
   const failed = [];
   let matchOn = false;
@@ -444,8 +456,11 @@ async function replacements(slot, world, tell) {
   const draw = () => {
     duel.replaceChildren();
     const affordable = ({ player }) => !budget || budget.fits(player);
-    const shown = better.filter(affordable);
-    const close = shown.length ? [] : rated.filter((one) => !better.includes(one) && affordable(one)).slice(0, 5);
+    const young = better.filter(({ player }) => age.fits(player));
+    const tooOld = better.length - young.length;
+    const shown = young.filter(affordable);
+    const close = shown.length ? [] : rated.filter((one) => !better.includes(one) && age.fits(one.player) && affordable(one)).slice(0, 5);
+    const reason = young.length ? "replace.too_expensive" : tooOld ? "replace.too_old" : rated.length ? "replace.nobody" : "replace.unrated";
     const rows = (players) => filled([
       [t("roles.compare"), (one) => (one.now === null ? EMPTY : by(null, el("button", { type: "button", class: "pick", "aria-label": t("roles.compare_with", { player: one.player.name }), onclick: () => open(one) }, "+")))],
       [t("common.player"), ({ player }) => by(player.name, candidate(player))],
@@ -457,9 +472,11 @@ async function replacements(slot, world, tell) {
       [t("contracts.value"), ({ player }) => by(player.value_up_to ?? null, show(player.value))],
     ], players);
     list.replaceChildren(...(shown.length ? [rows(shown.slice(0, SHOWN)), shown.length > SHOWN ? el("p", { class: "soft" }, t("replace.more", { shown: SHOWN, count: shown.length })) : null].filter(Boolean)
-      : [el("p", {}, t(better.length ? "replace.too_expensive" : rated.length ? "replace.nobody" : "replace.unrated", { count: better.length, player: show(slot.name) })), ...(close.length ? [el("p", {}, t("replace.close")), rows(close)] : [])]),
-    ...(shown.length && better.length > shown.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: better.length - shown.length }))] : []));
+      : [el("p", {}, t(reason, { count: young.length || tooOld, player: show(slot.name), age: picked.oldest })), ...(close.length ? [el("p", {}, t("replace.close")), rows(close)] : [])]),
+    ...(shown.length && young.length > shown.length ? [el("p", { class: "soft" }, t("roles.too_expensive", { count: young.length - shown.length }))] : []),
+    ...(young.length && tooOld ? [el("p", { class: "soft" }, t("replace.older_too", { count: tooOld, age: picked.oldest }))] : []));
   };
+  age.changed = draw;
   draw();
   const notes = !searched ? [] : [
     el("p", { class: "soft" }, t("replace.searched", { count: searched.found }), searched.interest.length ? ` ${t("replace.interest", { setting: searched.interest.join(", ") })}` : ""),
@@ -472,6 +489,7 @@ async function replacementCard() {
   const places = lineup.filter((slot) => slot.position_in_possession);
   const label = (slot) => `${position(slot.position_in_possession)}${slot.name ? `, ${t("planning.search_now", { player: slot.name })}` : ""}`;
   const select = options(el("select", { "aria-label": t("replace.place") }), places.map((slot, i) => [String(i), label(slot)]), "0");
+  const age = ageFilter();
   const result = el("div", {});
   // Asked for anew for every search, because each one costs the user the filter in the game.
   const world = el("input", { type: "checkbox" });
@@ -481,11 +499,11 @@ async function replacementCard() {
     world.checked = false;
     const slot = places[Number(select.value)];
     try {
-      const found = await replacements(slot, wide, (text) => result.replaceChildren(el("p", { class: "soft" }, text)));
+      const found = await replacements(slot, wide, age, (text) => result.replaceChildren(el("p", { class: "soft" }, text)));
       result.replaceChildren(el("h3", {}, t("replace.found", { place: label(slot) })), ...found);
     } finally { start.disabled = false; }
   } }, t("replace.start"));
-  return card(t("replace.title"), el("p", {}, t("replace.intro")), el("div", { class: "bar filter" }, select, start),
+  return card(t("replace.title"), el("p", {}, t("replace.intro")), el("div", { class: "bar filter" }, select, age.node, start),
     el("label", { class: "check" }, world, el("span", { class: "who" }, t("replace.everywhere"), el("small", { class: "fair" }, t("replace.warning")))), result);
 }
 

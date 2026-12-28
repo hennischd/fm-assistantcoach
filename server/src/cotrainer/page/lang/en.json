@@ -1743,6 +1743,9 @@
     "title": "Find a better player",
     "intro": "Pick a place in your eleven. The co-trainer looks for players who are better there than whoever holds it now.",
     "place": "Place in your eleven",
+    "oldest": "Maximum age",
+    "any_age": "Any age",
+    "up_to_age": "up to {age} years",
     "start": "Look for alternatives",
     "loading": "Reading players from the game ({source}). This can take half a minute …",
     "found": "Alternatives for {place}",
@@ -1761,6 +1764,8 @@
     "interest": "FM is set to: {setting}. That's why other players don't show up.",
     "half": "rated with the ball only",
     "nobody": "Among the players the co-trainer knows, nobody is better than {player}.",
+    "too_old": {"one": "{count} player would be better but is older than {age}. Pick a higher age above.", "other": "{count} players would be better but are older than {age}. Pick a higher age above."},
+    "older_too": {"one": "{count} more player would be better but is older than {age}.", "other": "{count} more players would be better but are older than {age}."},
     "too_expensive": {"one": "{count} player would be better but doesn't fit the budget. Add an amount above or untick the box.", "other": "{count} players would be better but don't fit the budget. Add an amount above or untick the box."},
     "more": "Showing the best {shown} of {count}.",
     "basis": {"one": "Compared with {count} player in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for everybody else. Differences below 3 points mean little.", "other": "Compared with {count} players in exactly the roles this place has with and without the ball. Attributes and stars count for scouted players, only attributes for everybody else. Differences below 3 points mean little."}
