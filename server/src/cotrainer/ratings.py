@@ -271,9 +271,10 @@ def rate_scouted(bridge: Bridge) -> dict[str, Any]:
     roles, stars = _role_stars(bridge, _positions([one["positions"] for one in players]), marks, source, again=False)
     unread: list[str] = []
     numbers = _newer(lambda: _per_90(bridge, source, ["Minutes", "Appearances", "AverageRating"]), {}, unread, "per_90")
+    terms = scouting.reported_terms(bridge)
     prices = _budget(bridge, players)
     _free_soon(bridge, players)
-    return _compared(own, [one | {"per_90": {}} | numbers.get(one["id"], {}) for one in players], roles, stars) | {"unread": unread} | prices
+    return _compared(own, [one | {"per_90": {}} | numbers.get(one["id"], {}) | terms.get(one["id"], {}) for one in players], roles, stars) | {"unread": unread} | prices
 
 
 def rate_league(bridge: Bridge) -> dict[str, Any]:

@@ -55,16 +55,24 @@ def _own_club(bridge: Bridge) -> str | None:
     return bridge.get("/get", [("root", "Human"), ("props", "Club.Name")])["values"].get("Club.Name")
 
 
-def _found(bridge: Bridge, raw: dict[str, Any]) -> dict[str, Any]:
-    verdicts = raw.get(f"{_REPORT}.ScoutedProConsList") or {}
+def _terms(raw: dict[str, Any]) -> dict[str, Any]:
     terms = raw.get(f"{_REPORT}.ScoutedTransferInfo") or {}
+    return {
+        "wage_demand": [values.shown(raw.get("ScoutedMinWage")), values.shown(raw.get("ScoutedMaxWage"))],
+        "interest": {field: values.text((terms.get(path) or {}).get("ShortString")) for field, path in _INTEREST.items()},
+        "cons": [text for item in (raw.get(f"{_REPORT}.ScoutedProConsList") or {}).get("ConsList") or [] if (text := values.text(item.get("ProConsLongString")))],
+    }
+
+
+def _found(bridge: Bridge, raw: dict[str, Any]) -> dict[str, Any]:
+    verdicts, terms = raw.get(f"{_REPORT}.ScoutedProConsList") or {}, _terms(raw)
     return {
         **_identity(raw),
         "knowledge": values.text((raw.get("ScoutingKnowledgeLevel") or {}).get("Text")),
         "days_since_scouted": values.shown(raw.get("DaysSinceLastScouted")),
         "being_scouted": raw.get("IsBeingScouted"),
         "shortlisted": raw.get("IsShortlisted"),
-        "wage_demand": [values.shown(raw.get("ScoutedMinWage")), values.shown(raw.get("ScoutedMaxWage"))],
+        "wage_demand": terms["wage_demand"],
         "best_position": values.position(raw.get("ScoutedBestPosition")),
         "best_role_in_possession": values.role(bridge, raw.get("ScoutedBestRole"), True),
         "best_role_out_of_possession": values.role(bridge, raw.get("ScoutedBestRoleOop"), False),
@@ -78,7 +86,7 @@ def _found(bridge: Bridge, raw: dict[str, Any]) -> dict[str, Any]:
             "pros": [values.text(item.get("ProConsLongString")) for item in verdicts.get("ProsList") or []],
             "cons": [values.text(item.get("ProConsLongString")) for item in verdicts.get("ConsList") or []],
         },
-        "interest": {field: values.text((terms.get(path) or {}).get("ShortString")) for field, path in _INTEREST.items()},
+        "interest": terms["interest"],
     }
 
 
@@ -150,6 +158,13 @@ def recommendations(bridge: Bridge, position: str | None = None, include_league:
 def known_players(bridge: Bridge) -> list[dict[str, Any]]:
     """The scouting centre's players with what is known of their attributes."""
     return _known(bridge, _budget(bridge))[0]
+
+
+def reported_terms(bridge: Bridge) -> dict[Any, dict[str, Any]]:
+    """What the scouts say about signing each player of the scouting centre: wage, interest and what speaks against them."""
+    rows = bridge.get("/get", [("root", "Human"), ("list", PLAYERS), ("contexts", True), ("props", ",".join([
+        "UniqueId", "ScoutedMinWage", "ScoutedMaxWage", f"{_REPORT}.ScoutedProConsList", f"{_REPORT}.ScoutedTransferInfo"]))])["items"]
+    return {raw.get("UniqueId"): _terms(raw) for raw in (row["values"] for row in rows)}
 
 
 def league_players(bridge: Bridge) -> list[dict[str, Any]]:

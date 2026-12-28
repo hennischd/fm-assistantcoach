@@ -154,6 +154,15 @@ function listFilter({ players, names, first }, changed) {
 }
 
 const freeFrom = (player) => (player.free_from ? el("small", { class: "good" }, t("roles.free_from", { date: day(player.free_from) })) : null);
+const INJURY = /verletz|injur/i; // The game gives the scouts' remarks only as text.
+// The upper end of what the scouts expect a player to ask for.
+const wageDemand = (player) => { const wage = player.wage_demand?.findLast(Boolean); return wage ? el("small", {}, t("replace.wage", { wage })) : null; };
+function concerns({ cons = [] }) {
+  if (!cons.length) return null;
+  const risk = cons.some((text) => INJURY.test(text));
+  return el("details", { class: "verdict" }, el("summary", {}, t("replace.concerns", { count: cons.length }), risk ? " " : null, risk ? el("span", { class: "tag low" }, t("replace.injury")) : null),
+    el("ul", {}, cons.map((text) => el("li", {}, text))));
+}
 const roleCell = (entry, roles) => by(`${entry.position} ${entry.role}`, el("span", { class: "role" }, el("span", { class: `spot ${line(entry.position)}` }, position(entry.position)), ` ${roles.get(roleKey(entry)).name}`));
 const alsoGood = (entries, roles) => {
   const seen = new Set([entries[0].role]);
@@ -528,12 +537,12 @@ async function replacements(slot, world, age, tell) {
       [t("roles.compare"), (one) => (one.now === null ? EMPTY : by(null, el("button", { type: "button", class: "pick", "aria-label": t("roles.compare_with", { player: one.player.name }), onclick: () => open(one) }, "+")))],
       [t("common.player"), ({ player }) => by(player.name, candidate(player))],
       [t("player.club"), ({ player }) => by(player.club || t("coaching.free"), el("span", { class: "who" }, player.club || t("coaching.free"), player.contract_until ? el("small", {}, t("replace.until", { date: day(player.contract_until) })) : null))],
-      [t("scouting.source"), ({ source }) => t(source)],
+      [t("scouting.source"), ({ source, player }) => by(t(source), el("span", { class: "who" }, t(source), player.interest?.in_a_transfer ? el("small", {}, player.interest.in_a_transfer) : null, concerns(player)))],
       [t("roles.index"), ({ index, half, player }) => by(index, el("span", { class: "who" }, points(index), half ? el("small", {}, t("replace.half")) : null, player.knowledge ? el("small", {}, player.knowledge) : null))],
       [t("roles.difference"), ({ better: value }) => difference(value), true],
       ...(picked.skill ? [[filter.skill(), ({ player }) => { const value = player.attributes[picked.skill]; return by(amount(value) ?? null, show(value)); }]] : []),
       [t("roles.stars"), ({ player }) => starPair(player), true],
-      [t("contracts.value"), ({ player }) => by(player.value_up_to ?? null, el("span", { class: "who" }, show(player.value), freeFrom(player)))],
+      [t("contracts.value"), ({ player }) => by(player.value_up_to ?? null, el("span", { class: "who" }, show(player.value), freeFrom(player), wageDemand(player)))],
     ], players);
     list.replaceChildren(...(shown.length ? [rows(shown.slice(0, SHOWN)), shown.length > SHOWN ? el("p", { class: "soft" }, t("replace.more", { shown: SHOWN, count: shown.length })) : null].filter(Boolean)
       : [el("p", {}, t(reason, { count: theirs.length || young.length || tooOld, player: show(slot.name), age: picked.oldest })), ...(close.length ? [el("p", {}, t("replace.close")), rows(close)] : [])]),

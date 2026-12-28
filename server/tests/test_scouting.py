@@ -172,6 +172,15 @@ def test_recommendations_from_the_league(career, monkeypatch):
     assert "attributes" not in found
 
 
+def test_what_the_scouts_say_about_signing(career, monkeypatch):
+    cons = {"PlayerReportForContextTeam.ScoutedProConsList": {"ConsList": [{"ProConsLongString": "Relativ verletzungsanfällig."}, {}]}}
+    monkeypatch.setitem(LISTS, "ScoutingCentreActions.Players", [SCOUTED | cons, {"UniqueId": 43}])
+    terms = scouting.reported_terms(career[0])
+    assert terms[42] == {
+        "wage_demand": ["12,95K €/W.", None], "interest": {"in_a_transfer": "Interessiert", "in_a_loan": None}, "cons": ["Relativ verletzungsanfällig."]}
+    assert terms[43]["cons"] == [] and terms[43]["wage_demand"] == [None, None]
+
+
 def test_nations_of_scouted_and_league_players(career, monkeypatch):
     monkeypatch.setitem(LISTS, "ScoutingCentreActions.Players", [SCOUTED | {"Nation.Name": "Israel"}])
     monkeypatch.setitem(LISTS, "Team.Division.TeamList[1].Players", [RIVAL | {"Nation.Name": "Deutschland"}])

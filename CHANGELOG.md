@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 2.5.0 (28.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: „Einen besseren Spieler finden“ zeigt bei gescouteten Spielern jetzt Gehaltswunsch, Interesse an einem Wechsel und was
+  laut deinen Scouts gegen den Spieler spricht. Verletzungen und Verletzungsanfälligkeit sind markiert, wenn FM auf Deutsch oder Englisch läuft.
+
 ## 2.4.0 (28.12.2026)
 
 Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
