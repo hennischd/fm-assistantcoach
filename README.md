@@ -77,7 +77,8 @@ nichts an deiner Karriere. Nur die weltweite Spielersuche [verstellt einen Filte
 - **Übersicht:** dünn besetzte Positionen heute, in einem und in zwei Jahren, und wer aus dem Verein nachrücken kann.
 - **Scouting:** Ergebnisse und Aufträge deiner Scouts und welche Spieler dir helfen würden.
 - **Rollenvergleich:** gescoutete Spieler und Spieler deiner Liga gegen deinen Besten in derselben Rolle, auf Wunsch nur im Transferbudget.
-- **Spielersuche:** bessere Spieler für einen Platz in deiner Elf, auf Wunsch bis zu einem Höchstalter und weltweit. Dazu die Werte, nach denen du selbst im Spiel suchen
+- **Spielersuche:** bessere Spieler für einen Platz in deiner Elf, auf Wunsch nur bis zu einem Höchstalter, nach Nation, Attribut, Potenzial oder Vertragsende gefiltert, und weltweit. Bei gescouteten Spielern
+  auch Gehaltswunsch, Interesse und Bedenken. Dazu die Werte, nach denen du selbst im Spiel suchen
   kannst.
 - **Verkauf:** wer Geld bringen könnte, ohne dass deine beste Elf schwächer wird, und wen du behalten solltest.
 - **Anstellung von Mitarbeitern:** Trainer nach Bereich und Zielsternen suchen und sehen, was ein neuer Trainer brächte.
