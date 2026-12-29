@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    For development only, never part of an installation: scripts/mac/teststart.py builds and uses it.
+    For development only, never part of an installation: scripts/teststart.py builds and uses it.
     There are no stand-ins for the game's screens, so it only compiles against a local installation:
     dotnet build -c Release -p:BepInExDir="<...>/BepInEx"
   -->
