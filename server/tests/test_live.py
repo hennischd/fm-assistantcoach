@@ -78,6 +78,65 @@ def test_current_match(fake):
     assert now["suggestions"]["unread"] == []
 
 
+RULE = "Von bis zu 12 Spielern auf der Bank können in 3 Wechselzeitpunkten maximal 5 eingesetzt werden"
+
+
+def after_changes(answers, on, off, rule=RULE, stats=()):
+    """As the game answered in a real match: everybody keeps their slot, only the position moves on to who came on. A twelfth
+    substitute has no slot that may be read and shows up in the statistics alone."""
+    game_with(answers, head=HEAD | {"MatchTime": "81:26", "MatchStatePeriod": "SecondHalf"})
+    whole = answers["/get"]
+
+    def slot(number, position):
+        return row({"PlayerFromTeamSelectionIndex.UniqueId": number, "PlayerFromTeamSelectionIndex.Name": f"P{number}", "PositionValue": position, "PositionRole": 0})
+
+    def get(q):
+        if q.get("base") == ["Team.NextFixture"]:
+            return 200, row({name: HEAD[name] for name in ("FixtureDate", "HomeTeam.Name", "AwayTeam.Name")} | {"MatchRules.SubstituteString": [rule]})
+        if q.get("list") == ["MatchPlayers"]:
+            return 200, {"items": [row({
+                "UniqueId": number, "player.Player.Name": f"P{number}", "player.Condition": 60 if number < 12 else 95,
+                "player.CameOnMinute": on.get(number, 0), "player.CameOffMinute": off.get(number, 0)}) for number in (*range(1, 24), 50)]}
+        if q.get("list") == ["PlayerMatchStats"]:
+            return 200, {"items": [row({"Player.UniqueId": number, "TotalRating": 6.9}) for number in (*range(1, 12), *on, *stats)]}
+        if q.get("each") == ["TeamSelectionIndex:0:10"]:
+            return 200, {"items": [slot(number, 0 if number in off else 1 if number == 1 else 16384) for number in range(1, 12)]}
+        if q.get("each") == ["TeamSelectionIndex:11:20"]:
+            return 200, {"items": [slot(number, 16384 if number in on else 0) for number in range(12, 22)]}
+        return whole(q)
+
+    answers["/get"] = get
+
+
+def test_after_five_changes_none_is_suggested(fake):
+    bridge, answers, _ = fake
+    on, off = {15: 55, 16: 67, 17: 67, 19: 78, 23: 67}, {2: 67, 3: 67, 4: 78, 8: 67, 9: 55}
+    after_changes(answers, on, off)
+    now = live.current(bridge)
+    assert {one["id"] for one in now["players"]} == {1, 5, 6, 7, 10, 11, *on}
+    assert {one["id"] for one in now["bench"]} == {12, 13, 14, 18, 20, 21}
+    assert {one["id"] for one in now["taken_off"]} == set(off)
+    assert next(one for one in now["players"] if one["id"] == 15)["position_in_possession"] == "ST"
+    assert next(one for one in now["players"] if one["id"] == 23)["name"] == "P23"
+    found = now["suggestions"]
+    assert (found["changes_made"], found["substitutions"], found["no_changes"]) == (5, [], "changes")
+
+
+def test_after_three_windows_none_is_suggested(fake):
+    bridge, answers, _ = fake
+    after_changes(answers, {15: 55, 16: 67, 17: 78}, {2: 55, 3: 67, 4: 78})
+    found = live.current(bridge)["suggestions"]
+    assert (found["changes_made"], found["substitutions"], found["no_changes"]) == (3, [], "windows")
+
+
+def test_the_rule_comes_from_the_match(fake):
+    bridge, answers, _ = fake
+    after_changes(answers, {15: 55, 16: 67, 17: 78}, {2: 55, 3: 67, 4: 78}, rule="Maximal 7")
+    found = live.current(bridge)["suggestions"]
+    assert (found["changes_allowed"], found["windows_allowed"], len(found["substitutions"])) == (7, None, 3)
+    assert not {2, 3, 4} & {one["off"]["id"] for one in found["substitutions"]}
+
+
 def test_suggestions_ask_for_the_squad_once_a_match(fake):
     bridge, answers, requests = fake
     game_with(answers)

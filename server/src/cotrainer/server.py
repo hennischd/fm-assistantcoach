@@ -90,7 +90,8 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         """The user's match being played right now: score, minute, both teams' statistics, the user's players with rating,
         numbers, condition, position and role, the bench, bookings and goals, and what the staff advises ("advice").
         suggestions are the co-trainer's own rules of thumb, as the page shows them: who could come off for whom and which
-        team instructions to change, with the reason and what the staff says on the same. as_planned: the plan before the match named the same change. "now" is the saved tactic, which
+        team instructions to change, with the reason and what the staff says on the same. as_planned: the plan before the match named the same change. no_changes says
+        that the substitutions ("changes") or the times allowed for them ("windows") are used up: then suggest none. "now" is the saved tactic, which
         may not show changes made during the match.
         running is false while no match is open. Best asked while the match is paused, as reading takes some seconds."""
         return live.current(bridge)

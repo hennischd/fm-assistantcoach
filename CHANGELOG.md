@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 2.1.1 (30.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Live > Laufendes Spiel: Nach einem Wechsel hielt der Co-Trainer weiter die Startelf für die Spieler auf dem Feld und zählte die meisten
+  Wechsel nicht mit. So schlug er noch welche vor, obwohl du keine mehr hattest. Elf, Bank und „Ausgewechselt“ stimmen jetzt.
+- Live > Laufendes Spiel: Er achtet jetzt auch auf die Wechselzeitpunkte und liest aus dem Spiel, wie viele Wechsel erlaubt sind. Kann er
+  die Regel nicht lesen, geht er von fünf Wechseln zu drei Zeitpunkten aus. Wechsel in der Halbzeit zählen nicht als Zeitpunkt.
+
 ## 2.1.0 (28.12.2026)
 
 Kommst du von 2.0.0, brauchst du kein neues Plugin.

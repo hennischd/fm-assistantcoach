@@ -41,8 +41,10 @@ _WEAK, _STRONG = 6.4, 7.5
 _FRESHER = 10
 # From here on somebody new hardly gets to help, and a changed instruction hardly shows.
 _LATE_CHANGE, _LATE_INSTRUCTION = 85, 90
-# Most competitions allow five. The game's own limit isn't read.
-_CHANGES = 5
+# Most competitions allow five changes, at three times during play. Holds where the match's own rule can't be read.
+_CHANGES, _WINDOWS = 5, 3
+# Changes made in a break don't count as one of these times. The game gives them the minute the break began.
+_BREAKS = {45, 90, 105}
 _SHOWN = 3
 _BOOKED_RISK = {"DR", "DL", "DC", "WBR", "WBL", "DM"}
 # The staff's advice is prose in the game's language. These words tell what it is about, and which way it goes.
@@ -81,7 +83,29 @@ def read(bridge: Bridge, now: dict[str, Any]) -> dict[str, Any]:
     # What is set is None for a menu the game didn't answer.
     chosen = {menu: MENUS[menu][place][0] if (place := _place(menu, options)) is not None else None for menu in _READABLE} | {"mentality": mentality}
     planned = substitutes.planned(now["date"], now["opponent"])
-    return suggest(now, options, mentality, people, planned) | {"unread": unread, "set": chosen}
+    return suggest(now, options, mentality, people, planned, _rule(bridge, now)) | {"unread": unread, "set": chosen}
+
+
+def _rule(bridge: Bridge, now: dict[str, Any]) -> tuple[int, int | None]:
+    """How many changes the match allows, and at how many times. While it is played the game still names it as the next one."""
+    try:
+        raw = bridge.get("/get", [("root", "Human"), ("base", "Team.NextFixture"), ("contexts", True), (
+            "props", "FixtureDate,HomeTeam.Name,AwayTeam.Name,MatchRules.SubstituteString")])["values"]
+    except BridgeError:
+        return limits(None)
+    same = raw.get("FixtureDate") == now["date"] and {raw.get("HomeTeam.Name"), raw.get("AwayTeam.Name")} == {now["team"], now["opponent"]}
+    given = raw.get("MatchRules.SubstituteString") if same else None
+    return limits(" ".join(map(str, given)) if isinstance(given, list) else given)
+
+
+def limits(rule: str | None) -> tuple[int, int | None]:
+    """The changes and the times for them in the game's sentence, e.g. "Von bis zu 12 Spielern auf der Bank können in 3
+    Wechselzeitpunkten maximal 5 eingesetzt werden". Only its German wording is known; None if it names no times."""
+    changes = re.search(r"\bmaximal (\d+)", rule or "", re.IGNORECASE)
+    if not changes:
+        return _CHANGES, _WINDOWS
+    windows = re.search(r"\b(\d+) Wechselzeitpunkt", rule or "", re.IGNORECASE)
+    return int(changes[1]), int(windows[1]) if windows else None
 
 
 def _instructions(bridge: Bridge) -> tuple[dict[str, str], str | None]:
@@ -108,16 +132,24 @@ def _people(bridge: Bridge, now: dict[str, Any]) -> dict[Any, dict[str, Any]]:
 
 def suggest(
     now: dict[str, Any], options: dict[str, str], mentality: str | None, people: dict[Any, dict[str, Any]], planned: dict[Any, Any] | None = None,
+    allowed: tuple[int, int | None] = (_CHANGES, _WINDOWS),
 ) -> dict[str, Any]:
-    """planned is who was to replace whom by the plan made before the match, by id."""
+    """planned is who was to replace whom by the plan made before the match, by id. allowed is limits()'s answer."""
     minute = minute_of(now["time"])
-    used = sum(player["came_on"] is not None for player in [*now["players"], *now["taken_off"]])
-    result: dict[str, Any] = {"state": "ready", "changes_made": used, "substitutions": [], "instructions": []}
+    minutes = [player["came_on"] for player in [*now["players"], *now["bench"], *now["taken_off"]] if player["came_on"] is not None]
+    used, windows = len(minutes), len({*minutes} - _BREAKS)
+    most, most_windows = allowed
+    # In the break players can be changed even if all the times are used up.
+    no_window = most_windows is not None and windows >= most_windows and now["period"] != "HalfTime"
+    no_changes = "changes" if used >= most else "windows" if no_window else None
+    result: dict[str, Any] = {
+        "state": "ready", "changes_made": used, "changes_allowed": most, "windows_made": windows, "windows_allowed": most_windows,
+        "no_changes": no_changes, "substitutions": [], "instructions": []}
     if minute is None or "Full" in (now["period"] or ""):
         return result | {"state": "over" if minute is not None else "unknown"}
     extra = "extra" in (now["period"] or "").lower()
-    if not too_late(minute, extra):
-        result["substitutions"] = _substitutions(now, minute, people, min(_SHOWN, _CHANGES - used), planned or {})
+    if not too_late(minute, extra) and not no_changes:
+        result["substitutions"] = _substitutions(now, minute, people, min(_SHOWN, most - used), planned or {})
     if not too_late(minute, extra, instruction=True):
         result["instructions"] = _changes(now, minute, options, mentality)
     if minute < _EARLY and not result["substitutions"] and not result["instructions"]:
@@ -144,7 +176,8 @@ def _substitutions(
 ) -> list[dict[str, Any]]:
     wanted = []
     for player in now["players"]:
-        if player.get("red_card") or "GK" in _positions(player):
+        # Without a position nobody can be found for the place, and it might be the goalkeeper's.
+        if player.get("red_card") or not _positions(player) or "GK" in _positions(player):
             continue
         reasons, weight = _reasons(player, minute)
         if reasons:

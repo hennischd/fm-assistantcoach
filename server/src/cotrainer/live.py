@@ -47,14 +47,19 @@ def current(bridge: Bridge) -> dict[str, Any]:
         raise BridgeError("The match that is open isn't one of the user's team.")
     home = sides[own] == "home"
     us, them = ("Home", "Away") if home else ("Away", "Home")
-    phases = {in_possession: _phase(bridge, in_possession) for in_possession in (True, False)}
+    first, seats = ([with_ball | without_ball for with_ball, without_ball in zip(
+        _phase(bridge, span, True), _phase(bridge, span, False), strict=True) if with_ball["id"]] for span in ("0:10", "11:20"))
     formations = {key: _formation(bridge, in_possession) for in_possession, key in ((True, "in_possession"), (False, "out_of_possession"))}
-    bench = [place["id"] for place in _places(bridge, "11:20", True)]
     fitness = {raw.get("UniqueId"): raw for raw in _rows(bridge, [("list", "MatchPlayers"), ("props", ",".join(_CONDITION))])}
     numbers = _players(bridge, home)
-    ours = {*numbers, *(place["id"] for place in phases[True]), *bench} - {None}
-    lineup = [with_ball | without_ball for with_ball, without_ball in zip(phases[True], phases[False], strict=True) if with_ball["id"]]
-    on_pitch = {place["id"] for place in lineup}
+    # Everybody keeps their slot when players are changed, so the minutes tell who is on the pitch. A twelfth substitute's slot
+    # can't be read: they show up in the statistics once they have come on, without a position.
+    starters = {place["id"] for place in first}
+    people = {place["id"]: place for place in [*first, *seats]}
+    people |= {number: {"id": number, "name": _name(fitness.get(number))} for number in numbers if number not in people}
+    people = {number: place | _fitness(fitness.get(number)) for number, place in people.items()}
+    off = {number for number, person in people.items() if person["came_off"]}
+    on_pitch = {number for number, person in people.items() if number not in off and (number in starters or person["came_on"])}
     now = {
         "running": True, "date": head.get("FixtureDate"), "competition": head.get("Competition.Name"), "venue": "home" if home else "away",
         "team": head.get(f"{us}Team.Name"), "opponent": head.get(f"{them}Team.Name"),
@@ -62,14 +67,14 @@ def current(bridge: Bridge) -> dict[str, Any]:
         "goals_for": head.get(f"Match{us}Score"), "goals_against": head.get(f"Match{them}Score"),
         "team_stats": _stats(bridge, home), "opponent_stats": _stats(bridge, not home),
         "formations": formations,
-        "events": _events(bridge, {_name(fitness.get(number)) for number in ours}),
+        "events": _events(bridge, {_name(fitness.get(number)) for number in people}),
         "advice": _advice(bridge),
         "summary": _summary(bridge) if _first_half_over(head) else None,
-        "players": [place | _fitness(fitness.get(place["id"])) | numbers.get(place["id"], {}) for place in lineup],
-        "bench": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number)) for number in bench if number],
-        "taken_off": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number)) | numbers[number]
-                      for number in numbers if number not in on_pitch and number not in bench],
-        "opponent_players": [{"id": number, "name": _name(raw)} | _fitness(raw) for number, raw in fitness.items() if number not in ours],
+        "players": [person | numbers.get(number, {}) for number, person in people.items() if number in on_pitch],
+        "bench": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number))
+                  for number in people if number not in on_pitch and number not in off],
+        "taken_off": [{"id": number, "name": _name(fitness.get(number))} | _fitness(fitness.get(number)) | numbers.get(number, {}) for number in people if number in off],
+        "opponent_players": [{"id": number, "name": _name(raw)} | _fitness(raw) for number, raw in fitness.items() if number not in people],
     }
     now |= {"suggestions": suggestions.read(bridge, now)}
     # The game forgets the advice and the course of a match once it is left, so what was read is kept for the analysis.
@@ -128,10 +133,10 @@ def _places(bridge: Bridge, span: str, in_possession: bool) -> list[dict[str, An
             for raw in (row["values"] for row in answer["items"])]
 
 
-def _phase(bridge: Bridge, in_possession: bool) -> list[dict[str, Any]]:
+def _phase(bridge: Bridge, span: str, in_possession: bool) -> list[dict[str, Any]]:
     phase = "in_possession" if in_possession else "out_of_possession"
     return [{"id": place["id"], "name": place["name"], f"position_{phase}": values.position(place["position"]),
-             f"role_{phase}": values.role(bridge, place["role"], in_possession)} for place in _places(bridge, "0:10", in_possession)]
+             f"role_{phase}": values.role(bridge, place["role"], in_possession)} for place in _places(bridge, span, in_possession)]
 
 
 def _name(raw: dict[str, Any] | None) -> str | None:

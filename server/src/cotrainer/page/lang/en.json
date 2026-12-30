@@ -389,7 +389,10 @@
       "late": "It is too late for new suggestions. They would hardly have an effect before the final whistle.",
       "unknown": "Without the minute I can't suggest anything."
     },
-    "no_changes_left": "You have made five substitutions. Most competitions allow no more, so I don't suggest any.",
+    "no_changes_left": {
+      "changes": "You have used up your substitutions ({changes_made} of {changes_allowed}), so I don't suggest any more.",
+      "windows": "You have used up your substitution windows ({windows_made} of {windows_allowed}), so I don't suggest any more changes. During a break you can still make one."
+    },
     "unread": {
       "tactic": "I couldn't read your instructions just now.",
       "squad": "I couldn't read the positions of your bench just now."
