@@ -1,10 +1,12 @@
 import importlib.util
+import os
 import signal
+import sys
 from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "mac" / "teststart.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "teststart.py"
 spec = importlib.util.spec_from_file_location("teststart", SCRIPT)
 teststart = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(teststart)
@@ -48,9 +50,41 @@ def test_quits_its_own_unchanged_game(game):
 
 def test_ends_its_own_game_with_a_signal_if_it_does_not_listen(game, monkeypatch):
     game["listens"] = False
+    monkeypatch.setattr(teststart, "WINDOWS", False)
     monkeypatch.setattr(teststart, "QUIT_TIMEOUT", 0)
     teststart.stop()
     assert game["signals"] == [(7, signal.SIGTERM)]
+
+
+def test_never_kills_the_game_on_windows(game, tmp_path, monkeypatch):
+    game["listens"] = False
+    monkeypatch.setattr(teststart, "WINDOWS", True)
+    monkeypatch.setattr(teststart, "QUIT_TIMEOUT", 0)
+    with pytest.raises(RuntimeError, match="stays open"):
+        teststart.stop()
+    assert game["signals"] == [] and not (tmp_path / "state/quit").exists()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="asks Windows")
+def test_looks_at_windows_processes():
+    program, started = teststart.windows_process(os.getpid())
+    assert program.name.lower().startswith("python") and int(started) > 0
+    assert os.getpid() in teststart.windows_pids(program.name.lower())
+    assert teststart.windows_pids("no-such-program.exe") == []
+    assert teststart.windows_front()[1] >= 0
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="only there FM27 shares a folder with FM26")
+def test_takes_the_folder_with_the_newest_save(tmp_path, monkeypatch):
+    import winreg
+
+    monkeypatch.setattr(winreg, "QueryValueEx", lambda key, name: (str(tmp_path), winreg.REG_SZ))
+    old, new = (tmp_path / "Sports Interactive" / f"Football Manager {year}" / "games" for year in (27, 26))
+    for folder, changed in ((old, 1_000_000), (new, 2_000_000)):
+        folder.mkdir(parents=True)
+        (folder / "a.fm").touch()
+        os.utime(folder / "a.fm", (changed, changed))
+    assert teststart.save_folder() == new
 
 
 def test_names_the_loaded_save(game, tmp_path):
@@ -76,6 +110,22 @@ def test_takes_options_before_the_command(game, monkeypatch):
     monkeypatch.setattr(teststart.sys, "argv", ["teststart.py", "run", "--save", "a", "--", "pytest", "--save", "--", "x"])
     assert teststart.main() == 0
     assert ran == [(["pytest", "--save", "--", "x"], False)] and teststart.wanted_save() == "a"
+
+
+def test_finds_the_command_before_the_game_starts(game, tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(teststart, "ROOT", tmp_path)
+    monkeypatch.setattr(teststart, "start", lambda unchecked: calls.append("start"))
+    monkeypatch.setattr(teststart, "stop", lambda: calls.append("stop"))
+    with pytest.raises(teststart.Refused, match="no program"):
+        teststart.run(["bin/missing"], False)
+    assert calls == []
+    program = tmp_path / "bin" / ("tool.exe" if sys.platform == "win32" else "tool")
+    program.parent.mkdir()
+    program.touch(0o755)
+    monkeypatch.setattr(teststart.subprocess, "run", lambda command, cwd: calls.append(command) or type("Done", (), {"returncode": 3}))
+    assert teststart.run([f"bin/{program.name}", "x"], False) == 3
+    assert [calls[0], Path(calls[1][0]), calls[1][1:], calls[2]] == ["start", program, ["x"], "stop"]
 
 
 def test_does_not_remember_an_unknown_save(game, tmp_path, monkeypatch):

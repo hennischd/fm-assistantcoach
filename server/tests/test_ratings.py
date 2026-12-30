@@ -342,6 +342,16 @@ def test_budget_and_values_in_the_users_currency(fake):
     assert players == [{"value_up_to": 2_400_000}, {"value_up_to": 0}, {"value_up_to": None}]
 
 
+@pytest.mark.parametrize("today, until, free", [
+    ("2027-01-01T00:00:00", "2027-06-30", "2027-07-01"), ("2026-12-28", "2027-06-30", None), ("2027-06-30", "2027-06-30", "2027-07-01"),
+    ("2027-07-01", "2027-06-30", None), ("2027-01-01", None, None), (None, "2027-06-30", None)])
+def test_who_soon_costs_no_fee(monkeypatch, today, until, free):
+    monkeypatch.setattr(ratings, "status", lambda _: {"game_date": today})
+    players = [{"contract_until": until}]
+    ratings._free_soon(None, players)
+    assert players[0]["free_from"] == free
+
+
 def test_no_context_twice():
     from cotrainer.reads import unchecked
 
