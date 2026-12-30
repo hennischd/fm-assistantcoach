@@ -97,3 +97,20 @@ def test_rotates_in_nobody_who_has_played_a_lot(career, monkeypatch):
     monkeypatch.setattr(condition, "squad_condition", lambda bridge: {"players": [
         {"id": 2, "injury": None, "bans": [], "match_load": "3 Spiele (267/270 Minuten) in letzten 14 Tagen"}]})
     assert planning.planning(None)["places"][0]["on_par"] == []
+
+
+@pytest.mark.parametrize(("changes", "day", "out"), [
+    ({"trialist": True, "not_eligible": "trial"}, None, "trial"), ({"not_eligible": "ineligible"}, None, "ineligible"),
+    ({"not_eligible": "international", "away_until": "2026-10-26"}, "2026-10-26T15:00:00", "international"),
+    ({"not_eligible": "international", "away_until": "2026-10-26"}, "2026-10-27T15:00:00", None),
+    ({"not_eligible": "international", "away_until": None}, "2026-10-27", "international")])
+def test_leaves_out_whom_the_game_does_not_let_play(career, monkeypatch, changes, day, out):
+    career([person(1), person(2, **changes)], [(1, "ST")], [{1: 1, 2: 5}])
+    monkeypatch.setattr(game, "next_match_day", lambda bridge: day)
+    assert better(planning.planning(None)) == ([] if out else [2])
+    assert planning.why_out(planning.squad_state(None)[2]) == out
+
+
+def test_who_is_on_trial_is_no_cover(career):
+    career([person(1), person(2, trialist=True)], [(1, "ST")], [{1: 3, 2: 3}])
+    assert [p["id"] for p in planning.planning(None)["positions"][0]["players"]] == [1]

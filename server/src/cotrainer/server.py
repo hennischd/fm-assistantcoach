@@ -36,7 +36,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         morale_value is the morale from 1 to 20. club is the team a player is kept in, contract_club who owns the contract. If both are the user's club, it's an
         ordinary player. club = the user's second team: their own player, usable in the first team
         (first_team_squad is false). on_loan with another contract_club: borrowed. on_loan with another club: loaned
-        out, not available.
+        out, not available. trialist: only on trial, without a contract, so not part of the squad to plan with.
+        not_eligible: why the game doesn't let them play the next match ("trial", "international", "banned",
+        "ineligible"); away_until is the day they are expected back from their national team.
         """
         return game.squad(bridge)
 

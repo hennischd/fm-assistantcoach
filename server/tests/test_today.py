@@ -111,3 +111,14 @@ def test_at_most_five_and_names_the_rest(look):
 def test_says_when_contracts_are_missing(look):
     found = look(person(1, condition=60), fails=["contracts"])
     assert (brief(found), found["unreadable"]) == ([("load", "now", [1])], ["contracts"])
+
+
+def test_starters_the_game_does_not_let_play(look, monkeypatch):
+    people = [person(1, trialist=True, not_eligible="trial"), person(2, not_eligible="international", away_until="2026-08-25"),
+              person(3, not_eligible="international", away_until="2026-08-24"), person(4, not_eligible="banned")]
+    look(*people)
+    monkeypatch.setattr(matches, "matches", lambda bridge: {"played": [], "upcoming": [{"date": "2026-08-25T15:00:00"}]})
+    monkeypatch.setattr(tactics, "bench", lambda bridge: {"eleven": [{"id": number, "name": f"P{number}", "position": "ST"} for number in (1, 2, 3, 4)]})
+    monkeypatch.setattr(today.workload, "check", lambda *given: {"players": [], "plan": []})
+    [topic] = today.today(None)["topics"]
+    assert [(one["id"], one["reason"]) for one in topic["players"]] == [(1, "trial"), (2, "international"), (4, "ineligible")]

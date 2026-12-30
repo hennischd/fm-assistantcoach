@@ -200,3 +200,16 @@ def test_the_page_has_words_for_everything(language):
     assert set(texts["plans"]) == set(rotation.PLANS) and set(texts["reasons"]) == set(rotation.REASONS)
     assert set(texts["importance"]) == set(rotation.WHY)
     assert re.findall(r"{\w+}", texts["reasons"]["talent"])
+
+
+def test_on_trial_and_away_with_the_national_team(plan):
+    more = [(13, "ML", 80)]
+    trial = {"available": False, "trialist": True, "not_eligible": "trial"}
+    # Without any part in the plan they have no line of their own.
+    assert [one["reason"] for match in plan(more=more, states={13: trial})["matches"] for one in match["out"]] == ["trial"] * 4
+    # A friendly is open to them.
+    assert plans(plan(more=more, states={13: trial}, friendlies=[1], competitions=["Liga", "Test", "Liga", "Liga"]), 13) == ["trial", "start", "trial", "trial"]
+    away = {"available": False, "not_eligible": "international", "away_until": "2026-12-12"}
+    found = plan(more=more, states={13: away})
+    assert plans(found, 13) == ["international", "international", "start", "start"]
+    assert found["matches"][0]["out"] == [{"id": 13, "name": "P13", "reason": "international", "expected_absence": None}]

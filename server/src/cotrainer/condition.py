@@ -4,7 +4,7 @@ from typing import Any
 
 from . import training, values
 from .bridge import Bridge
-from .game import open_properties, squad_player, squad_rows
+from .game import eligibility, open_properties, squad_player, squad_rows
 from .lineup import stars_of, with_stars
 
 _CONDITION = {
@@ -78,7 +78,7 @@ def fitness(raw: dict[str, Any]) -> dict[str, Any]:
     player["status"] = [
         {"title": flag.get("StatusTitleFull"), "reason": _clean(flag.get("StatusReason"))}
         for flag in raw.get("PlayerStatusFlagsForTeam") or []]
-    return player
+    return player | eligibility(raw.get("PlayerStatusFlagsForTeam"))
 
 
 def player_happiness(bridge: Bridge, player_id: int) -> dict[str, Any]:

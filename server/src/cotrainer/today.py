@@ -27,7 +27,9 @@ def today(bridge: Bridge) -> dict[str, Any]:
     status, squad, states = game.status(bridge), game.squad(bridge), condition.squad_condition(bridge)
     day = _day(status.get("game_date"))
     eleven = tactics.bench(bridge)["eleven"]
-    load = workload.check(squad, states, training.managed_training(bridge), matches.matches(bridge))
+    season = matches.matches(bridge)
+    load = workload.check(squad, states, training.managed_training(bridge), season)
+    coming = min((one["date"] for one in season["upcoming"] if one["date"]), default=None)
     unreadable = []
     try:
         signed = player.contracts(bridge)["players"]
@@ -37,7 +39,7 @@ def today(bridge: Bridge) -> dict[str, Any]:
     starters = {one["id"] for one in eleven if one["id"]}
     borrowed = {one["id"] for one in squad["players"] if one["on_loan"] and one["contract_club"] != status.get("club")}
     found = [
-        _eleven(eleven, {state["id"]: state for state in states["players"]}),
+        _eleven(eleven, {state["id"]: state for state in states["players"]}, coming),
         # What becomes of a borrowed player is up to their own club.
         _offers([one for one in signed if one["id"] not in borrowed]),
         _load(load["players"], starters),
@@ -50,7 +52,7 @@ def today(bridge: Bridge) -> dict[str, Any]:
             "unreadable": unreadable}
 
 
-def _eleven(eleven: list[dict[str, Any]], states: dict[Any, dict[str, Any]]) -> dict[str, Any] | None:
+def _eleven(eleven: list[dict[str, Any]], states: dict[Any, dict[str, Any]], coming: str | None) -> dict[str, Any] | None:
     """Places in the eleven whose holder can't play, or that nobody holds."""
     players = []
     for place in eleven:
@@ -61,6 +63,9 @@ def _eleven(eleven: list[dict[str, Any]], states: dict[Any, dict[str, Any]]) -> 
             players.append({**place, "reason": "injured", "expected_absence": state["injury"].get("expected_absence")})
         elif state.get("bans"):
             players.append({**place, "reason": "banned", "scope": state["bans"][0]["scope"]})
+        elif reason := game.misses(state, coming):
+            # A ban the game gives no competition for has nothing more to say than that.
+            players.append({**place, "reason": "ineligible" if reason == "banned" else reason, "until": state.get("away_until")})
     return _topic("eleven", "now", players)
 
 

@@ -12,7 +12,7 @@ from typing import Any
 from . import game, league, matches, matchup, planning, ratings, substitutes, tactics, talents, workload
 from .bridge import Bridge, BridgeError
 
-PLANS = ["start", "early", "rest", "comes_on", "bench", "injured", "maybe_back", "back", "banned"]
+PLANS = ["start", "early", "rest", "comes_on", "bench", "injured", "maybe_back", "back", "banned", "international", "trial", "ineligible"]
 REASONS = ["minutes", "short_break", "saved_for", "condition", "game_risk", "sharpness", "stamina", "talent"]
 IMPORTANCE = ["low", "normal", "high"]
 WHY = ["friendly", "rival", "league", "cup", "unknown"]
@@ -201,8 +201,8 @@ class _Plan:
             entry = {"id": one["id"], "name": one["name"]}
             if plan == "back":
                 back.append(entry)
-            elif plan in ("injured", "maybe_back", "banned"):
-                out.append(entry | {"reason": plan, "expected_absence": self.states[one["id"]].get("expected_absence") if plan != "banned" else None})
+            elif plan in ("injured", "maybe_back", "banned", "international", "trial", "ineligible"):
+                out.append(entry | {"reason": plan, "expected_absence": self.states[one["id"]].get("expected_absence") if plan in ("injured", "maybe_back") else None})
         self.cells.append(cells)
         for player_id, minutes in played.items():
             self.minutes.setdefault(player_id, []).append((fixture["day"], minutes))
@@ -270,6 +270,13 @@ class _Plan:
             holds = [one["competition"] == ban["scope"] or ban["scope"] not in names for one in self.fixtures]
             if holds[number] and (ban["matches_remaining"] is None or sum(holds[:number]) < ban["matches_remaining"]):
                 return "banned"
+        # The game's word holds for the next match. After it only who is away longer or on trial surely misses out.
+        if number == 0 and state.get("not_eligible"):
+            return state["not_eligible"]
+        if number and (state.get("away_until") or "") >= fixture["date"][:10]:
+            return "international"
+        if number and state.get("trialist") and fixture["importance"]["why"] != "friendly":
+            return "trial"
         if not state["injured"]:
             return None
         longest, shortest = longest_absence(state.get("expected_absence")), state.get("shortest_absence_days")

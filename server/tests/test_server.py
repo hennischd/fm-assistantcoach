@@ -645,3 +645,24 @@ def test_the_assistant_learns_why_the_game_does_not_answer():
     result = asyncio.run(ask())
     assert result.is_error
     assert "Is Football Manager 27 running" in result.content[0].text
+
+
+TRIAL = {"StatusFlag": -1, "IneligibilityReason": 24, "StatusReason": "Probespieler sind für diesen Wettbewerb nicht spielberechtigt"}
+NO_CONTRACT = {"StatusFlag": 75, "IneligibilityReason": 0, "StatusReason": "Ablösefrei verfügbar"}
+AWAY = {"StatusFlag": -1, "IneligibilityReason": 5, "StatusReason": "Auf Länderspielreise mit Südafrika U23. Erwartetes Rückkehrdatum: 26.10.2026"}
+
+
+@pytest.mark.parametrize("flags, trialist, not_eligible, away_until", [
+    (None, False, None, None), ([{"StatusFlag": 86, "IneligibilityReason": 0}], False, None, None), ([TRIAL, NO_CONTRACT], True, "trial", None),
+    ([NO_CONTRACT], True, None, None), ([AWAY], False, "international", "2026-10-26"), ([{"IneligibilityReason": 5, "StatusReason": None}], False, "international", None),
+    ([{"IneligibilityReason": 1}], False, "banned", None), ([{"IneligibilityReason": 99}], False, "ineligible", None)])
+def test_who_may_not_play(flags, trialist, not_eligible, away_until):
+    assert game.eligibility(flags) == {"trialist": trialist, "not_eligible": not_eligible, "away_until": away_until}
+
+
+def test_squad_and_condition_name_the_trialist(fake):
+    bridge, answers, _ = fake
+    squad_lists(answers, [row({"UniqueId": 1, "PlayerStatusFlagsForTeam": [TRIAL]})], [])
+    for found in (game.squad(bridge), condition.squad_condition(bridge)):
+        assert (found["players"][0]["trialist"], found["players"][0]["not_eligible"]) == (True, "trial")
+    assert "flags" not in game.squad(bridge)["players"][0]

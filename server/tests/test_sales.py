@@ -171,3 +171,8 @@ def test_without_a_contract_nobody_is_judged(look):
     ("34,5K €/W.", [34_500]), ("5 Quid", []), ("5K € - 6 Quid", []), ("Unverkäuflich", []), (None, [])])
 def test_amounts(shown, found):
     assert values.amounts(shown) == found
+
+
+def test_who_is_on_trial_is_neither_sold_nor_a_reserve(look):
+    _, may_go, keep = look(person(1, 70), person(2, 70, trialist=True))
+    assert (may_go, set(keep)) == ({}, {1})

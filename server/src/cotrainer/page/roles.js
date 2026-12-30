@@ -202,7 +202,7 @@ async function rolesView() {
     };
     list.replaceChildren(players.length ? filled([
       [t("roles.compare"), (player) => by(chosen.includes(player.id) ? 1 : 0, el("button", { type: "button", class: "pick", "aria-pressed": String(chosen.includes(player.id)), "aria-label": t("roles.compare_with", { player: player.name }), onclick: () => pick(player) }, chosen.includes(player.id) ? "✓" : "+"))],
-      [t("common.player"), (player) => by(player.name, el("span", { class: "who" }, player.team ? show(player.name) : nameLink(player), player.available === false ? el("small", { class: "low" }, t(player.loaned_out ? "roles.away" : player.injured ? "common.injured" : "common.banned")) : null))],
+      [t("common.player"), (player) => by(player.name, el("span", { class: "who" }, player.team ? show(player.name) : nameLink(player), player.available === false ? el("small", { class: "low" }, t(player.loaned_out ? "roles.away" : player.injured ? "common.injured" : `common.${player.out || "banned"}`)) : null))],
       [t("roles.team"), (player) => teamOf(player)],
       [t("squad.age"), (player) => by(player.age, show(player.age))],
       [t("roles.role"), (player) => roleCell(best.get(player)[0], roles)],

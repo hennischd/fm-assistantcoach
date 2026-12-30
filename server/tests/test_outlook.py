@@ -105,3 +105,8 @@ def test_says_what_is_missing(look):
     assert (found["positions"][0]["covered"], found["positions"][0]["leaving"][0]["leaving"][0]["date"]) == ([2, 1, 1], None)
     assert look(people, places, unread=["youth"])["unreadable"] == ["potential"]
     assert look(people, places)["unreadable"] == []
+
+
+def test_who_is_on_trial_is_not_planned_with(look):
+    found = look([person(1), person(2, trialist=True)], [("ST", {1: 3, 2: 3})])
+    assert ([one["id"] for one in found["players"]], found["on_trial"], found["positions"][0]["successors"]) == ([1], ["P2"], [])

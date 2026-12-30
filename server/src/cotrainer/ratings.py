@@ -90,7 +90,7 @@ def rate_squad(bridge: Bridge) -> dict[str, Any]:
         weights = WEIGHTS | {"performance": WEIGHTS["performance"] * min(1, minutes / _FULL_MINUTES)}
         players.append({
             **{field: one[field] for field in ("id", "name", "age", "positions", "first_team_squad")},
-            **{field: state[field] for field in ("available", "injured", "loaned_out", "borrowed")},
+            **{field: state[field] for field in ("available", "injured", "loaned_out", "borrowed")}, "out": planning.why_out(state),
             "stars": lineup.middle(shown.get(_NOW)), "potential_stars": lineup.middle(shown.get(_LATER)),
             "performance": None if rest["performance"] is None else round(rest["performance"]),
             "training_rating": round(trained[one["id"]], 1) if trained.get(one["id"]) and not state["loaned_out"] else None,
