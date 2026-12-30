@@ -487,7 +487,9 @@ def create_server(bridge: Bridge | None = None) -> MCPServer:
         starters' attributes behind it). basis names which of the two decided what is weak. Weak ones get more places, except
         left_out ones, which this tactic hardly uses. same_as names an earlier week with the same sessions. match_assumed: no
         fixture is known that far ahead, so a match on Saturday is assumed. The plan and the averages are our own guide
-        values, not the game's: say so. Nothing is changed in the game; the user enters the plan there."""
+        values, not the game's: say so. Nothing is changed in the game; the user enters the plan there. If the game greys out a
+        match preparation session, it seems to be set already on another day since the last match, even in an earlier week:
+        the user has to replace it there first."""
         return schedule.training_plan(bridge)
 
     @server.tool()

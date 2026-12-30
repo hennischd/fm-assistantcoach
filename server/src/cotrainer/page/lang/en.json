@@ -854,6 +854,7 @@
     "away": "away",
     "no_fixture": "No match is fixed that far ahead yet. One on Saturday is assumed here.",
     "by_hand": "This is only a suggestion, nothing changes in the game. You can enter it there on the Training overview. The game fills match days itself.",
+    "greyed_out": "Is a match preparation session greyed out? The game seems to take each of them only once per match. It is then already set on another day since your last match, perhaps in the week before. Replace it there and confirm, then it is free again on the planned day.",
     "why": "Why this plan",
     "no_weakness": "No area of your tactic falls clearly behind.",
     "held_back": "The weakest players in it: {players}.",

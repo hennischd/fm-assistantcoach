@@ -3,6 +3,13 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 2.1.3 (30.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Training > Trainingsplan: Unter dem Plan steht jetzt, was du tun kannst, wenn das Spiel eine Spielvorbereitung ausgraut. Sie steht dann
+  meist schon an einem anderen Tag seit deinem letzten Spiel, manchmal in der Woche davor.
+
 ## 2.1.2 (30.12.2026)
 
 Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
