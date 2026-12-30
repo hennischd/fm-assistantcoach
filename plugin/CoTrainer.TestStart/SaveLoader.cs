@@ -22,6 +22,8 @@ public sealed class SaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
     private const float ScreenTimeout = 240f;
     private const float QuestionTimeout = 20f;
     private const float LoadScreenTimeout = 180f;
+    // On top of that for each save in the list.
+    private const float SecondsPerRow = 3f;
 
     private const string LoadTile = "MainMenuLoadGame";
     private const string LoadScreen = "LoadGameBrowserFullscreen";
@@ -162,8 +164,10 @@ public sealed class SaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
         _looksAtRow++;
         var names = elements.FindAll(element => element.TryCast<TextElement>()?.text == Save);
         // The screen follows the selection with a delay and may still show an earlier row, so the row itself has to match too.
+        // FindIndex adds what the list has scrolled, which the position already contains. (GetVisibleItem crashed the game.)
+        var scrolled = new Vector2(0, list.ScrollOffset);
         var inRow = names.Exists(name => IsInside(name, table.name) && list.worldBound.Contains(name.worldBound.center)
-            && list.FindIndex(list, list.WorldToLocal(name.worldBound.center)) == _row);
+            && list.FindIndex(list, list.WorldToLocal(name.worldBound.center) - scrolled) == _row);
         var shown = inRow && names.Exists(name => !IsInside(name, table.name));
 
         if (_row >= 0 && (inRow && !shown ? _looksAtRow < PatientLooks : !inRow && _looksAtRow < 2))
@@ -173,6 +177,11 @@ public sealed class SaveLoader(IntPtr pointer) : MonoBehaviour(pointer)
 
         if (!shown)
         {
+            if (_row < 0)
+            {
+                _deadline = Time.realtimeSinceStartup + LoadScreenTimeout + table.ListItemCount * SecondsPerRow;
+            }
+
             _row = (_row + 1) % table.ListItemCount;
             _looksAtRow = 0;
             list.ScrollTo(_row);
