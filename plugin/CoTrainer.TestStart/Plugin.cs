@@ -3,7 +3,7 @@ using BepInEx.Unity.IL2CPP;
 
 namespace CoTrainer.TestStart;
 
-// For development only. Loads a save after a start that scripts/mac/teststart.py asked for, through the game's own screens.
+// For development only. Loads a save after a start that scripts/teststart.py asked for, through the game's own screens.
 // On request it quits that game again, without saving. It can do nothing else. Without a fresh request, on every normal start, it does nothing.
 [BepInPlugin("fm.cotrainer.teststart", "FM CoTrainer Test Start", "1.0.0")]
 public sealed class Plugin : BasePlugin

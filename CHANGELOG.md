@@ -3,14 +3,14 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
-## 2.1.3 (30.12.2026)
+## 2.5.3 (30.12.2026)
 
 Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
 
 - Training > Trainingsplan: Unter dem Plan steht jetzt, was du tun kannst, wenn das Spiel eine Spielvorbereitung ausgraut. Sie steht dann
   meist schon an einem anderen Tag seit deinem letzten Spiel, manchmal in der Woche davor.
 
-## 2.1.2 (30.12.2026)
+## 2.5.2 (30.12.2026)
 
 Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
 
@@ -19,7 +19,7 @@ Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
 - Länderspielreisen: Wer bei der Nationalmannschaft ist, fehlt jetzt auch in Aufstellung und Rotation. Ist er vor dem nächsten Spiel
   zurück, plant der Co-Trainer ihn ein.
 
-## 2.1.1 (30.12.2026)
+## 2.5.1 (30.12.2026)
 
 Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
 
@@ -27,6 +27,37 @@ Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
   Wechsel nicht mit. So schlug er noch welche vor, obwohl du keine mehr hattest. Elf, Bank und „Ausgewechselt“ stimmen jetzt.
 - Live > Laufendes Spiel: Er achtet jetzt auch auf die Wechselzeitpunkte und liest aus dem Spiel, wie viele Wechsel erlaubt sind. Kann er
   die Regel nicht lesen, geht er von fünf Wechseln zu drei Zeitpunkten aus. Wechsel in der Halbzeit zählen nicht als Zeitpunkt.
+
+## 2.5.0 (28.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: „Einen besseren Spieler finden“ zeigt bei gescouteten Spielern jetzt Gehaltswunsch, Interesse an einem Wechsel und was
+  laut deinen Scouts gegen den Spieler spricht. Verletzungen und Verletzungsanfälligkeit sind markiert, wenn FM auf Deutsch oder Englisch läuft.
+
+## 2.4.0 (28.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: Bei „Einen besseren Spieler finden“ kannst du nach der Suche auch nach Potenzial und Vertragsende filtern. Das
+  Vertragsende steht jetzt beim Verein.
+- Spieler mit höchstens sechs Monaten Restvertrag blendet der Budgetfilter nicht mehr aus, auch wenn ihr Marktwert zu hoch ist. Bei ihnen
+  steht „ablösefrei ab“ mit Datum, denn sie kommen erst nach Vertragsende. Das gilt auch im Rollenvergleich.
+
+## 2.3.0 (28.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: Bei „Einen besseren Spieler finden“ kannst du nach der Suche einen Mindestwert für ein Attribut wählen, zum Beispiel
+  Schnelligkeit ab 14. Die wichtigen Attribute der Rolle stehen oben, der Wert erscheint in der Liste. Kennen deine Scouts nur eine Spanne,
+  zählt die Mitte. Das gilt auch für die weltweite Suche.
+
+## 2.2.0 (28.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Kaderplanung: Bei „Einen besseren Spieler finden“ siehst du jetzt die Nation jedes Spielers und kannst die Liste danach filtern. Das gilt
+  für Spieler deiner Scouts und deiner Liga. Bei Spielern aus der weltweiten Suche kennt der Co-Trainer die Nation noch nicht.
 
 ## 2.1.0 (28.12.2026)
 

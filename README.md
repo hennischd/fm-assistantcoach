@@ -77,7 +77,8 @@ nichts an deiner Karriere. Nur die weltweite Spielersuche [verstellt einen Filte
 - **Übersicht:** dünn besetzte Positionen heute, in einem und in zwei Jahren, und wer aus dem Verein nachrücken kann.
 - **Scouting:** Ergebnisse und Aufträge deiner Scouts und welche Spieler dir helfen würden.
 - **Rollenvergleich:** gescoutete Spieler und Spieler deiner Liga gegen deinen Besten in derselben Rolle, auf Wunsch nur im Transferbudget.
-- **Spielersuche:** bessere Spieler für einen Platz in deiner Elf, auf Wunsch bis zu einem Höchstalter und weltweit. Dazu die Werte, nach denen du selbst im Spiel suchen
+- **Spielersuche:** bessere Spieler für einen Platz in deiner Elf, auf Wunsch nur bis zu einem Höchstalter, nach Nation, Attribut, Potenzial oder Vertragsende gefiltert, und weltweit. Bei gescouteten Spielern
+  auch Gehaltswunsch, Interesse und Bedenken. Dazu die Werte, nach denen du selbst im Spiel suchen
   kannst.
 - **Verkauf:** wer Geld bringen könnte, ohne dass deine beste Elf schwächer wird, und wen du behalten solltest.
 - **Anstellung von Mitarbeitern:** Trainer nach Bereich und Zielsternen suchen und sehen, was ein neuer Trainer brächte.
@@ -496,15 +497,16 @@ cd server && uv run pytest                                   # Server gegen eine
 Die Platzhalter in `plugin/GameStubs` beweisen nur, dass der Code in sich stimmt. Ob das Spiel die Funktionen wirklich so
 anbietet, zeigt erst ein Bau gegen die echten Dateien, die BepInEx beim ersten Spielstart erzeugt. Diese stammen aus dem Spiel und gehören nicht ins Repo.
 
-### FM27 für Tests selbst starten (Mac)
+### FM27 für Tests selbst starten
 
 ```
-python3 scripts/mac/teststart.py install             # einmal bei beendetem Spiel, nach jedem Spielupdate wieder
-python3 scripts/mac/teststart.py run -- <Testbefehl>  # starten, Spielstand laden, testen, prüfen, beenden
+python3 scripts/teststart.py install             # einmal bei beendetem Spiel, nach jedem Spielupdate wieder
+python3 scripts/teststart.py run -- <Testbefehl>  # starten, Spielstand laden, testen, prüfen, beenden
 ```
 
 Geladen wird der Spielstand, den das Spiel den letzten nennt. Mit `--save "<Dateiname ohne .fm>"` nimmt das Skript einen bestimmten und
-merkt ihn sich für die nächsten Starts, `--save ""` stellt wieder auf den letzten um.
+merkt ihn sich für die nächsten Starts, `--save ""` stellt wieder auf den letzten um. Unter Windows heißt der Aufruf
+`uv run --no-project python scripts/teststart.py …`.
 
 Ein eigenes kleines Plugin (`plugin/CoTrainer.TestStart`) bedient dafür die Menüs des Spiels, wie man es selbst tun würde. Es wird
 nicht mitinstalliert und tut bei normalen Starts nichts. Das Skript speichert nie. Es rührt ein Spiel, das jemand anders gestartet

@@ -55,17 +55,24 @@ def _own_club(bridge: Bridge) -> str | None:
     return bridge.get("/get", [("root", "Human"), ("props", "Club.Name")])["values"].get("Club.Name")
 
 
-def _found(bridge: Bridge, raw: dict[str, Any]) -> dict[str, Any]:
-    verdicts = raw.get(f"{_REPORT}.ScoutedProConsList") or {}
+def _terms(raw: dict[str, Any]) -> dict[str, Any]:
     terms = raw.get(f"{_REPORT}.ScoutedTransferInfo") or {}
     return {
+        "wage_demand": [values.shown(raw.get("ScoutedMinWage")), values.shown(raw.get("ScoutedMaxWage"))],
+        "interest": {field: values.text((terms.get(path) or {}).get("ShortString")) for field, path in _INTEREST.items()},
+        "cons": [text for item in (raw.get(f"{_REPORT}.ScoutedProConsList") or {}).get("ConsList") or [] if (text := values.text(item.get("ProConsLongString")))],
+    }
+
+
+def _found(bridge: Bridge, raw: dict[str, Any]) -> dict[str, Any]:
+    verdicts, terms = raw.get(f"{_REPORT}.ScoutedProConsList") or {}, _terms(raw)
+    return {
         **_identity(raw),
-        "nation": raw.get("Nation.Name"),
         "knowledge": values.text((raw.get("ScoutingKnowledgeLevel") or {}).get("Text")),
         "days_since_scouted": values.shown(raw.get("DaysSinceLastScouted")),
         "being_scouted": raw.get("IsBeingScouted"),
         "shortlisted": raw.get("IsShortlisted"),
-        "wage_demand": [values.shown(raw.get("ScoutedMinWage")), values.shown(raw.get("ScoutedMaxWage"))],
+        "wage_demand": terms["wage_demand"],
         "best_position": values.position(raw.get("ScoutedBestPosition")),
         "best_role_in_possession": values.role(bridge, raw.get("ScoutedBestRole"), True),
         "best_role_out_of_possession": values.role(bridge, raw.get("ScoutedBestRoleOop"), False),
@@ -79,7 +86,7 @@ def _found(bridge: Bridge, raw: dict[str, Any]) -> dict[str, Any]:
             "pros": [values.text(item.get("ProConsLongString")) for item in verdicts.get("ProsList") or []],
             "cons": [values.text(item.get("ProConsLongString")) for item in verdicts.get("ConsList") or []],
         },
-        "interest": {field: values.text((terms.get(path) or {}).get("ShortString")) for field, path in _INTEREST.items()},
+        "interest": terms["interest"],
     }
 
 
@@ -153,6 +160,13 @@ def known_players(bridge: Bridge) -> list[dict[str, Any]]:
     return _known(bridge, _budget(bridge))[0]
 
 
+def reported_terms(bridge: Bridge) -> dict[Any, dict[str, Any]]:
+    """What the scouts say about signing each player of the scouting centre: wage, interest and what speaks against them."""
+    rows = bridge.get("/get", [("root", "Human"), ("list", PLAYERS), ("contexts", True), ("props", ",".join([
+        "UniqueId", "ScoutedMinWage", "ScoutedMaxWage", f"{_REPORT}.ScoutedProConsList", f"{_REPORT}.ScoutedTransferInfo"]))])["items"]
+    return {raw.get("UniqueId"): _terms(raw) for raw in (row["values"] for row in rows)}
+
+
 def league_players(bridge: Bridge) -> list[dict[str, Any]]:
     """The same for the players of the league's other clubs, without goalkeepers."""
     return _league(bridge, _budget(bridge))
@@ -201,7 +215,7 @@ def _budget(bridge: Bridge) -> int | None:
 
 def _known(bridge: Bridge, budget: int | None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     rows = bridge.get("/get", [("root", "Human"), ("list", PLAYERS), ("contexts", True), *condition.ATTRIBUTE_CONTEXTS, (
-        "props", ",".join([*_IDENTITY, *_OPINION, *condition.ATTRIBUTE_PATHS]))])["items"]
+        "props", ",".join([*_IDENTITY, *_OPINION, "Nation.Name", *condition.ATTRIBUTE_PATHS]))])["items"]
     own = _own_club(bridge)
     players = [_candidate(row["values"], budget) for row in rows if row["values"].get("Club.Name") != own]
     for player in players:
@@ -244,7 +258,7 @@ def _league(bridge: Bridge, budget: int | None) -> list[dict[str, Any]]:
         if team["values"].get("UniqueId") == own:
             continue
         rows = bridge.get("/get", [("root", "Human"), ("list", f"{TEAMS}[{index}].Players"), ("contexts", True), *condition.ATTRIBUTE_CONTEXTS, (
-            "props", ",".join([path for path in [*_IDENTITY, *_OPINION] if path != "Club.Name"] + groups))])["items"]
+            "props", ",".join([path for path in [*_IDENTITY, *_OPINION, "Nation.Name"] if path != "Club.Name"] + groups))])["items"]
         players += [_candidate(row["values"], budget) | {"club": team["values"].get("Name")} for row in rows]
     return players
 
@@ -253,6 +267,8 @@ def _identity(raw: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": raw.get("UniqueId"), "name": raw.get("Name"), "age": raw.get("Age"), "club": raw.get("Club.Name"),
         "positions": raw.get("PositionCombinedString"),
+        # Left open for whom the player search finds: it isn't on the list of checked reads there.
+        "nation": raw.get("Nation.Name"),
         "recommendation": values.text(raw.get("ScoutRecommendation")),
         "stars": lineup.middle(raw.get("ScoutCurrentAbilityStarRange")),
         "potential_stars": lineup.middle(raw.get("ScoutPotentialAbilityStarRange")),

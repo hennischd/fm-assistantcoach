@@ -1167,7 +1167,7 @@ async function searchView() {
 }
 
 const starCell = (value) => by(value, typeof value === "number" ? starRow([value, value]) : EMPTY);
-const candidate = (player) => el("span", { class: "who" }, show(player.name), el("small", {}, [show(player.positions), player.age ? t("planning.age", { count: player.age }) : null].filter(Boolean).join(", ")));
+const candidate = (player) => el("span", { class: "who" }, show(player.name), el("small", {}, [show(player.positions), player.age ? t("planning.age", { count: player.age }) : null, player.nation].filter(Boolean).join(", ")));
 
 // Below a point the game may quote a whole squad rule.
 const firstLine = (text) => show(text && text.split("\n")[0]);
