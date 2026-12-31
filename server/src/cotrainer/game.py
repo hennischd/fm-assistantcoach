@@ -1,5 +1,6 @@
 """Reads from the game, one function per question. Which property paths answer it lives here, not in the plugin."""
 
+import re
 from typing import Any
 
 from . import PLUGIN_VERSION, __version__, values
@@ -22,7 +23,13 @@ SQUAD_FIELDS = {
     "club": "Club.Name",
     "contract_club": "ContractClub.Name",
     "on_loan": "LoanContract.IsValid",
+    "flags": "PlayerStatusFlagsForTeam",
 }
+
+# The game's number for why a player may not play the next match. It has more of them; any other counts as "ineligible".
+_INELIGIBLE = {1: "banned", 5: "international", 24: "trial"}
+# Its number for somebody without a contract. In the user's own squad that is a player on trial.
+_NO_CONTRACT = 75
 
 # Two lists make up the squad screen. Team.Players is the first team, players out on loan included. The screen's own
 # list adds players the game keeps in the club's second team but offers for the first, but it may follow the filter
@@ -56,6 +63,7 @@ def squad(bridge: Bridge) -> dict[str, Any]:
     players = []
     for source, raw in rows:
         player = {field: raw.get(name) for field, name in SQUAD_FIELDS.items()}
+        player |= eligibility(player.pop("flags"))
         player["condition"] = _or_none(player["condition"], -1)
         player["average_rating"] = values.rating(player["average_rating"])
         player["first_team_squad"] = source == "first_team"
@@ -68,6 +76,34 @@ def squad(bridge: Bridge) -> dict[str, Any]:
     if unanswered:
         result["unanswered"] = unanswered
     return result
+
+
+def eligibility(flags: list[dict[str, Any]] | None) -> dict[str, Any]:
+    """What the game's marks on a player say about playing. trialist: they are only on trial. not_eligible: why they may not play
+    the next match, None if they may. away_until: the day a player is expected back from their national team."""
+    flags = flags or []
+    marks = {_INELIGIBLE.get(number, "ineligible"): flag for flag in flags if (number := flag.get("IneligibilityReason"))}
+    reason = next((name for name in ("trial", "international", "banned", "ineligible") if name in marks), None)
+    # The day comes only within the sentence. Written the other way round it could be mistaken, so only this form is read.
+    day = re.search(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b", marks["international"].get("StatusReason") or "") if "international" in marks else None
+    return {
+        "trialist": "trial" in marks or any(flag.get("StatusFlag") == _NO_CONTRACT for flag in flags),
+        "not_eligible": reason, "away_until": f"{day[3]}-{int(day[2]):02}-{int(day[1]):02}" if day else None}
+
+
+def misses(player: dict[str, Any], day: str | None) -> str | None:
+    """Why a player with eligibility()'s answer can't play a match on that day. Who comes back before it can."""
+    back = player.get("away_until")
+    if player.get("not_eligible") == "international" and back and day and back < day[:10]:
+        return None
+    return player.get("not_eligible")
+
+
+def next_match_day(bridge: Bridge) -> str | None:
+    try:
+        return bridge.get("/get", [("root", "Human"), ("base", "Team.NextFixture"), ("contexts", True), ("props", "FixtureDate")])["values"].get("FixtureDate")
+    except BridgeError:
+        return None
 
 
 def squad_rows(

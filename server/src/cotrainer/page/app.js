@@ -275,6 +275,13 @@ function later(title, name, build, after = [], waiting = t("common.loading")) {
 
 const loanedOut = (player, club) => player.on_loan && player.contract_club === club;
 
+// On trial, away with the national team or not allowed to play for another reason: [colour, words], null for all others.
+function barred(player) {
+  if (player.trialist) return ["fair", t("squad.trial")];
+  if (player.not_eligible === "international") return ["low", player.away_until ? t("squad.international_until", { date: day(player.away_until) }) : t("squad.international")];
+  return player.not_eligible ? ["low", t(`squad.${player.not_eligible}`)] : null;
+}
+
 async function start() {
   const status = await read("status");
   const [squad, condition, matches] = [await read("squad"), await read("condition"), await read("matches")];
@@ -282,6 +289,7 @@ async function start() {
   const here = condition.players.filter((player) => !away.has(player.id));
   const injured = here.filter((player) => player.injury);
   const banned = here.filter((player) => player.bans.length);
+  const others = here.filter((player) => player.not_eligible && !player.injury && !player.bans.length);
   const rusty = here.filter((player) => !player.injury && typeof player.sharpness === "number" && player.sharpness < 70).sort((a, b) => a.sharpness - b.sharpness);
   const next = matches.upcoming[0];
   const recent = matches.played.slice(-5).reverse();
@@ -296,9 +304,10 @@ async function start() {
         askButton(t("start.ask_eleven"), t("start.question_eleven"))]),
       later(t("start.better"), "planning", suggestionList, ["today", "tactic", "training"]),
       el("div", {},
-        card(t("start.out"), injured.length || banned.length ? el("ul", { class: "people" },
+        card(t("start.out"), injured.length || banned.length || others.length ? el("ul", { class: "people" },
           injured.map((player) => el("li", {}, nameLink(player), el("span", {}, show(player.injury.expected_absence)), el("small", {}, show(player.injury.description)))),
-          banned.flatMap((player) => player.bans.map((ban) => el("li", {}, nameLink(player), el("span", {}, t("start.ban_matches", { count: ban.matches_remaining })), el("small", {}, t("start.ban", ban)))))) : el("p", {}, t("start.nobody_out"))),
+          banned.flatMap((player) => player.bans.map((ban) => el("li", {}, nameLink(player), el("span", {}, t("start.ban_matches", { count: ban.matches_remaining })), el("small", {}, t("start.ban", ban))))),
+          others.map((player) => el("li", {}, nameLink(player), el("small", {}, barred(player)[1])))) : el("p", {}, t("start.nobody_out"))),
         rusty.length ? card(t("start.rusty"), el("ul", { class: "people" }, rusty.map((player) => el("li", {}, nameLink(player), meter(player.sharpness))))) : null,
         recent.length ? card(t("start.recent"), el("ul", { class: "people" }, recent.map((match) => el("li", {}, el("span", {}, show(match.opponent)), score(match), el("small", {}, match.friendly ? t("common.friendly") : show(match.competition)))))) : null)),
     later(t("start.week"), "training", (training) => (training.weeks.length ? week(training.weeks[0]) : el("p", {}, t("start.no_week")))),
@@ -311,7 +320,7 @@ const TOPICS = { eleven: "#tactics", load: "#training", mood: "#squad", contract
 const TOPIC_PLAYERS = 3;
 function todayList({ topics, less_urgent: rest, unreadable }) {
   const about = {
-    eleven: (one) => (one.reason === "injured" ? t(one.expected_absence ? "today.injured" : "today.injured_only", { time: one.expected_absence }) : t(`today.${one.reason}`, one)),
+    eleven: (one) => (one.reason === "injured" ? t(one.expected_absence ? "today.injured" : "today.injured_only", { time: one.expected_absence }) : one.reason === "international" && one.until ? t("today.international_until", { date: day(one.until) }) : t(`today.${one.reason}`, one)),
     offers: (one) => t("today.offer", { count: one.offers }),
     load: loadReasons,
     mood: (one) => [t("today.morale", one), ...one.bothered_by].join(". "),
@@ -352,7 +361,9 @@ async function squadView() {
   const list = el("div", {});
   const state = (player) => {
     if (loanedOut(player, status.club)) return el("span", { class: "tag" }, t("squad.loaned_out", player));
-    if (player.injured) return el("span", { class: "tag low" }, t("squad.injured"));
+    const kept = barred(player);
+    const tags = [player.trialist || !player.injured ? kept : null, player.injured ? ["low", t("squad.injured")] : null].filter(Boolean);
+    if (tags.length) return el("span", {}, tags.flatMap(([colour, text], i) => [i ? " " : null, el("span", { class: `tag ${colour}` }, text)]).filter(Boolean));
     return player.on_loan ? el("span", { class: "tag" }, t("squad.borrowed", { club: player.contract_club })) : el("span", { class: "tag good" }, t("squad.available"));
   };
   const draw = () => {
@@ -476,8 +487,8 @@ function pitch(tactic, players) {
 
   const spots = tactic.lineup.map((player) => {
     const state = players && players.get(player.id);
-    const missing = state && (state.injury || state.bans.length);
-    return el("li", { class: missing ? "missing" : "" }, el("b", {}), el(player.id ? "a" : "span", player.id ? { href: `#player/${player.id}` } : {}, surname(player)), missing ? el("small", {}, t(state.injury ? "common.injured" : "common.banned")) : null);
+    const missing = state && (state.injury ? "injured" : state.bans.length ? "banned" : state.not_eligible);
+    return el("li", { class: missing ? "missing" : "" }, el("b", {}), el(player.id ? "a" : "span", player.id ? { href: `#player/${player.id}` } : {}, surname(player)), missing ? el("small", {}, t(`common.${missing}`)) : null);
   });
   const formation = el("strong", {});
   const place = (phase) => {
@@ -665,6 +676,7 @@ function matchup(found) {
   ].filter(Boolean);
 }
 
+const OUT = ["injured", "banned", "international", "trial", "ineligible"];
 const PLAN_TAGS = { start: "good", early: "fair", rest: "low", comes_on: "good" };
 // Who plays and who rests over the next matches: first everything at a glance, then each match with its reasons.
 function rotationPlan({ matches, players, calm, unreadable, guide }) {
@@ -695,7 +707,7 @@ function rotationPlan({ matches, players, calm, unreadable, guide }) {
     match.worn_too.length ? el("p", {}, t("rotation.worn_too", { players: names(match.worn_too) })) : null,
     match.back.length ? el("p", {}, t("rotation.back", { players: names(match.back) })) : null,
     absent(match, "maybe_back").length ? el("p", {}, t("rotation.maybe_back", { players: names(absent(match, "maybe_back")) })) : null,
-    absent(match, "injured", "banned").length ? el("p", { class: "soft" }, t("rotation.out", { players: together(absent(match, "injured", "banned").map((player) => `${player.name} (${t(`common.${player.reason}`)})`)) })) : null,
+    absent(match, ...OUT).length ? el("p", { class: "soft" }, t("rotation.out", { players: together(absent(match, ...OUT).map((player) => `${player.name} (${t(`common.${player.reason}`)})`)) })) : null,
     el("details", {}, el("summary", {}, t("rotation.lineup")), table([t("squad.position"), t("common.player"), t("rotation.points_head")], match.lineup.map((place) => [
       el("span", { class: `spot ${line(place.position)}` }, position(place.position)), place.id ? el("span", {}, nameLink(place), talent(place)) : t("eleven.nobody"), show(place.points)]))));
   const waiting = players.filter((player) => player.talent && !player.plans.some(({ plan }) => ["start", "early", "comes_on"].includes(plan)));
@@ -1303,6 +1315,7 @@ async function planningView() {
         el("ul", { class: "cover" }, entry.players.map((player) => el("li", {}, nameLink(player),
           el("small", {}, [stars(player.stars), t("planning.age", { count: player.age }), hurt(player), player.borrowed ? t("planning.borrowed") : null].filter(Boolean).join(", "))))),
         entry.elsewhere.length ? el("small", { class: "soft" }, entry.elsewhere.map((player) => player.name).join(", ")) : ""])),
+      depth.on_trial.length ? el("p", {}, t("planning.on_trial", { players: together(depth.on_trial) })) : null,
       el("p", { class: "soft" }, t("planning.basis")),
       askButton(t("planning.ask"), t("planning.question"))),
     outlookCard(depth),
@@ -1594,7 +1607,7 @@ async function playerView(id, tab) {
   if (!player) return [card(null, el("p", {}, t("player.unknown")))];
   const state = (await read("condition")).players.find((entry) => entry.id === id) || {};
   const lent = loanedOut(player, status.club);
-  const badge = lent ? ["fair", t("squad.loaned_out", player)] : state.injury ? ["low", t("squad.injured")] : state.bans?.length ? ["low", t("common.banned")]
+  const badge = lent ? ["fair", t("squad.loaned_out", player)] : state.injury ? ["low", t("squad.injured")] : state.bans?.length ? ["low", t("common.banned")] : barred(player) ? barred(player)
     : player.on_loan ? ["good", t("squad.borrowed", { club: player.contract_club })] : ["good", t("squad.available")];
   if (place().player === id) {
     document.getElementById("submenu").replaceChildren(el("strong", {}, player.name), el("ul", {}, Object.keys(PLAYER_TABS).map((key) =>

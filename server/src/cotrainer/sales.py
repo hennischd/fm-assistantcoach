@@ -26,14 +26,15 @@ _LISTED = re.compile(r"gelistet|(auf der )?transferliste|(transfer[- ]?)?listed"
 
 def sales(bridge: Bridge) -> dict[str, Any]:
     """candidates, those to sell first and the most money on top; keep, who should stay and why; together, whom of them all at once."""
-    places, squad = planning.read(bridge)
+    places, everyone = planning.read(bridge)
+    squad = planning.own(everyone)
     signed = {one["id"]: one for one in player.contracts(bridge)["players"]}
-    plan = outlook.outlook(bridge, (places, squad), signed)
+    plan = outlook.outlook(bridge, (places, everyone), signed)
     strength = _Strength(places, squad, ratings.recent(bridge)["players"], tactics.managed_tactic(bridge)["lineup"])
     budget, currency, _ = club.transfer_budget(bridge)
     day = outlook.day(plan["game_date"])
 
-    own = [one for one in plan["players"] if not one["borrowed"]]
+    own = [one for one in plan["players"] if not one["borrowed"] and one["id"] in squad]
     known = [one for one in own if one["id"] in signed]
     candidates, keep = [], []
     for one in known:

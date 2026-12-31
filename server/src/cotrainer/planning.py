@@ -52,7 +52,7 @@ def _suggestions(places: Places, players: Players) -> list[dict[str, Any]]:
 
 def depth(places: Places, players: Players) -> list[dict[str, Any]]:
     """For each position of the tactic: how many players are good enough for it, against two for each place. The injured count:
-    they come back."""
+    they come back. Players on trial don't: they have no contract."""
     positions = grouped(places)
     covered = {position: _good_enough(group, players) for position, group in positions.items()}
     planned = _share_out({position: 2 * len(group) for position, group in positions.items()}, covered)
@@ -77,7 +77,7 @@ def grouped(places: Places) -> dict[str, Places]:
 def _good_enough(group: Places, players: Players) -> list[dict[str, Any]]:
     options = []
     for player in players.values():
-        if player["loaned_out"]:
+        if player["loaned_out"] or player.get("trialist"):
             continue
         rated = [option for place in group if (option := _option(player, place))["stars"] is not None]
         if rated:
@@ -129,11 +129,14 @@ def squad_state(bridge: Bridge) -> Players:
     """Who is there, who can play and in what shape."""
     club = game.status(bridge).get("club")
     states = {state["id"]: state for state in condition.squad_condition(bridge)["players"]}
-    players = {}
-    for player in game.squad(bridge)["players"]:
+    players, everyone = {}, game.squad(bridge)["players"]
+    # Only who is away with their national team may be back in time.
+    day = game.next_match_day(bridge) if any(player.get("away_until") for player in everyone) else None
+    for player in everyone:
         state = states.get(player["id"], {})
         loaned_out = bool(player["on_loan"] and player["contract_club"] == club)
         injured = bool(player["injured"] or state.get("injury"))
+        not_eligible = game.misses(player, day)
         players[player["id"]] = {
             **{field: player[field] for field in ("id", "name", "age", "condition", "sharpness", "average_rating", "morale", "morale_value")},
             "loaned_out": loaned_out,
@@ -141,13 +144,28 @@ def squad_state(bridge: Bridge) -> Players:
             "injured": injured,
             **{field: (state.get("injury") or {}).get(field) for field in ("expected_absence", "shortest_absence_days")},
             "bans": state.get("bans") or [],
+            "trialist": bool(player.get("trialist")),
+            # For the next match, by the game's own word.
+            "not_eligible": not_eligible, "away_until": player.get("away_until"),
             "minutes_14_days": (minutes := workload.minutes_played(state.get("match_load"))),
             "injury_risk_reason": state.get("injury_risk_reason"),
             # Nobody to rotate in: the workload check says to spare them.
             "much_played": (minutes or 0) >= workload.MANY_MINUTES,
-            "available": not (loaned_out or injured or state.get("bans")),
+            "available": not (loaned_out or injured or state.get("bans") or not_eligible),
         }
     return players
+
+
+def why_out(state: dict[str, Any]) -> str | None:
+    """Why a player of squad_state() can't play the next match, None if they can."""
+    if state["available"]:
+        return None
+    return "injured" if state["injured"] else "away" if state["loaned_out"] else "banned" if state.get("bans") else state.get("not_eligible") or "banned"
+
+
+def own(players: Players) -> Players:
+    """Those the club can plan with: without the players on trial."""
+    return {number: player for number, player in players.items() if not player.get("trialist")}
 
 
 def _stars(row: dict[str, Any]) -> float | None:

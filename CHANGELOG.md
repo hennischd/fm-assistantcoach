@@ -3,6 +3,15 @@
 Alle Versionen des Co-Trainers, die neueste zuerst. Welche bei dir läuft, steht unten auf der Seite. Wie du aktualisierst,
 steht in der [README](README.md#aktualisieren).
 
+## 2.5.2 (30.12.2026)
+
+Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.
+
+- Probespieler: Der Co-Trainer erkennt jetzt, wer nur zur Probe da ist, und zeigt es im Kader an. Er stellt sie nicht mehr auf und wechselt
+  sie nicht ein, wenn sie im nächsten Spiel nicht spielberechtigt sind. In Kaderplanung, Ausblick und Verkaufen zählen sie nicht mehr mit.
+- Länderspielreisen: Wer bei der Nationalmannschaft ist, fehlt jetzt auch in Aufstellung und Rotation. Ist er vor dem nächsten Spiel
+  zurück, plant der Co-Trainer ihn ein.
+
 ## 2.5.1 (30.12.2026)
 
 Kommst du von 2.0.0 oder neuer, brauchst du kein neues Plugin.

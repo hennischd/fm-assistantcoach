@@ -23,7 +23,8 @@ _MOST_SUCCESSORS = 3
 def outlook(bridge: Bridge, known: tuple[planning.Places, planning.Players] | None = None, signed: dict[Any, dict[str, Any]] | None = None) -> dict[str, Any]:
     """The cover of planning.planning() today, in one year and in two, the most pressing position first. known, from
     planning.read(), and signed, the contracts by player, spare the game a second read."""
-    places, squad = known or planning.read(bridge)
+    places, everyone = known or planning.read(bridge)
+    squad = planning.own(everyone)
     today = day(game.status(bridge).get("game_date"))
     unreadable, unread = [], []
     if signed is None:
@@ -46,6 +47,7 @@ def outlook(bridge: Bridge, known: tuple[planning.Places, planning.Players] | No
     positions.sort(key=_pressing)
     return {
         "game_date": today and today.isoformat(), "positions": positions, "players": list(players.values()), "unreadable": unreadable,
+        "on_trial": [one["name"] for number, one in everyone.items() if number not in squad],
         "guide": {"too_old": _TOO_OLD, "too_old_keeper": _TOO_OLD_KEEPER, "growth_per_year": _GROWTH_PER_YEAR}}
 
 

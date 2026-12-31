@@ -9,7 +9,7 @@ from importlib import resources
 
 import pytest
 
-from cotrainer import TESTED_GAME, __version__, condition, history, outlook, recap, talents, today, web, workload
+from cotrainer import TESTED_GAME, __version__, condition, history, outlook, recap, rotation, talents, today, web, workload
 from cotrainer.bridge import Bridge, BridgeError, MatchOn
 
 
@@ -100,6 +100,9 @@ def test_the_page_knows_every_code_of_the_checks():
     assert all(f"today.urgency.{urgency}" in texts for urgency in today.URGENCIES)
     assert all(f"outlook.{reason}" in texts or f"outlook.{reason}.other" in texts for reason in outlook.REASONS)
     assert all(f"outlook.steps.{step}" in texts for step in outlook.STEPS)
+    assert all(f"rotation.plans.{plan}" in texts for plan in rotation.PLANS)
+    for reason in ("international", "trial", "ineligible"):
+        assert all(f"{place}{reason}" in texts for place in ("common.", "squad.", "today.", "matchup.out_"))
     assert all(f"recap.unreadable.{part}" in texts for part in recap.PARTS) and all(f"recap.nothing.{stat}" in texts for stat in recap.BEST)
     assert all(f"talents.steps.{step}" in texts for step in talents.STEPS) and all(f"talents.trend.{trend}" in texts for trend in talents.TRENDS)
 

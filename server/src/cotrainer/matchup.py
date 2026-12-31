@@ -95,8 +95,7 @@ def suggest(bridge: Bridge) -> dict[str, Any]:
         then = value(before, place) if before else None
         spare = [(option["total"], one, option) for one in fit if one["id"] not in starting and (option := value(one, place))]
         _, second, option = max(spare, key=lambda item: item[0], default=(None, None, None))
-        state = states[before["id"]] if before else {"available": True}
-        out = None if state["available"] else "injured" if state["injured"] else "away" if state["loaned_out"] else "banned"
+        out = planning.why_out(states[before["id"]]) if before else None
         eleven.append({
             **{field: place.slot[field] for phase in ratings.PHASES for field in (f"position_{phase}", f"role_{phase}")},
             "id": player and player["id"], "name": player and player["name"], "changed": player is not None and not stays,
@@ -126,7 +125,7 @@ def suggest(bridge: Bridge) -> dict[str, Any]:
         # What the change is worth on average, if every place has a value before and after.
         "average": round(sum(new["total"] for new, _ in both) / len(both), 1) if comparable else None,
         "average_now": round(sum(old["total"] for _, old in both) / len(both), 1) if comparable else None,
-        "left_out": [{"id": one["id"], "name": one["name"], "reason": "injured" if states[one["id"]]["injured"] else "banned"}
+        "left_out": [{"id": one["id"], "name": one["name"], "reason": planning.why_out(states[one["id"]])}
                      for one in players if not states[one["id"]]["available"] and not states[one["id"]]["loaned_out"]],
         "formations_against_them": _formations(report["formations"]["faced"]["in_possession"], tactic),
         "roles_without_attributes": rated["roles_without_attributes"],
