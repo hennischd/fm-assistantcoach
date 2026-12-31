@@ -854,6 +854,7 @@
     "away": "auswärts",
     "no_fixture": "So weit steht noch kein Spiel fest. Hier ist eins am Samstag angenommen.",
     "by_hand": "Das ist nur ein Vorschlag, im Spiel ändert sich nichts. Eintragen kannst du ihn unter Training, Übersicht, „Schwerpunkt planen“. Den Spieltag füllt das Spiel selbst.",
+    "greyed_out": "Eine Spielvorbereitung ist ausgegraut? Das Spiel nimmt jede anscheinend nur einmal pro Spiel an. Dann steht sie schon an einem anderen Tag seit deinem letzten Spiel, vielleicht in der Woche davor. Ersetze sie dort und bestätige, danach ist sie am geplanten Tag wieder frei.",
     "why": "Warum dieser Plan",
     "no_weakness": "Kein Bereich deiner Taktik fällt deutlich ab.",
     "held_back": "Die schwächsten Spieler dabei: {players}.",
