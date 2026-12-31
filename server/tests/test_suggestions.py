@@ -83,6 +83,26 @@ def test_nobody_comes_on_twice_and_five_changes_are_enough():
     assert (found["changes_made"], found["substitutions"]) == (5, [])
 
 
+@pytest.mark.parametrize("minutes, period, no_changes", [
+    ((55, 67, 78), "SecondHalf", "windows"), ((55, 67, 67), "SecondHalf", None), ((45, 55, 67), "SecondHalf", None),
+    ((20, 30, 40), "HalfTime", None), ((45, 55, 55, 67, 67), "SecondHalf", "changes")])
+def test_changes_need_a_window_except_at_half_time(minutes, period, no_changes):
+    on = [player(30 + i, "MC", came_on=minute) for i, minute in enumerate(minutes)]
+    found = suggest(match("80:00", period=period, players=[player(9, "ST", condition=50), *on]))
+    assert (found["no_changes"], len(found["substitutions"])) == (no_changes, 0 if no_changes else 1)
+
+
+def test_somebody_without_a_known_position_stays_on():
+    assert suggest(match(players=[player(30, None, condition=40)]))["substitutions"] == []
+
+
+@pytest.mark.parametrize("text, limits", [
+    ("Von bis zu 12 Spielern auf der Bank können in 3 Wechselzeitpunkten maximal 5 eingesetzt werden", (5, 3)),
+    ("Maximal 7", (7, None)), ("Something we can't read", (5, 3)), (None, (5, 3))])
+def test_limits_in_the_rule(text, limits):
+    assert suggestions.limits(text) == limits
+
+
 @pytest.mark.parametrize("given, reason, expected", [
     ({"score": (0, 1)}, "chasing", [("mentality", "Offensiv", "more_attacking"), ("tempo", "higher", "much_higher"), ("line_of_engagement", "mid", "high")]),
     ({"score": (1, 0), "time": "80:00"}, "protect", [("mentality", "Offensiv", "more_defensive"), ("tempo", "higher", "standard"), ("defensive_transition", "counterpress", "standard")]),

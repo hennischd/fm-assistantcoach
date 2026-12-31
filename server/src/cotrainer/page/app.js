@@ -769,7 +769,7 @@ function liveSuggestions(found) {
     found.state === "over" ? el("p", {}, el("a", { href: "#matchday/analysis" }, t("live.to_analysis"))) : null,
     found.substitutions.length ? [el("h3", {}, t("live.substitutions")), el("ul", {}, found.substitutions.map(player))] : null,
     found.instructions.length ? [el("h3", {}, t("live.instructions")), found.instructions.map(situation)] : null,
-    found.changes_made >= 5 && found.state === "ready" ? el("p", { class: "soft" }, t("live.no_changes_left")) : null,
+    found.no_changes && found.state === "ready" ? el("p", { class: "soft" }, t(`live.no_changes_left.${found.no_changes}`, found)) : null,
     found.unread.map((part) => el("p", { class: "soft" }, t(`live.unread.${part}`))),
     el("p", { class: "soft notes" }, t("live.suggestions_basis")));
 }

@@ -389,7 +389,10 @@
       "late": "Für neue Vorschläge ist es jetzt zu spät. Bis zum Abpfiff würden sie kaum noch wirken.",
       "unknown": "Ohne Spielminute kann ich nichts vorschlagen."
     },
-    "no_changes_left": "Du hast schon fünfmal gewechselt. Mehr ist in den meisten Wettbewerben nicht erlaubt, deshalb schlage ich keine Wechsel mehr vor.",
+    "no_changes_left": {
+      "changes": "Deine Wechsel sind aufgebraucht ({changes_made} von {changes_allowed}), deshalb schlage ich keine mehr vor.",
+      "windows": "Deine Wechselzeitpunkte sind aufgebraucht ({windows_made} von {windows_allowed}), deshalb schlage ich keine Wechsel mehr vor. In einer Pause darfst du trotzdem noch wechseln."
+    },
     "unread": {
       "tactic": "Deine Anweisungen konnte ich gerade nicht lesen.",
       "squad": "Die Positionen deiner Bank konnte ich gerade nicht lesen."
